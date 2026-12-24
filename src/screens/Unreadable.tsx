@@ -1,0 +1,51 @@
+import { Button, FileButton, RoundButton } from '../components/Button';
+import { Flower, PaperMenu } from '../components/Decoration';
+import { Icon } from '../components/Icon';
+import { Actions, Band, Page } from '../components/Page';
+
+const TIPS = [
+  'Photograph one page at a time',
+  'Fill the screen with the menu',
+  'Move away from shiny lights',
+];
+
+type Props = { onFiles: (files: File[]) => void; onLeave: (path: string) => void };
+
+export function Unreadable({ onFiles, onLeave }: Props) {
+  return (
+    <Page title="I can’t read this one" tone="cream" top="peach">
+      <Band tone="peach" next="cream" className="h-84 overflow-hidden">
+        <RoundButton
+          icon="back"
+          label="Back"
+          plain
+          className="absolute top-4 left-3.5 bg-cream"
+          onClick={() => onLeave('/')}
+        />
+        <div className="absolute top-25 left-1/2 -translate-x-1/2">
+          <PaperMenu />
+        </div>
+        <Flower color="cream" className="absolute top-37 left-10" />
+        <Flower color="cream" className="absolute top-58 right-10" />
+      </Band>
+      <div className="px-5 pt-6 pb-4">
+        <h1 className="mb-3 script text-title text-green">I can’t read this one</h1>
+        <p>The words are too small or blurry. This usually helps:</p>
+        <ul className="mt-4 flex flex-col gap-3">
+          {TIPS.map((tip) => (
+            <li key={tip} className="flex items-center gap-3">
+              <Icon name="check" className="size-6 text-green" />
+              {tip}
+            </li>
+          ))}
+        </ul>
+      </div>
+      <Actions tone="cream">
+        <FileButton look="main" icon="camera" camera onFiles={onFiles}>
+          Take another photo
+        </FileButton>
+        <Button onClick={() => onLeave('/type')}>Type a dish instead</Button>
+      </Actions>
+    </Page>
+  );
+}

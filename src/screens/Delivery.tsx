@@ -1,0 +1,60 @@
+import { useState } from 'react';
+import { FileButton } from '../components/Button';
+import { Chips, Field } from '../components/Form';
+import { Actions, Band, Page, PageTitle } from '../components/Page';
+import { useNewMenu } from '../lib/use-new-menu';
+import { Problem } from './Problem';
+
+const STEPS = [
+  'Open the café in Uber Eats or Glovo',
+  'Take screenshots of its menu',
+  'Come back and choose them here',
+];
+
+const APPS = [
+  ['ubereats', 'Uber Eats'],
+  ['glovo', 'Glovo'],
+] as const;
+
+export function Delivery() {
+  const { start, busy, problem, clear } = useNewMenu();
+  const [app, setApp] = useState<'ubereats' | 'glovo'>('glovo');
+  const [cafe, setCafe] = useState('');
+  if (problem) return <Problem problem={problem} back="/delivery" onRetry={clear} />;
+  return (
+    <Page title="From Uber Eats or Glovo" tone="cream" top="peach">
+      <Band tone="peach" next="cream">
+        <PageTitle title="From Uber Eats or Glovo" tone="peach" back="/" />
+        <ol className="flex flex-col gap-3 px-5">
+          {STEPS.map((step, index) => (
+            <li key={step} className="flex items-center gap-3">
+              <span className="flex size-8.5 shrink-0 items-center justify-center rounded-full bg-milk font-extrabold">
+                {index + 1}
+              </span>
+              {step}
+            </li>
+          ))}
+        </ol>
+      </Band>
+      <div className="px-5 pt-5 pb-4">
+        <h2 className="mb-3 script text-section text-green">Where is it from?</h2>
+        <Chips label="App" hideLabel options={APPS} value={app} onValue={setApp} />
+        <Field label="Café name" value={cafe} onValue={setCafe} maxLength={80} className="mt-5.5" />
+        <p className="mt-4">
+          Prices will be marked with the app’s name, because they can be different at the café.
+        </p>
+      </div>
+      <Actions tone="cream">
+        <FileButton
+          look="main"
+          icon="camera"
+          several
+          disabled={busy}
+          onFiles={(files) => void start(files, app, cafe)}
+        >
+          {busy ? 'Opening your pictures' : 'Choose screenshots'}
+        </FileButton>
+      </Actions>
+    </Page>
+  );
+}
