@@ -1,57 +1,14 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import type { Dish } from '../data/db';
-import { saveDish } from '../data/menus';
-import { priceLabel } from '../lib/text';
 import { go, useOnline } from '../lib/navigation';
-import { wantPhotos } from '../lib/photos';
-import { Icon } from './Icon';
-import { Photo, Waiting } from './Photo';
-
-// Asks for photos once the dish is on the screen, or about to be.
-export function usePhotosInView(dish: Dish) {
-  const ref = useRef<HTMLDivElement>(null);
-  const online = useOnline();
-  const waiting = dish.photoState === 'waiting' && online;
-  useEffect(() => {
-    if (!waiting || !ref.current) return;
-    const watcher = new IntersectionObserver(
-      ([entry]) => entry?.isIntersecting && wantPhotos(dish.id),
-      { rootMargin: '300px' },
-    );
-    watcher.observe(ref.current);
-    return () => watcher.disconnect();
-  }, [waiting, dish.id]);
-  return ref;
-}
-
-// The photo of a dish in a list, or what to show while there is none.
-export function DishPicture({ dish, className }: { dish: Dish; className: string }) {
-  const online = useOnline();
-  if (dish.photoIds[0]) return <Photo id={dish.photoIds[0]} alt="" className={className} />;
-  if (dish.photoState === 'waiting' && online) return <Waiting className={className} />;
-  return (
-    <span className={`flex items-center justify-center bg-leaf text-center text-sm ${className}`}>
-      No photo yet
-    </span>
-  );
-}
-
-export function HeartButton({ dish }: { dish: Dish }) {
-  return (
-    <button
-      type="button"
-      aria-label={`Save ${dish.name}`}
-      aria-pressed={dish.saved === 1}
-      onClick={() => void saveDish(dish.id, !dish.saved)}
-      className={`flex size-11.5 shrink-0 press items-center justify-center ${dish.saved ? 'text-tomato' : ''}`}
-    >
-      <Icon name="heart" filled={dish.saved === 1} />
-    </button>
-  );
-}
+import { priceLabel } from '../lib/text';
+import { usePhotosInView } from '../lib/use-photos-in-view';
+import { DishPicture } from './DishPicture';
+import { HeartButton } from './HeartButton';
 
 type Props = { dish: Dish; detail?: ReactNode };
 
+// One dish in a list, with its photo, price and heart.
 export function DishRow({ dish, detail }: Props) {
   const ref = usePhotosInView(dish);
   const online = useOnline();

@@ -5,9 +5,17 @@ export const KINDS = ['savoury', 'sweet', 'drink'] as const;
 // One dish exactly as the AI must return it. Anything that does not fit is dropped.
 export const dishSchema = z.object({
   name: z.string().trim().min(1).max(160),
-  price: z.string().trim().max(40).nullish(),
-  section: z.string().trim().max(80).nullish(),
-  ingredients: z.array(z.string().trim().min(1).max(80)).max(12).catch([]),
+  // One odd detail must not make the whole dish disappear.
+  price: z
+    .union([z.string(), z.number().transform(String)])
+    .pipe(z.string().trim().max(40))
+    .nullish()
+    .catch(null),
+  section: z.string().trim().max(80).nullish().catch(null),
+  ingredients: z
+    .array(z.string().trim().min(1).max(80).nullable().catch(null))
+    .transform((list) => list.filter((item) => item !== null).slice(0, 12))
+    .catch([]),
   printed: z.boolean().catch(false),
   kind: z.enum(KINDS).catch('savoury'),
 });

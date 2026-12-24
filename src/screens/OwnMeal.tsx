@@ -1,14 +1,14 @@
 import { useState } from 'react';
-import { Button, RoundButton, WebButton } from '../components/Button';
+import { Button, CoverBackButton, WebButton } from '../components/Button';
 import { Confirm } from '../components/Confirm';
 import { Flower, Wave } from '../components/Decoration';
 import { Actions, Page, SideBySide } from '../components/Page';
-import { Photo } from '../components/Photo';
+import { NoteCard } from '../components/NoteCard';
+import { Photo, PhotoLabel } from '../components/Photo';
 import type { Dish } from '../data/db';
 import { deleteDish } from '../data/menus';
 import { goBack, replaceWith } from '../lib/navigation';
 import { safeLink } from '../lib/text';
-import { NoteCard } from './DishView';
 
 export function OwnMeal({ meal }: { meal: Dish }) {
   const [asking, setAsking] = useState(false);
@@ -24,19 +24,9 @@ export function OwnMeal({ meal }: { meal: Dish }) {
         ) : (
           <div className="flex h-60 items-center justify-center bg-leaf">No photo yet</div>
         )}
-        {photo && (
-          <span className="absolute bottom-14 left-5 rounded-full bg-milk px-3 py-1.5 text-sm font-extrabold">
-            My photo
-          </span>
-        )}
+        {photo && <PhotoLabel className="bottom-14 left-5">My photo</PhotoLabel>}
         <Wave tone="sage" shape={1} />
-        <RoundButton
-          icon="back"
-          label="Back"
-          plain
-          className="absolute top-4 left-3.5 bg-cream"
-          onClick={() => goBack('/favourites')}
-        />
+        <CoverBackButton onClick={() => goBack('/favourites')} />
         <Flower color="cream" className="absolute right-6 bottom-0" />
       </div>
       <div className="px-5 pt-2 pb-16">

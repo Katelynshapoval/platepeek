@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Button, FileButton } from '../components/Button';
 import { Confirm } from '../components/Confirm';
 import { Field } from '../components/Form';
@@ -10,9 +10,10 @@ import { useMenu } from '../data/hooks';
 import { deleteMenu, menuDishes, menuPages, renameMenu } from '../data/menus';
 import { go, goBack, replaceWith } from '../lib/navigation';
 import { addToMenu, MAX_PAGES, stopReading } from '../lib/scan';
+import { usePictureAddress } from '../lib/use-picture-address';
 import { count, menuName } from '../lib/text';
-import { fileProblem } from '../lib/use-new-menu';
-import { Problem, type AnyProblem } from './Problem';
+import { fileProblem, type AnyProblem } from '../lib/problems';
+import { Problem } from './Problem';
 
 export function EditMenu({ id }: { id: string }) {
   const menu = useMenu(id);
@@ -103,13 +104,7 @@ export function EditMenu({ id }: { id: string }) {
 }
 
 function PagePicture({ page, number }: { page: MenuPage; number: number }) {
-  const [address, setAddress] = useState('');
-  // The address only lives as long as the picture is on the screen.
-  useEffect(() => {
-    const url = URL.createObjectURL(page.picture);
-    setAddress(url);
-    return () => URL.revokeObjectURL(url);
-  }, [page.picture]);
+  const address = usePictureAddress(page.picture);
   return (
     <figure className="w-27.5">
       <div className="h-33.5 overflow-hidden rounded-field bg-peach">

@@ -1,21 +1,21 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
-import { Button, FileButton, RoundButton } from '../components/Button';
+import { Button, FileButton, CoverBackButton } from '../components/Button';
 import { Flower, PaperMenu } from '../components/Decoration';
-import { DishPicture, usePhotosInView } from '../components/DishRow';
+import { DishPicture } from '../components/DishPicture';
 import { Field } from '../components/Form';
 import { Gone } from '../components/Gone';
 import { Icon } from '../components/Icon';
 import { Actions, Band, Page, SideBySide } from '../components/Page';
-import type { Dish } from '../data/db';
-import { db } from '../data/db';
+import { db, type Dish } from '../data/db';
 import { useMenu } from '../data/hooks';
 import { deleteMenu, menuDishes, menuPages, renameMenu } from '../data/menus';
 import { goBack, replaceWith } from '../lib/navigation';
-import { addToMenu, readWaitingPages, stopReading, tryAgain } from '../lib/scan';
+import { addToMenu, MAX_PAGES, readWaitingPages, stopReading, tryAgain } from '../lib/scan';
+import { usePhotosInView } from '../lib/use-photos-in-view';
 import { count } from '../lib/text';
-import { fileProblem } from '../lib/use-new-menu';
-import { Problem, type AnyProblem } from './Problem';
+import { fileProblem, type AnyProblem } from '../lib/problems';
+import { Problem } from './Problem';
 import { Unreadable } from './Unreadable';
 
 // Shows the dishes while a menu is being read.
@@ -36,10 +36,12 @@ export function Reading({ id }: { id: string }) {
   const failed = pages.find(({ status }) => status === 'failed');
   const busy = pages.some(({ status }) => status === 'waiting' || status === 'reading');
 
-  const addFiles = async (files: File[]) => {
+  const addFiles = async (files: File[], replace = false) => {
     setAdding(true);
     try {
       await addToMenu(id, files);
+      // The unreadable pictures only go once the new ones are safely stored.
+      if (replace) await db.pages.bulkDelete(pages.map((page) => page.id));
       void readWaitingPages(id);
     } catch (error) {
       setProblem(fileProblem(error));
@@ -55,10 +57,7 @@ export function Reading({ id }: { id: string }) {
     if (failed.problem === 'unreadable')
       return (
         <Unreadable
-          onFiles={async (files) => {
-            await db.pages.where({ menuId: id }).delete();
-            await addFiles(files);
-          }}
+          onFiles={(files) => void addFiles(files, true)}
           onLeave={(path) => {
             replaceWith(path);
             void deleteMenu(id);
@@ -82,13 +81,7 @@ export function Reading({ id }: { id: string }) {
   return (
     <Page title="Reading the menu" tone="cream" top="sage">
       <Band tone="sage" next="cream" shape={1} className="h-55 overflow-hidden">
-        <RoundButton
-          icon="back"
-          label="Back"
-          plain
-          className="absolute top-4 left-3.5 bg-cream"
-          onClick={() => goBack('/')}
-        />
+        <CoverBackButton onClick={() => goBack('/')} />
         <div className="absolute top-8 left-1/2 -translate-x-1/2">
           <PaperMenu />
         </div>
@@ -117,7 +110,7 @@ export function Reading({ id }: { id: string }) {
           <div className="mt-3.5 flex items-center gap-3 rounded-card bg-peach p-3.5" role="alert">
             <p className="flex-1">
               {failed.problem === 'unreadable'
-                ? `Page ${failed.order + 1} couldn’t be read.`
+                ? `Page ${pages.indexOf(failed) + 1} couldn’t be read.`
                 : 'Reading stopped before the end.'}
             </p>
             <button
@@ -143,7 +136,7 @@ export function Reading({ id }: { id: string }) {
           <FileButton
             icon="plus"
             several
-            disabled={adding}
+            disabled={adding || pages.length >= MAX_PAGES}
             onFiles={(files) => void addFiles(files)}
           >
             Add a page

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button } from '../components/Button';
 import { Confirm } from '../components/Confirm';
-import { DishPicture } from '../components/DishRow';
+import { DishPicture } from '../components/DishPicture';
 import { TextArea } from '../components/Form';
 import { Actions, Band, Page, PageTitle, SideBySide } from '../components/Page';
 import type { Dish } from '../data/db';

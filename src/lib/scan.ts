@@ -116,7 +116,7 @@ export async function readWaitingPages(menuId: string) {
       }
     }
   } finally {
-    running.delete(menuId);
+    if (running.get(menuId) === stop) running.delete(menuId);
   }
 }
 
@@ -131,5 +131,7 @@ export async function tryAgain(menuId: string) {
 // Ends reading and keeps the dishes found so far.
 export async function stopReading(menuId: string) {
   running.get(menuId)?.abort();
+  // Pages added right after stopping can be read at once.
+  running.delete(menuId);
   await db.pages.where({ menuId }).modify({ status: 'done' });
 }

@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from 'react';
+import { useId, type ComponentProps, type ReactNode } from 'react';
 
 const LABEL = 'mb-1.5 block font-extrabold';
 const INPUT = 'border-green bg-milk rounded-field block w-full min-w-0 border-2 px-3.5';
@@ -12,7 +12,8 @@ type FieldProps = {
 } & Omit<ComponentProps<'input'>, 'value' | 'onChange' | 'className'>;
 
 export function Field({ label, value, onValue, error, className = '', ...rest }: FieldProps) {
-  const errorId = error ? `${label}-error` : undefined;
+  const id = useId();
+  const errorId = error ? id : undefined;
   return (
     <label className={`block min-w-0 ${className}`}>
       <span className={LABEL}>{label}</span>

@@ -5,14 +5,13 @@ import { Icon } from '../components/Icon';
 import { Actions, Band, Page, PageTitle, SideBySide } from '../components/Page';
 import { Photo, Waiting } from '../components/Photo';
 import { db, type Dish } from '../data/db';
-import { addPhoto, usePhoto as setMainPhoto } from '../data/menus';
+import { setMainPhoto } from '../data/menus';
 import { problemOf } from '../lib/api';
-import { preparePhoto } from '../lib/image';
 import { goBack } from '../lib/navigation';
-import { keepPhoto, photosFor } from '../lib/photos';
+import { addOwnPhoto, keepPhoto, photosFor } from '../lib/photos';
 import { googleImages } from '../lib/text';
-import { fileProblem } from '../lib/use-new-menu';
-import { Problem, type AnyProblem } from './Problem';
+import { fileProblem, type AnyProblem } from '../lib/problems';
+import { Problem } from './Problem';
 
 // Everything found for a dish, to choose which photo is shown.
 export function PickPhoto({ dish }: { dish: Dish }) {
@@ -56,10 +55,10 @@ export function PickPhoto({ dish }: { dish: Dish }) {
     };
   }, [name, key, kind, known, attempt]);
 
-  const useOwn = async ([file]: File[]) => {
+  const chooseOwn = async ([file]: File[]) => {
     try {
       if (!file) return;
-      await setMainPhoto(dish.id, await addPhoto(await preparePhoto(file), true));
+      await addOwnPhoto(dish.id, file);
       goBack(back);
     } catch (error) {
       setProblem(fileProblem(error));
@@ -72,7 +71,7 @@ export function PickPhoto({ dish }: { dish: Dish }) {
         problem={problem}
         back={back}
         dish={dish.name}
-        onOwnPhoto={(files) => void useOwn(files)}
+        onOwnPhoto={(files) => void chooseOwn(files)}
         onRetry={() => {
           setProblem(null);
           setAttempt(attempt + 1);
@@ -124,7 +123,7 @@ export function PickPhoto({ dish }: { dish: Dish }) {
         </Button>
         <SideBySide>
           <WebButton href={googleImages(dish.name)}>Search on Google</WebButton>
-          <FileButton icon="camera" onFiles={(files) => void useOwn(files)}>
+          <FileButton icon="camera" onFiles={(files) => void chooseOwn(files)}>
             My own photo
           </FileButton>
         </SideBySide>

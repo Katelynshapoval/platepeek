@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { goBack } from '../lib/navigation';
 import { Art, type ArtName } from './Art';
-import { RoundButton } from './Button';
+import { CoverBackButton } from './Button';
 import { PaperMenu } from './Decoration';
 import { Actions, Band, BottomMenu, Page, type Tab } from './Page';
 import type { Tone } from './tones';
@@ -21,15 +21,7 @@ export function Message({ tone, art, title, children, actions, back, tab }: Prop
   return (
     <Page title={title} tone="cream" top={tone}>
       <Band tone={tone} next="cream" className={tab ? 'pt-6' : 'pt-14'}>
-        {back && (
-          <RoundButton
-            icon="back"
-            label="Back"
-            plain
-            className="absolute top-4 left-3.5 bg-cream"
-            onClick={() => goBack(back)}
-          />
-        )}
+        {back && <CoverBackButton onClick={() => goBack(back)} />}
         {art === 'menu' ? (
           <div className="flex h-[250px] items-center justify-center">
             <PaperMenu />

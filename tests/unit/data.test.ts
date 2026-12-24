@@ -76,8 +76,8 @@ describe('deleting', () => {
     await read(menu, 'p1', dish('Kept'));
     await read(menu, 'p1', dish('Lost'));
     const [kept, lost] = await data.menuDishes(menu);
-    await data.usePhoto(kept!.id, await data.addPhoto(picture, true));
-    await data.usePhoto(lost!.id, await data.addPhoto(picture, true));
+    await data.setMainPhoto(kept!.id, await data.addPhoto(picture, true));
+    await data.setMainPhoto(lost!.id, await data.addPhoto(picture, true));
     await data.saveDish(kept!.id, true);
     await data.editDish(kept!.id, { note: 'Fluffy' });
     await data.deleteMenu(menu);

@@ -1,10 +1,8 @@
 import type { ReactNode } from 'react';
 import { Button, FileButton, WebButton } from '../components/Button';
 import { Message } from '../components/Message';
-import type { PageProblem } from '../data/db';
+import type { AnyProblem } from '../lib/problems';
 import { googleImages } from '../lib/text';
-
-export type AnyProblem = PageProblem | 'full' | 'picture';
 
 type Props = {
   problem: AnyProblem;

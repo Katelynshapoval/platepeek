@@ -1,22 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Button, FileButton, PILL } from '../components/Button';
 import { Chips, Field, Form } from '../components/Form';
 import { Actions, Band, Page, PageTitle } from '../components/Page';
 import { Photo } from '../components/Photo';
 import type { Dish, Kind } from '../data/db';
-import { addFavourite, addPhoto, editDish, usePhoto as setMainPhoto } from '../data/menus';
+import { addFavourite, addPhoto, editDish, setMainPhoto } from '../data/menus';
 import { preparePhoto } from '../lib/image';
 import { goBack, replaceWith } from '../lib/navigation';
+import { MEAL_CATEGORIES } from '../lib/categories';
 import { safeLink } from '../lib/text';
-import { fileProblem } from '../lib/use-new-menu';
-import { Problem, type AnyProblem } from './Problem';
-
-const CATEGORIES = [
-  ['home', 'Home made'],
-  ['savoury', 'Savoury'],
-  ['sweet', 'Sweet'],
-  ['drink', 'Drinks'],
-] as const satisfies readonly (readonly [Kind, string])[];
+import { usePictureAddress } from '../lib/use-picture-address';
+import { fileProblem, type AnyProblem } from '../lib/problems';
+import { Problem } from './Problem';
 
 const PHOTO = 'rounded-photo h-40 w-full';
 
@@ -29,17 +24,10 @@ export function MealForm({ meal }: { meal?: Dish }) {
   const [ingredients, setIngredients] = useState(meal?.ingredients ?? '');
   const [recipe, setRecipe] = useState(meal?.recipe ?? '');
   const [picture, setPicture] = useState<Blob | null>(null);
-  const [preview, setPreview] = useState('');
+  const preview = usePictureAddress(picture);
   const [errors, setErrors] = useState<{ name?: string; recipe?: string }>({});
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<AnyProblem | null>(null);
-
-  useEffect(() => {
-    if (!picture) return;
-    const url = URL.createObjectURL(picture);
-    setPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [picture]);
 
   const back = meal ? `/dish/${meal.id}` : '/favourites';
   if (problem) return <Problem problem={problem} back={back} onRetry={() => setProblem(null)} />;
@@ -112,7 +100,7 @@ export function MealForm({ meal }: { meal?: Dish }) {
         </Band>
         <div className="flex flex-col gap-3.5 px-5 pt-3 pb-4">
           <Field label="Name" value={name} onValue={setName} error={errors.name} />
-          <Chips label="Category" options={CATEGORIES} value={kind} onValue={setKind} narrow />
+          <Chips label="Category" options={MEAL_CATEGORIES} value={kind} onValue={setKind} narrow />
           <div className="flex gap-2.5">
             <Field label="Where (optional)" value={cafe} onValue={setCafe} className="flex-1" />
             <Field

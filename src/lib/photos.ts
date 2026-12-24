@@ -1,5 +1,5 @@
 import { db, type Dish, type PageProblem } from '../data/db';
-import { addPhoto } from '../data/menus';
+import { addPhoto, setMainPhoto } from '../data/menus';
 import type { FoundPhoto } from '../../shared/types';
 import { copyPhoto, findPhotos, problemOf } from './api';
 import { preparePhoto } from './image';
@@ -50,6 +50,17 @@ export async function keepPhoto(found: FoundPhoto) {
   return addPhoto(await preparePhoto(await copyPhoto(found)), false, found.url);
 }
 
+// Gives a dish one more photo. Returns false if the photo is no longer there.
+const attachPhoto = (dishId: string, photoId: string) =>
+  db.transaction('rw', db.dishes, db.photos, async () => {
+    if (!(await db.photos.get(photoId))) return false;
+    await db.dishes.where({ id: dishId }).modify((dish) => {
+      if (!dish.photoIds.includes(photoId)) dish.photoIds.push(photoId);
+      dish.photoState = 'ready';
+    });
+    return true;
+  });
+
 // Copies photos one by one until the dish has enough. Broken ones are skipped.
 async function fill(dishId: string, found: FoundPhoto[], wanted: number) {
   for (const [index, photo] of found.entries()) {
@@ -61,11 +72,9 @@ async function fill(dishId: string, found: FoundPhoto[], wanted: number) {
       return;
     }
     try {
-      const id = await keepPhoto(photo);
-      await db.dishes.where({ id: dishId }).modify((entry) => {
-        if (!entry.photoIds.includes(id)) entry.photoIds.push(id);
-        entry.photoState = 'ready';
-      });
+      // A clean-up at the same moment can remove a new photo before the dish uses it.
+      const added = await attachPhoto(dishId, await keepPhoto(photo));
+      if (!added) await attachPhoto(dishId, await keepPhoto(photo));
     } catch {
       continue;
     }
@@ -99,4 +108,9 @@ export function wantPhotos(dishId: string) {
 export async function retryFailedPhotos() {
   pausedUntil = 0;
   await db.dishes.filter((dish) => dish.photoState === 'failed').modify({ photoState: 'waiting' });
+}
+
+// Saves an own photo and shows it first.
+export async function addOwnPhoto(dishId: string, file: Blob) {
+  await setMainPhoto(dishId, await addPhoto(await preparePhoto(file), true));
 }

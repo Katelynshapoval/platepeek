@@ -1,19 +1,14 @@
 import { useState } from 'react';
 import { Button, PILL } from '../components/Button';
 import { Confirm } from '../components/Confirm';
-import { DishPicture } from '../components/DishRow';
+import { DishPicture } from '../components/DishPicture';
 import { Chips, Field, Form } from '../components/Form';
 import { Icon } from '../components/Icon';
 import { Actions, Band, Page, PageTitle, SideBySide } from '../components/Page';
 import type { Dish } from '../data/db';
 import { deleteDish, editDish } from '../data/menus';
+import { DISH_CATEGORIES } from '../lib/categories';
 import { go, goBack, replaceWith } from '../lib/navigation';
-
-const CATEGORIES = [
-  ['savoury', 'Savoury'],
-  ['sweet', 'Sweet'],
-  ['drink', 'Drinks'],
-] as const;
 
 export function EditDish({ dish }: { dish: Dish }) {
   const [name, setName] = useState(dish.name);
@@ -77,7 +72,7 @@ export function EditDish({ dish }: { dish: Dish }) {
           <Field label="Made with" value={ingredients} maxLength={400} onValue={setIngredients} />
           <Chips
             label="Category"
-            options={CATEGORIES}
+            options={DISH_CATEGORIES}
             value={kind === 'home' ? '' : kind}
             onValue={setKind}
           />

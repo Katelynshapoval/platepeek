@@ -102,6 +102,19 @@ export function RoundButton({ icon, label, plain, className = '', ...rest }: Rou
   );
 }
 
+// The way back, on top of a photo or a drawing.
+export function CoverBackButton({ onClick }: { onClick: () => void }) {
+  return (
+    <RoundButton
+      icon="back"
+      label="Back"
+      plain
+      className="absolute top-4 left-3.5 bg-cream"
+      onClick={onClick}
+    />
+  );
+}
+
 // The look of a small rounded button that lies on a photo or beside a title.
 export const PILL =
   'press bg-milk flex min-h-11.5 items-center gap-1.5 rounded-full px-4 text-sm font-extrabold';

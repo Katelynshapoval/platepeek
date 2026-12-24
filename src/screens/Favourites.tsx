@@ -1,21 +1,19 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useRef, useState } from 'react';
 import { Button, PILL } from '../components/Button';
-import { DishPicture, HeartButton, usePhotosInView } from '../components/DishRow';
+import { DishPicture } from '../components/DishPicture';
+import { HeartButton } from '../components/HeartButton';
+import { PhotoLabel } from '../components/Photo';
 import { Chips } from '../components/Form';
 import { Icon } from '../components/Icon';
 import { Message } from '../components/Message';
 import { BottomMenu, Page } from '../components/Page';
-import { db, type Dish, type Kind } from '../data/db';
+import { db, type Dish } from '../data/db';
+import { MEAL_CATEGORIES } from '../lib/categories';
 import { go } from '../lib/navigation';
+import { usePhotosInView } from '../lib/use-photos-in-view';
 
-const FILTERS = [
-  ['all', 'All'],
-  ['home', 'Home made'],
-  ['savoury', 'Savoury'],
-  ['sweet', 'Sweet'],
-  ['drink', 'Drinks'],
-] as const satisfies readonly (readonly [Kind | 'all', string])[];
+const FILTERS = [['all', 'All'], ...MEAL_CATEGORIES] as const;
 
 type Filter = (typeof FILTERS)[number][0];
 
@@ -82,7 +80,7 @@ export function Favourites() {
           className="-mx-4 mb-4 no-scrollbar overflow-x-auto px-4 py-1"
         />
         {shown.length ? (
-          <div className="grid grid-cols-2 gap-x-2.5 gap-y-4 sm:grid-cols-2">
+          <div className="grid grid-cols-2 gap-x-2.5 gap-y-4">
             {shown.map((dish) => (
               <Tile key={dish.id} dish={dish} />
             ))}
@@ -106,9 +104,9 @@ function Tile({ dish }: { dish: Dish }) {
           <DishPicture dish={dish} className="h-41 w-full rounded-card" />
         </button>
         {dish.own ? (
-          <span className="pointer-events-none absolute bottom-2 left-2 rounded-full bg-milk px-3 py-1.5 text-sm font-extrabold">
+          <PhotoLabel className="bottom-2 left-2">
             {dish.photoIds.length ? 'My photo' : 'My meal'}
-          </span>
+          </PhotoLabel>
         ) : (
           <div className="absolute top-2 right-2 rounded-full bg-milk">
             <HeartButton dish={dish} />

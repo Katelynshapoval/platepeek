@@ -7,15 +7,24 @@ const INSIDE = { inside: true };
 const scrollPositions = new Map<string, number>();
 let cameBack = false;
 
+// Until the earlier page is shown, a second tap on Back or Save is ignored.
+let leavingSince = 0;
+const LEAVING_TIME = 500;
+
 export function setUpNavigation() {
   history.scrollRestoration = 'manual';
-  window.addEventListener('popstate', () => (cameBack = true));
+  window.addEventListener('popstate', () => {
+    cameBack = true;
+    leavingSince = 0;
+  });
   window.addEventListener('scroll', () => scrollPositions.set(location.pathname, scrollY), {
     passive: true,
   });
 }
 
 export function go(path: string) {
+  // A double tap must not open the same page twice.
+  if (path === location.pathname + location.search) return;
   cameBack = false;
   navigate(path, { state: INSIDE });
 }
@@ -27,8 +36,10 @@ export function replaceWith(path: string) {
 }
 
 export function goBack(fallback: string) {
-  if ((history.state as typeof INSIDE | null)?.inside) history.back();
-  else replaceWith(fallback);
+  if (!(history.state as typeof INSIDE | null)?.inside) return replaceWith(fallback);
+  if (Date.now() - leavingSince < LEAVING_TIME) return;
+  leavingSince = Date.now();
+  history.back();
 }
 
 // Starts a new page at the top, and returns to the old place after going back.

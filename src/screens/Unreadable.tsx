@@ -1,4 +1,4 @@
-import { Button, FileButton, RoundButton } from '../components/Button';
+import { Button, FileButton, CoverBackButton } from '../components/Button';
 import { Flower, PaperMenu } from '../components/Decoration';
 import { Icon } from '../components/Icon';
 import { Actions, Band, Page } from '../components/Page';
@@ -15,13 +15,7 @@ export function Unreadable({ onFiles, onLeave }: Props) {
   return (
     <Page title="I can’t read this one" tone="cream" top="peach">
       <Band tone="peach" next="cream" className="h-84 overflow-hidden">
-        <RoundButton
-          icon="back"
-          label="Back"
-          plain
-          className="absolute top-4 left-3.5 bg-cream"
-          onClick={() => onLeave('/')}
-        />
+        <CoverBackButton onClick={() => onLeave('/')} />
         <div className="absolute top-25 left-1/2 -translate-x-1/2">
           <PaperMenu />
         </div>

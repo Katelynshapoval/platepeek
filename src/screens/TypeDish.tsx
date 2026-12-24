@@ -8,7 +8,8 @@ import { problemOf } from '../lib/api';
 import { replaceWith } from '../lib/navigation';
 import { keepPhoto, photosFor } from '../lib/photos';
 import { googleImages, toKey } from '../lib/text';
-import { Problem, type AnyProblem } from './Problem';
+import type { AnyProblem } from '../lib/problems';
+import { Problem } from './Problem';
 
 const PHOTOS = 3;
 
@@ -18,6 +19,7 @@ type Result = { name: string; ids: string[]; done: boolean };
 export function TypeDish() {
   const [name, setName] = useState(() => new URLSearchParams(location.search).get('dish') ?? '');
   const [result, setResult] = useState<Result | null>(null);
+  const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<AnyProblem | null>(null);
   // Answers for an earlier dish are ignored.
   const latest = useRef(0);
@@ -122,8 +124,9 @@ export function TypeDish() {
               <Button
                 look="main"
                 icon="heart"
-                disabled={!result.ids.length}
+                disabled={!result.ids.length || saving}
                 onClick={async () => {
+                  setSaving(true);
                   latest.current++;
                   await addFavourite({ name: result.name, photoIds: result.ids });
                   replaceWith('/favourites');

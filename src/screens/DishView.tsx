@@ -1,19 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
-import { Button, FileButton, PILL, RoundButton } from '../components/Button';
+import { useEffect, useState } from 'react';
+import { Button, FileButton, PILL, CoverBackButton } from '../components/Button';
 import { Flower, Wave } from '../components/Decoration';
-import { Icon } from '../components/Icon';
+import { NoteCard } from '../components/NoteCard';
 import { Actions, Page, SideBySide } from '../components/Page';
-import { Photo, Waiting } from '../components/Photo';
+import { PhotoStrip } from '../components/PhotoStrip';
 import type { Dish } from '../data/db';
-import { addPhoto, saveDish, usePhoto as setMainPhoto } from '../data/menus';
-import { preparePhoto } from '../lib/image';
-import { go, goBack, useOnline } from '../lib/navigation';
-import { wantPhotos } from '../lib/photos';
+import { saveDish } from '../data/menus';
+import { goBack, useOnline } from '../lib/navigation';
+import { addOwnPhoto, wantPhotos } from '../lib/photos';
 import { priceLabel } from '../lib/text';
-import { fileProblem } from '../lib/use-new-menu';
-import { Problem, type AnyProblem } from './Problem';
-
-const HEIGHT = 'h-92 max-h-[55dvh] w-full';
+import { fileProblem, type AnyProblem } from '../lib/problems';
+import { Problem } from './Problem';
 
 export function DishView({ dish }: { dish: Dish }) {
   const [problem, setProblem] = useState<AnyProblem | null>(null);
@@ -23,9 +20,9 @@ export function DishView({ dish }: { dish: Dish }) {
     if (waiting) wantPhotos(dish.id);
   }, [waiting, dish.id]);
 
-  const addOwnPhoto = async ([file]: File[]) => {
+  const addPhoto = async ([file]: File[]) => {
     try {
-      if (file) await setMainPhoto(dish.id, await addPhoto(await preparePhoto(file), true));
+      if (file) await addOwnPhoto(dish.id, file);
     } catch (error) {
       setProblem(fileProblem(error));
     }
@@ -42,19 +39,13 @@ export function DishView({ dish }: { dish: Dish }) {
   return (
     <Page title={dish.name} tone="sage">
       <div className="relative">
-        <Photos dish={dish} waiting={waiting} />
+        <PhotoStrip dish={dish} waiting={waiting} />
         <Wave tone="sage" shape={1} />
-        <RoundButton
-          icon="back"
-          label="Back"
-          plain
-          className="absolute top-4 left-3.5 bg-cream"
-          onClick={() => goBack(back)}
-        />
+        <CoverBackButton onClick={() => goBack(back)} />
         <FileButton
           icon="camera"
           className={`${PILL} absolute! top-4 right-3.5`}
-          onFiles={(files) => void addOwnPhoto(files)}
+          onFiles={(files) => void addPhoto(files)}
         >
           Add my photo
         </FileButton>
@@ -88,82 +79,5 @@ export function DishView({ dish }: { dish: Dish }) {
         </SideBySide>
       </Actions>
     </Page>
-  );
-}
-
-// The photos, to swipe through or to step through with a button.
-function Photos({ dish, waiting }: { dish: Dish; waiting: boolean }) {
-  const strip = useRef<HTMLDivElement>(null);
-  const total = dish.photoIds.length;
-
-  if (!total && waiting) return <Waiting className={HEIGHT} />;
-  if (!total)
-    return (
-      <div className={`flex flex-col items-center justify-center gap-3 bg-leaf ${HEIGHT}`}>
-        No photo yet
-        <button type="button" className={PILL} onClick={() => go(`/dish/${dish.id}/photos`)}>
-          Find a photo
-        </button>
-      </div>
-    );
-
-  const showNext = () => {
-    const element = strip.current;
-    if (!element) return;
-    const next = Math.round(element.scrollLeft / element.clientWidth) + 1;
-    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    element.scrollTo({
-      left: next >= total ? 0 : next * element.clientWidth,
-      behavior: calm ? 'auto' : 'smooth',
-    });
-  };
-
-  return (
-    <>
-      <div
-        ref={strip}
-        tabIndex={0}
-        role="group"
-        aria-label="Photos of this dish"
-        className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto"
-      >
-        {dish.photoIds.map((id, index) => (
-          <div key={id} className="relative w-full shrink-0 snap-start">
-            <Photo id={id} alt={`${dish.name}, photo ${index + 1}`} className={HEIGHT} />
-            {total > 1 && (
-              <span className="absolute bottom-14 left-5 rounded-full bg-milk px-3 py-1.5 text-sm font-extrabold">
-                Photo {index + 1} of {total}
-              </span>
-            )}
-          </div>
-        ))}
-      </div>
-      {total > 1 && (
-        <RoundButton
-          icon="next"
-          label="Next photo"
-          className="absolute right-3.5 bottom-15 z-1"
-          onClick={showNext}
-        />
-      )}
-    </>
-  );
-}
-
-export function NoteCard({ dish }: { dish: Dish }) {
-  return (
-    <button
-      type="button"
-      onClick={() => go(`/dish/${dish.id}/note`)}
-      className="mt-4 flex min-h-14 w-full press items-center gap-3 rounded-2xl bg-milk px-3.5 py-2.5 text-left"
-    >
-      <span className="min-w-0 flex-1">
-        <span className="block font-extrabold">{dish.note ? 'My note' : 'Add a note'}</span>
-        {dish.note && (
-          <span className="block wrap-break-word whitespace-pre-line">{dish.note}</span>
-        )}
-      </span>
-      <Icon name="edit" />
-    </button>
   );
 }

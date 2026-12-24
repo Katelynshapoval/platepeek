@@ -1,8 +1,7 @@
-import { Component, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Route, Switch } from 'wouter';
-import { Button } from './components/Button';
 import { Gone } from './components/Gone';
-import { Message } from './components/Message';
+import { SafetyNet } from './components/SafetyNet';
 import type { Dish } from './data/db';
 import { useDish } from './data/hooks';
 import { shouldOfferInstall } from './lib/install';
@@ -85,31 +84,4 @@ export function App() {
       </Switch>
     </SafetyNet>
   );
-}
-
-// Shows a normal screen instead of an empty page if something unexpected breaks.
-class SafetyNet extends Component<{ children: ReactNode }, { broken: boolean }> {
-  override state = { broken: false };
-
-  static getDerivedStateFromError() {
-    return { broken: true };
-  }
-
-  override render() {
-    if (!this.state.broken) return this.props.children;
-    return (
-      <Message
-        tone="peach"
-        art="cover"
-        title="Something went wrong"
-        actions={
-          <Button look="main" onClick={() => location.assign('/')}>
-            Open PlatePeek again
-          </Button>
-        }
-      >
-        <p>Your saved menus are still on this phone.</p>
-      </Message>
-    );
-  }
 }

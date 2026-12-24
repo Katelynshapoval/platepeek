@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import type { ReactNode } from 'react';
 import { db } from '../data/db';
 import { Flower } from './Decoration';
 
@@ -28,6 +29,17 @@ export function Waiting({ className }: { className: string }) {
   return (
     <span className={`flex items-center justify-center bg-leaf ${className}`}>
       <Flower color="milk" />
+    </span>
+  );
+}
+
+// A small label that lies on a photo.
+export function PhotoLabel({ className, children }: { className: string; children: ReactNode }) {
+  return (
+    <span
+      className={`pointer-events-none absolute rounded-full bg-milk px-3 py-1.5 text-sm font-extrabold ${className}`}
+    >
+      {children}
     </span>
   );
 }

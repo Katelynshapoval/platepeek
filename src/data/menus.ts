@@ -30,13 +30,14 @@ export type NewPage = { picture: Blob; continues: boolean };
 
 // Saves the pictures first, so reading can be repeated without taking them again.
 export async function addPages(menuId: string, pages: NewPage[]) {
-  const existing = await db.pages.where({ menuId }).count();
+  const last = (await menuPages(menuId)).at(-1);
+  const first = (last?.order ?? -1) + 1;
   await db.pages.bulkAdd(
     pages.map((page, index) => ({
       ...page,
       id: newId(),
       menuId,
-      order: existing + index,
+      order: first + index,
       status: 'waiting' as const,
     })),
   );
@@ -168,7 +169,7 @@ export async function addPhoto(picture: Blob, own: boolean, url = '') {
 }
 
 // Puts one photo first, where the lists show it.
-export async function usePhoto(dishId: string, photoId: string) {
+export async function setMainPhoto(dishId: string, photoId: string) {
   await db.dishes.where({ id: dishId }).modify((dish) => {
     dish.photoIds = [photoId, ...dish.photoIds.filter((id) => id !== photoId)];
     dish.photoState = 'ready';

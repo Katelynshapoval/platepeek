@@ -1,18 +1,13 @@
 import { useState } from 'react';
 import type { Source } from '../data/db';
 import { go } from './navigation';
-import { FullError, startMenu } from './scan';
-import { PictureError } from './image';
-
-type Problem = 'full' | 'picture' | 'busy';
-
-export const fileProblem = (error: unknown): Problem =>
-  error instanceof FullError ? 'full' : error instanceof PictureError ? 'picture' : 'busy';
+import { fileProblem, type AnyProblem } from './problems';
+import { startMenu } from './scan';
 
 // Saves chosen pictures as a new menu and opens the reading screen.
 export function useNewMenu() {
   const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<Problem | null>(null);
+  const [problem, setProblem] = useState<AnyProblem | null>(null);
 
   const start = async (files: File[], source?: Source, cafe?: string) => {
     setBusy(true);
