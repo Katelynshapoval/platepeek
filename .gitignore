@@ -1,0 +1,20 @@
+# Packages and build results
+node_modules
+dist
+dev-dist
+*.tsbuildinfo
+.vercel
+
+# Keys and private menus
+.env
+.env.*
+!.env.example
+test-menus
+
+# Test results
+test-results
+playwright-report
+
+# Design drafts and local tools
+design
+.claude

@@ -1,0 +1,269 @@
+# PlatePeek: build plan
+
+Written 24 December 2026. Reviewed and changed the same day, see section 8.
+
+**What it is:** a private web app for one person. Scan a café menu, see a photo of every dish. It is for looking, not for ordering.
+
+**Rules it must keep**
+- Costs nothing beyond the €5 already on OpenRouter.
+- Works as a website and as an app icon on the phone (a PWA).
+- Everything is saved only on the phone. No accounts, no database, no backup.
+- AI only reads menus. It never translates, and never makes pictures.
+- Clear and quick to use first, pretty second. The look is the "Icing" design in `design/icing.html`.
+
+---
+
+## 1. What it does
+
+### Adding food
+| Function | How it works |
+|---|---|
+| Photograph a menu | Opens the phone camera. One or several pages. |
+| Upload | Pick one or several pictures from the gallery. |
+| Uber Eats or Glovo | Choose the app, pick screenshots. Every price is marked "on Glovo" or "on Uber Eats", with the date saved. |
+| Type a dish | Shows photos without a menu, and can be saved. Uses no AI. |
+| Add a meal | Own photo, name and a category: Home made, Savoury, Sweet or Drinks. Where, price, ingredients and a recipe link are optional. Goes to Favourites, marked "My photo". |
+
+### Looking
+| Function | How it works |
+|---|---|
+| Reading screen | Dishes appear as they are found. Name the café or add a page meanwhile. Stop here opens the menu with the dishes found so far. |
+| Menu | Sections with their own icing colour. Each dish has a photo, name, price and heart. |
+| Dish | Three photos to swipe or step through with a button, name, price, café and main ingredients only, all in the menu's own language. |
+| Save | Heart on any dish. |
+| My note | One note per dish or own meal, for example after eating it. Can be changed or deleted. |
+
+### Coming back
+| Function | How it works |
+|---|---|
+| My menus | One card per menu, newest first. |
+| Favourites | Photo grid, filtered by home made, savoury, sweet or drinks. Taking a heart away can be undone until you leave the page. Own meals have no heart, because removing it would delete them; they have Delete instead. |
+| Search | Finds dishes in all saved menus, by the words printed on them. |
+
+### Correcting
+| Function | How it works |
+|---|---|
+| Edit a dish | Edit button on every dish: change the name, price, ingredients or photo, or remove a dish the AI got wrong. Change photo opens one page with the found photos, Google and your own photo. |
+| Edit menu | Rename the café, add a page, delete the menu. |
+| Can't read it | Tips for a better photo, or type the dish instead. |
+
+### Settings
+| Function | How it works |
+|---|---|
+| AI cost | This month's total, average per menu, and the cost of each recent menu. |
+| What is left | AI credit and free photo searches. |
+| LangSmith | A button that opens the detailed view of every AI call. |
+
+### Not in this version
+Translation, backup, accounts, sharing, ratings, calories, maps, links from Uber Eats or Glovo, PDF menus, "Surprise me". A PDF or QR-code menu still works as a screenshot.
+
+---
+
+## 2. Screens
+
+All 30 are designed in `design/icing.html` and on the canvas.
+
+- **Scanning:** Scan, Reading, Can't read it, Menu, Photos still loading, Dish
+- **Other ways in:** Type a dish, From Uber Eats or Glovo, Menu from Glovo, Add a meal
+- **Coming back:** My menus, Favourites, Search
+- **Changing:** Edit menu, Edit a dish, Find more photos, My own meal, Edit my own meal, My note, Settings
+- **First time and empty:** Add to phone, No menus yet, No favourites yet, Nothing found
+- **When something isn't possible:** No internet, Reading failed, Daily limit reached, AI credit used up, Photo searches used up, Phone almost full
+
+---
+
+## 3. How it is built
+
+| Part | Choice | Why |
+|---|---|---|
+| App | React with Vite, TypeScript, Tailwind CSS 4 | The app is plain files that run on the phone. Smaller and safer than Next.js, see section 8. |
+| Server part | Three small Vercel Functions: read a menu, find photos, copy a photo. A fourth, for Settings, only reads what is left. | The only place that knows the keys. |
+| Hosting | Vercel Hobby | Free for personal, non-commercial use. |
+| Menu reading | Gemini 3.1 Flash Lite through OpenRouter | Cheapest current Gemini that suits this. One setting changes the model. |
+| Dish photos | Serper, then SerpApi, then Pexels | See "Photo searches" below. |
+| AI cost tracking | OpenRouter's own numbers in Settings, LangSmith for the details | Real costs, not guesses. |
+| Saving | IndexedDB on the phone, through Dexie | Holds photos as well as text. |
+| Fonts | Oleo Script, Lobster (letters Oleo Script lacks, such as Cyrillic), Nunito Sans | Served by the app itself. |
+
+### Where AI is used
+| Uses AI | Never uses AI |
+|---|---|
+| Reading the text on a menu picture | Any picture |
+| Listing a dish's main ingredients, in the menu's language | Finding photos, Type a dish, Add a meal, Search |
+
+### What happens in a scan
+1. The phone shrinks each picture, so uploads are small and fast. Very long screenshots are cut into overlapping pieces.
+2. The app's server sends each page to the AI. Keys never reach the phone.
+3. The AI returns one dish at a time: name exactly as printed, section, price, main ingredients and type (savoury, sweet, drink). Keeping the answer this short keeps it cheap.
+4. The app checks each dish before showing it. Repeats between pages are merged.
+5. If the phone locks or the internet drops, the pages are already saved and reading can continue with Try again.
+6. Photos are searched only for dishes that are on screen, and more as you scroll.
+7. Dishes, pages and photos are saved on the phone, so a saved menu opens instantly, without internet and without new costs.
+
+**The AI must not invent things.** A price that can't be read stays empty. Ingredients not printed on the menu are shown as "Usually made with", not as fact.
+
+### Photos
+- One search returns many pictures, so the three on a dish page use one search.
+- A dish found once is remembered. "Shakshuka" at the next café costs no search.
+- Websites known for AI pictures and watermarked stock photos are skipped, and so are pictures labelled as AI. This removes most of them, but can't promise all. Find more photos swaps one that slips through.
+- Pictures show what the dish usually looks like, not that café's own plate.
+- Photos are shrunk and copied to the phone, so they don't disappear when a website removes them.
+
+### What is saved
+| Kept | Contents |
+|---|---|
+| Menus | Café name, source (photo, Glovo, Uber Eats), date, page pictures |
+| Dishes | Name as printed, price, section, ingredients, note, type, saved or not, and a recipe link for own meals |
+| Photos | Found pictures and own pictures |
+| AI costs | Cost, date and number of pages for each scan |
+| Remembered searches | Dish name and its found pictures |
+
+Deleting a menu keeps its saved dishes in Favourites, with their notes. Notes on dishes that weren't saved are deleted with the menu, and the app says so first. On iPhone, the app on the home screen and the same site in Safari may not share what they save, and Safari may clear it after a week without use. So Add to phone is shown before the first scan. The app asks the phone to protect its storage, but clearing browser data or removing the app deletes everything.
+
+### Screen rules
+- The design is drawn at 390 by 844. Many phones show less, so pages scroll and the main button stays at the bottom. Tested at 360 by 640, with large text too.
+- Buttons shrink slightly when pressed. No page-entrance animations. The phone's "reduce motion" setting is respected.
+- Photos have a reserved space, so nothing jumps while they load.
+
+### Tailwind rules
+- **Tailwind CSS 4** with its own Vite plugin, set up in one CSS file. No `tailwind.config.js`.
+- **The Icing design becomes the theme.** Colours, fonts, corner sizes and the press effect are defined once in `@theme` with clear names, such as `sage`, `peach` and `coral`. Tailwind's own colours are switched off, so nothing off-palette can slip in.
+- **Repeated things are React components**, such as Button, DishRow, Field, Chip, Wave and MessageScreen. No copied class lists, and `@apply` only where a component can't do it.
+- **Variants are complete class names in a list**, never glued together like `bg-${colour}`, because Tailwind can't find those and the style silently goes missing.
+- **Use the scale.** One-off values like `mt-[13px]` only when the design truly needs them, for example the icing waves.
+- **Phone first.** Styles are for the small phone, and larger screens add to them. Pages use normal flow and scrolling, not fixed positions.
+- **States are always included:** pressed, keyboard focus, disabled, and `motion-reduce`. Room is kept for the notch and the bottom bar of the phone.
+- **Checked automatically:** the official Prettier plugin sorts the classes, and screenshots of every screen are compared with the design, so a lost button style is noticed.
+
+### Privacy and security
+There is no passcode. Anyone may open the public address, but only a phone with a private link can make the server spend anything.
+
+**Private link**
+- You open PlatePeek once through a link that ends in a long random code. The phone remembers the code and sends it with every scan and search. Nothing to type.
+- The server refuses every request without the right code, before it calls the AI or the photo search.
+- The code sits after a `#` in the link, so it isn't sent when the page loads, and the app removes it from the address bar.
+- **Who makes the code:** a small command in the project, run on your computer. It makes 32 random bytes, so nobody can guess it, and prints the finished link. The code goes into Vercel's settings.
+- If the link ever leaks, make a new code and replace the old one in Vercel. The old link stops working once the app is deployed again.
+
+**Giving someone else access**
+- Each person gets their own link with their own name on it. Removing one person doesn't affect the others.
+- Nothing is shared between phones. Each person has their own menus, favourites and notes.
+- Each person can have their own OpenRouter key with its own daily limit, so they can't use up yours. All keys still spend the same €5, and the free photo searches are shared.
+- LangSmith shows you the text of the menus they scan. Tell them.
+- Only for people you trust: they can pass the link on.
+- If an iPhone forgets it when the app moves to the home screen, Settings gets a field to paste the link once.
+
+**Keys**
+- Only in `.env.local` and Vercel's settings. `.env.local` and `test-menus` are blocked from GitHub before the first commit.
+- Never in a name starting with `VITE_`, because Vite puts those into the public app. An automatic test searches the finished app for keys.
+- The OpenRouter key has a daily limit of about $0.10, roughly 20 menus, and may only use the chosen model. Automatic top-up stays off.
+
+**Reading a menu**
+- Accepts only JPEG, PNG or WebP, checked by content and not by file name, with limits on size and number of pages.
+- The instruction to the AI is fixed on the server, and the length of its answer is capped, so nobody can use it as a free chatbot.
+- Text on a menu is treated as text, never as instructions. The answer must fit a strict form, and the app shows it as plain words, never as code.
+- One Vercel rate limit rule covers the server part, if the free plan includes it without a card.
+
+**Copying photos**
+- The server signs each address it finds, and copies only signed ones. Without this, a stranger could make the server open any address.
+- No private network addresses, also after a redirect. No SVG. Limits on size and time.
+
+**The app**
+- A strict content policy: only the app's own code runs, and the app talks only to its own server.
+- Recipe links must start with `https://` or `http://`, and open without telling the site where you came from.
+- Few packages, with fixed versions, checked with `npm audit` before each release.
+- Menu photos are redrawn on the phone before sending, which removes the location hidden in them.
+
+**Who sees what**
+- OpenRouter and Google get the menu pictures. The photo search gets dish names. LangSmith gets menu text, cost and timing, never pictures. If it is down, scanning still works.
+- Notes, own meals and recipe links never leave the phone.
+
+**If the link leaks anyway:** the key's daily limit allows about $0.10 a day, so emptying the credit would take about 50 days. Settings shows the spending, and the most you can lose is the credit already there.
+
+---
+
+## 4. Cost
+
+| | Free amount | Enough for |
+|---|---|---|
+| Reading menus | €5 already there | Roughly half a cent per menu, so several hundred menus. To be measured in step 1. |
+| Serper photos | 2,500 searches, once | About 80 menus of 30 dishes, more with remembered dishes. The free searches may expire. |
+| SerpApi photos | 250 searches a month | About 8 more menus a month. |
+| Pexels photos | Free, limited per hour | Common dishes only, so it is the last automatic choice. |
+| Google Images link | Unlimited | Always there as a button. |
+| LangSmith | 5,000 AI calls a month, details kept for 14 days | Far more than needed. Settings keeps its own totals for longer. |
+| Hosting | Free | One person's use. |
+
+None of the new accounts should need a card. On OpenRouter, keep automatic top-up off, so it stops at €0 instead of charging you. The daily limit starts again at midnight UTC.
+
+---
+
+## 5. Build steps
+
+Each step ends with something that works. The next one starts only when it does.
+
+1. **Menu test.** Read 3 to 5 real menus and compare every dish and price with the picture. LangSmith is connected here, so the test also shows the real cost. Try a stronger model if the cheap one struggles.
+   *Done when:* at least 95% of dishes are found and no price is wrong.
+2. **Base.** Project, colours, fonts, buttons, bottom menu, saving on the phone and the content policy. The theme and shared components come first, then the screens.
+   *Done when:* all screens open with sample data, match the design, and work at 360 by 640.
+3. **Scan.** Camera, upload, several pages, live reading, café name, Can't read it, the private link, and all limits on the server part.
+   *Done when:* a real menu goes from photo to saved menu, and wrong or oversized files are refused.
+4. **Photos.** Search, backups, remembered dishes, swiping, signed addresses, copies on the phone.
+   *Done when:* a scanned menu fills with photos and reopens with no new searches.
+5. **Delivery menus.** Uber Eats and Glovo screenshots, price labels and date.
+   *Done when:* long screenshots become one clean menu.
+6. **Coming back and fixing.** My menus, Favourites, filters, Search, Add a meal, Type a dish, Edit a dish, Edit menu, My note, Settings.
+   *Done when:* every button in the design does something real.
+7. **App on the phone.** Icon, full screen, saved menus without internet, all empty and error screens.
+   *Done when:* it opens from the home screen in flight mode.
+8. **Check and launch.** Full test, security check from outside, then online on Vercel.
+   *Done when:* a menu has been scanned in a real café.
+
+### How it is tested
+- Automatic tests for reading results, prices, merging pages, saving and deleting.
+- Automatic click-through of every main path at phone size, with made-up AI answers so it costs nothing.
+- Security tests: a request without the code, with a wrong one or with a removed person's, unsigned photo address, private address, redirect, SVG, huge file, a menu that says "ignore your instructions", a `javascript:` recipe link, and a search for keys in the finished app.
+- By hand: blurry photo, handwritten menu, 60-dish menu, menu without prices, no internet halfway, no credit left, long dish names, a small phone.
+- Readable contrast, large buttons, and use with a keyboard and screen reader.
+
+---
+
+## 6. Needed from you
+
+1. **3 to 5 menu pictures** in a new folder `test-menus`: one messy or handwritten, one Glovo or Uber Eats screenshot. They stay out of GitHub.
+2. **An OpenRouter key** with a daily limit of $0.10. Needed for step 1.
+3. **A free LangSmith account** and its key. No card. Useful from step 1, but the test works without it.
+4. **A free Serper account** and its key. Needed for step 4. SerpApi and Pexels can wait.
+5. **A free Vercel account**, connected to the GitHub repository. Needed for step 8.
+
+Put the keys in `.env.local` yourself, not in the chat. The file will be ready with empty lines to fill in.
+
+---
+
+## 7. What could go wrong
+
+| Risk | Plan |
+|---|---|
+| Handwritten or fancy menus read badly | Found in step 1, before anything is built. Use a stronger model, and fix dishes by hand. |
+| Wrong photo for unusual dishes | Three photos, Find more photos, own photo. |
+| Free photo searches run out | Remembered dishes, two backups, Google Images link. |
+| The AI model is retired | The model name is one setting. |
+| Phone storage fills up | Photos are shrunk, and the app warns before space runs out. |
+| Phone lost or data cleared | Everything is gone. Accepted: no backup wanted. |
+
+---
+
+## 8. What the review changed
+
+| Before | Now | Why |
+|---|---|---|
+| Next.js | React with Vite and small functions | Next.js had critical security holes in October 2026, two of them allowing strangers to run code, one through image handling. PlatePeek needs none of the parts affected. |
+| "Only addresses the app found" | Signed addresses | The server keeps no list, so the old rule could not have been enforced. |
+| "Small daily limit" | About $0.10 a day, one model only | $0.25 a day could have drained the credit in about 20 days. |
+| Add to phone at the end | Add to phone before the first scan | On iPhone, menus scanned in the browser could be missing in the installed app. |
+| One "no credit" message | Separate messages for failed, daily limit and no credit | Each needs a different next step. |
+| Fixed screen size | Scrolling pages | 12 screens overlapped on a shorter phone, 19 on a small one. |
+
+**Decided: a private link.** Strangers can look at the empty app, but can't scan or search. It is tested on your phone in step 7.
+
+React Bits was considered. Its free parts are mostly animated effects, which this app does not need.
