@@ -171,7 +171,7 @@ There is no passcode. Anyone may open the public address, but only a phone with 
 **The app**
 - A strict content policy: only the app's own code runs, and the app talks only to its own server.
 - Recipe links must start with `https://` or `http://`, and open without telling the site where you came from.
-- Few packages, with fixed versions, checked with `npm audit` before each release.
+- Few packages, with fixed versions. The offline part is a small file of our own, because the usual package had known weaknesses. All are checked with `npm audit` before each release.
 - Menu photos are redrawn on the phone before sending, which removes the location hidden in them.
 
 **Who sees what**
@@ -199,6 +199,8 @@ None of the new accounts should need a card. On OpenRouter, keep automatic top-u
 ---
 
 ## 5. Build steps
+
+**Status, 25 December 2026:** steps 2 to 7 are built and tested with made-up menus. Still open: the test with real menus (step 1), a try on a real phone, and going online (step 8).
 
 Each step ends with something that works. The next one starts only when it does.
 
