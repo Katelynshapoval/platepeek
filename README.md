@@ -1,38 +1,141 @@
-# PlatePeek
+![PlatePeek: see it before you order it](docs/cover.webp)
 
-Photograph a café menu and see a real photo of every dish. A private web app for the phone.
+[![Tests](https://github.com/Katelynshapoval/platepeek/actions/workflows/tests.yml/badge.svg)](https://github.com/Katelynshapoval/platepeek/actions/workflows/tests.yml)
 
-AI only reads the menu. Photos come from an image search, and everything is saved on the phone.
+You sit in a café. The menu has forty dishes, no pictures, and half of it is in a language you don't speak.
 
-## Start
+**Photograph the menu, and PlatePeek shows you a real photo of every dish.** It is a private web app for the phone, made for people who order with their eyes.
 
-1. `npm install`
-2. Copy `.env.example` to `.env.local` and add the keys.
-3. `npm run link` makes a private link for you.
-4. `npm run dev`, then open the link.
+|             Photograph              |                    It reads                    |                       You look                        |
+| :---------------------------------: | :--------------------------------------------: | :---------------------------------------------------: |
+| ![The first screen](docs/home.webp) | ![Dishes appear one by one](docs/reading.webp) | ![A menu with a photo for every dish](docs/menu.webp) |
 
-## Commands
+|                 Choose                  |                      Remember                       |                     Cook                     |
+| :-------------------------------------: | :-------------------------------------------------: | :------------------------------------------: |
+| ![One dish with photos](docs/dish.webp) | ![Saved dishes and own meals](docs/favourites.webp) | ![An own meal with a recipe](docs/meal.webp) |
 
-| Command                                  | What it does                                                           |
-| ---------------------------------------- | ---------------------------------------------------------------------- |
-| `npm run dev`                            | Starts the app on this computer                                        |
-| `npm run link -- anna`                   | Makes a private link for one more person                               |
-| `npm run menu-test`                      | Reads the pictures in `test-menus` with the real AI and shows the cost |
-| `npm test`                               | Tests the logic and the server part                                    |
-| `npm run build`, then `npm run test:e2e` | Clicks through the finished app in Chrome                              |
+<sub>The café in these pictures is made up. The dish photos are from Unsplash.</sub>
 
-## Folders
+## What it does
 
-| Folder             | Contents                                          |
-| ------------------ | ------------------------------------------------- |
-| `src/screens`      | One file for each screen                          |
-| `src/components`   | Shared parts such as buttons, dish rows and icing |
-| `src/data`         | What is saved on the phone                        |
-| `src/lib`          | Scanning, photos, pictures and navigation         |
-| `api` and `server` | The part that knows the keys                      |
-| `shared`           | Types used by both sides                          |
-| `tests`            | Automatic tests                                   |
+**Getting food in**
 
-## Going online
+- Photograph a menu or upload pictures of it, up to 20 pages
+- Use screenshots from Uber Eats or Glovo
+- Type a single dish to see what it looks like
+- Add your own meal, with a photo and a link to the recipe
 
-Import the repository in Vercel and add the values from `.env.local` to its settings. Only a phone with a private link can scan or search.
+**Looking**
+
+- Up to three photos for every dish, and more when they don't fit
+- Prices, sections and main ingredients, in the language of the menu
+- Ingredients that aren't printed say "Usually made with", so a guess never looks like a fact
+
+**Coming back**
+
+- Saved menus open at once, also without internet
+- Favourites, notes and a search through every café you have been to
+- Everything can be corrected, because AI misreads things
+
+## How it works
+
+```mermaid
+flowchart LR
+  photo["📷 Menu photo"] --> phone["PlatePeek<br/>on the phone"]
+  phone -- "small picture" --> server["Server part<br/>knows the keys"]
+  server -- "read this menu" --> ai["Gemini<br/>through OpenRouter"]
+  server -- "find this dish" --> search["Image search"]
+  ai -- "dishes, one by one" --> server
+  search -- "real photos" --> server
+  server --> phone
+  phone --> saved[("Saved on<br/>the phone")]
+```
+
+AI does one job here: reading the menu. It never makes a picture. Photos come from an image search, are copied to the phone, and are remembered, so the same dish in the next café costs nothing.
+
+**Built with** React, TypeScript, Vite, Tailwind CSS and Dexie, with four small Vercel Functions as the server part.
+
+## Private and careful with money
+
+The code is public. The credit behind it is not.
+
+- **Private links.** Only a phone that was opened with a private link can scan or search. The server refuses everyone else before it asks a paid service.
+- **Keys stay on the server.** A test searches the finished app for them.
+- **A daily limit** on the AI key caps what a leaked link could cost.
+- **No account and no tracking of you.** Menus, notes and favourites are saved on the phone. There is no database.
+- **Nothing is trusted.** Text on a menu is only ever shown as text, and photo addresses are signed, so the server can't be sent anywhere else.
+
+To read a menu, its picture goes to OpenRouter and Google. Dish names go to the image search. If LangSmith is switched on, it gets the text of the menu, the cost and the time.
+
+## Try it yourself
+
+You need [Node.js](https://nodejs.org) 22 or newer, a key from [OpenRouter](https://openrouter.ai) for reading menus, and one from [Serper](https://serper.dev) for photos.
+
+```bash
+git clone https://github.com/Katelynshapoval/platepeek.git
+cd platepeek
+npm install
+npm run link
+```
+
+`npm run link` creates `.env.local` and prints your private link. Add the two keys to that file, then start the app and open the link:
+
+```bash
+npm run dev
+```
+
+Give the OpenRouter key a small daily limit. That is the best protection for your credit.
+
+<details>
+<summary><b>All settings</b></summary>
+
+| Name                                | Needed | What it is for                                            |
+| ----------------------------------- | ------ | --------------------------------------------------------- |
+| `OPENROUTER_API_KEY`                | yes    | Reads the menus                                           |
+| `OPENROUTER_API_KEY_ANNA`           | no     | An own key, with an own limit, for the person called anna |
+| `MENU_MODEL`                        | no     | Another AI model                                          |
+| `SERPER_API_KEY`                    | yes    | Finds the photos                                          |
+| `SERPAPI_API_KEY`, `PEXELS_API_KEY` | no     | Backups for when the searches run out                     |
+| `LANGSMITH_API_KEY`                 | no     | Shows every AI call in detail                             |
+| `ACCESS_CODES`, `SIGNING_SECRET`    | yes    | Filled in by `npm run link`                               |
+
+</details>
+
+<details>
+<summary><b>All commands</b></summary>
+
+| Command                | What it does                                                           |
+| ---------------------- | ---------------------------------------------------------------------- |
+| `npm run dev`          | Starts the app on this computer                                        |
+| `npm run link -- anna` | Makes a private link for one more person                               |
+| `npm run menu-test`    | Reads the pictures in `test-menus` with the real AI and shows the cost |
+| `npm run build`        | Checks the types and builds the app                                    |
+| `npm test`             | Tests the logic and the server part                                    |
+| `npm run test:e2e`     | Clicks through the built app in Chrome                                 |
+| `npm run format`       | Puts all files into the same format                                    |
+
+</details>
+
+### Putting it online
+
+Import the repository in [Vercel](https://vercel.com) and add the values from `.env.local` to its settings. Then open your private link on the phone and choose "Add to Home Screen".
+
+## Tests
+
+Every push is tested on GitHub: format, types, logic, server and every screen in a real Chrome. The tests use made-up menus, so they need no keys and cost nothing.
+
+They also try what goes wrong in real life: a full phone, no internet halfway, a blurry page, double taps, broken photos, very long dish names, large text, and a menu that contains code.
+
+## Where things are
+
+| Folder           | Contents                                          |
+| ---------------- | ------------------------------------------------- |
+| `src/screens`    | One file for each screen                          |
+| `src/components` | Shared parts such as buttons, dish rows and icing |
+| `src/lib`        | Scanning, photos, pictures and navigation         |
+| `src/data`       | What is saved on the phone                        |
+| `api`, `server`  | The part that knows the keys                      |
+| `shared`         | Types used by both sides                          |
+| `tests`          | `unit` for the logic, `e2e` for the screens       |
+
+The full plan, with the reasons behind each decision, is in [PLAN.md](PLAN.md).

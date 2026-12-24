@@ -122,6 +122,8 @@ Deleting a menu keeps its saved dishes in Favourites, with their notes. Notes on
 
 ### Screen rules
 - The design is drawn at 390 by 844. Many phones show less, so pages scroll and the main button stays at the bottom. Tested at 360 by 640, with large text too.
+- The first screen has our own food drawing: flat colours with thin lines a little beside them.
+- A short message confirms saving, removing and deleting. Removing a heart can be undone from it.
 - Buttons shrink slightly when pressed. No page-entrance animations. The phone's "reduce motion" setting is respected.
 - Photos have a reserved space, so nothing jumps while they load.
 
@@ -222,9 +224,12 @@ Each step ends with something that works. The next one starts only when it does.
    *Done when:* a menu has been scanned in a real café.
 
 ### How it is tested
+Everything automatic also runs on GitHub after each push.
+
 - Automatic tests for reading results, prices, merging pages, saving and deleting.
 - Automatic click-through of every main path at phone size, with made-up AI answers so it costs nothing.
 - Security tests: a request without the code, with a wrong one or with a removed person's, unsigned photo address, private address, redirect, SVG, huge file, a menu that says "ignore your instructions", a `javascript:` recipe link, and a search for keys in the finished app.
+- Odd cases: full phone, double taps, broken photos, stopping halfway, deleted pages, and the layout of every screen at four sizes.
 - By hand: blurry photo, handwritten menu, 60-dish menu, menu without prices, no internet halfway, no credit left, long dish names, a small phone.
 - Readable contrast, large buttons, and use with a keyboard and screen reader.
 
