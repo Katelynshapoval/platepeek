@@ -1,0 +1,135 @@
+import Dexie from 'dexie';
+import {
+  addCost,
+  addPages,
+  addReadDish,
+  createMenu,
+  menuPages,
+  renameMenu,
+  type NewPage,
+} from '../data/menus';
+import { db, type MenuPage, type PageProblem, type Source } from '../data/db';
+import { problemOf, readMenu } from './api';
+import { prepareMenuPicture } from './image';
+
+export const MAX_PAGES = 20;
+
+// Below this much free space, a new menu with its photos may not fit.
+const NEEDED_SPACE = 40_000_000;
+
+export class FullError extends Error {}
+
+const isFull = (error: unknown) =>
+  error instanceof FullError ||
+  (error instanceof Dexie.DexieError && error.inner instanceof Dexie.QuotaExceededError) ||
+  (error instanceof Error && error.name === 'QuotaExceededError');
+
+async function checkSpace() {
+  const { quota, usage } = (await navigator.storage?.estimate?.()) ?? {};
+  if (quota && quota - (usage ?? 0) < NEEDED_SPACE) throw new FullError();
+}
+
+async function preparePages(files: File[]): Promise<NewPage[]> {
+  await checkSpace();
+  const pages: NewPage[] = [];
+  for (const file of files) {
+    const pieces = await prepareMenuPicture(file);
+    pages.push(...pieces.map((picture, index) => ({ picture, continues: index > 0 })));
+  }
+  return pages;
+}
+
+async function guardSpace<T>(work: () => Promise<T>) {
+  try {
+    return await work();
+  } catch (error) {
+    throw isFull(error) ? new FullError() : error;
+  }
+}
+
+export const startMenu = (files: File[], source: Source = 'photo', cafe = '') =>
+  guardSpace(async () => createMenu(source, cafe, (await preparePages(files)).slice(0, MAX_PAGES)));
+
+export const addToMenu = (menuId: string, files: File[]) =>
+  guardSpace(async () => {
+    const pages = await preparePages(files);
+    const free = MAX_PAGES - (await db.pages.where({ menuId }).count());
+    await addPages(menuId, pages.slice(0, Math.max(0, free)));
+  });
+
+const running = new Map<string, AbortController>();
+
+async function readPage(page: MenuPage, signal: AbortSignal): Promise<PageProblem | null> {
+  let found = 0;
+  let finished = false;
+  let problem: PageProblem | null = null;
+  try {
+    for await (const event of readMenu(page.picture, signal)) {
+      if (event.type === 'dish') {
+        found++;
+        await addReadDish(
+          { menuId: page.menuId, pageId: page.id, continues: page.continues },
+          event.dish,
+        );
+      } else if (event.type === 'cafe') {
+        const menu = await db.menus.get(page.menuId);
+        // A name that was typed in always wins.
+        if (menu && !menu.cafe) await renameMenu(page.menuId, event.name);
+      } else if (event.type === 'done') {
+        finished = true;
+        await addCost(page.menuId, event.cost);
+      } else problem = event.code;
+    }
+    if (problem && !(problem === 'unreadable' && found)) return problem;
+    if (!finished) return 'busy';
+    return found ? null : 'unreadable';
+  } catch (error) {
+    return isFull(error) ? 'busy' : problemOf(error);
+  }
+}
+
+// Reads all waiting pages of a menu, one after the other so the dishes stay in order.
+export async function readWaitingPages(menuId: string) {
+  if (running.has(menuId)) return;
+  const stop = new AbortController();
+  running.set(menuId, stop);
+  try {
+    // A page marked as reading was interrupted, for example because the app was closed.
+    await db.pages
+      .where({ menuId })
+      .filter((page) => page.status === 'reading')
+      .modify({ status: 'waiting' });
+    for (;;) {
+      const page = (await menuPages(menuId)).find(({ status }) => status === 'waiting');
+      if (!page || stop.signal.aborted) return;
+      await db.pages.update(page.id, { status: 'reading', problem: undefined });
+      const problem = await readPage(page, stop.signal);
+      if (stop.signal.aborted) return;
+      await db.pages.update(page.id, problem ? { status: 'failed', problem } : { status: 'done' });
+      // The next page would fail for the same reason.
+      if (problem && problem !== 'unreadable') {
+        await db.pages
+          .where({ menuId })
+          .filter(({ status }) => status === 'waiting')
+          .modify({ status: 'failed', problem });
+        return;
+      }
+    }
+  } finally {
+    running.delete(menuId);
+  }
+}
+
+export async function tryAgain(menuId: string) {
+  await db.pages
+    .where({ menuId })
+    .filter(({ status }) => status === 'failed')
+    .modify({ status: 'waiting' });
+  await readWaitingPages(menuId);
+}
+
+// Ends reading and keeps the dishes found so far.
+export async function stopReading(menuId: string) {
+  running.get(menuId)?.abort();
+  await db.pages.where({ menuId }).modify({ status: 'done' });
+}

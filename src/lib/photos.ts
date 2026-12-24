@@ -1,0 +1,102 @@
+import { db, type Dish, type PageProblem } from '../data/db';
+import { addPhoto } from '../data/menus';
+import type { FoundPhoto } from '../../shared/types';
+import { copyPhoto, findPhotos, problemOf } from './api';
+import { preparePhoto } from './image';
+
+const PHOTOS_PER_DISH = 3;
+const AT_ONCE = 3;
+const PAUSE = 60_000;
+
+const queued = new Set<string>();
+const jobs: (() => Promise<void>)[] = [];
+let active = 0;
+let pausedUntil = 0;
+
+// Runs a few jobs at a time, so a long menu does not block the phone.
+async function runJobs() {
+  if (active >= AT_ONCE) return;
+  const job = jobs.shift();
+  if (!job) return;
+  active++;
+  try {
+    await job();
+  } catch (error) {
+    console.error('A photo could not be saved', error);
+  } finally {
+    active--;
+    void runJobs();
+  }
+}
+
+function addJob(job: () => Promise<void>) {
+  jobs.push(job);
+  void runJobs();
+}
+
+// Gives the photo addresses for a dish. Only a dish never seen before costs a search.
+export async function photosFor(dish: Pick<Dish, 'name' | 'key' | 'kind'>) {
+  const known = await db.searches.get(dish.key);
+  if (known) return known.photos;
+  const photos = await findPhotos(dish.name, dish.kind === 'drink');
+  await db.searches.put({ key: dish.key, photos });
+  return photos;
+}
+
+// Copies a found photo to the phone, or uses the copy that is already there.
+export async function keepPhoto(found: FoundPhoto) {
+  const known = await db.photos.where({ url: found.url }).first();
+  if (known) return known.id;
+  return addPhoto(await preparePhoto(await copyPhoto(found)), false, found.url);
+}
+
+// Copies photos one by one until the dish has enough. Broken ones are skipped.
+async function fill(dishId: string, found: FoundPhoto[], wanted: number) {
+  for (const [index, photo] of found.entries()) {
+    const dish = await db.dishes.get(dishId);
+    if (!dish) return;
+    if (dish.photoIds.length >= wanted) {
+      // The other photos wait until every dish on screen has its first one.
+      if (wanted < PHOTOS_PER_DISH) addJob(() => fill(dishId, found.slice(index), PHOTOS_PER_DISH));
+      return;
+    }
+    try {
+      const id = await keepPhoto(photo);
+      await db.dishes.where({ id: dishId }).modify((entry) => {
+        if (!entry.photoIds.includes(id)) entry.photoIds.push(id);
+        entry.photoState = 'ready';
+      });
+    } catch {
+      continue;
+    }
+  }
+}
+
+async function loadPhotos(dishId: string) {
+  const dish = await db.dishes.get(dishId);
+  if (!dish || dish.photoState !== 'waiting') return;
+  try {
+    if (Date.now() < pausedUntil) throw new Error('Paused');
+    await fill(dishId, await photosFor(dish), 1);
+    const after = await db.dishes.get(dishId);
+    if (after?.photoState === 'waiting') await db.dishes.update(dishId, { photoState: 'none' });
+  } catch (error) {
+    const problem: PageProblem = problemOf(error);
+    // Without searches or access, asking for every other dish would fail too.
+    if (problem === 'searches' || problem === 'no-access') pausedUntil = Date.now() + PAUSE;
+    await db.dishes.update(dishId, { photoState: 'failed' });
+  }
+}
+
+// Called for each dish that comes into view.
+export function wantPhotos(dishId: string) {
+  if (queued.has(dishId)) return;
+  queued.add(dishId);
+  addJob(() => loadPhotos(dishId).finally(() => queued.delete(dishId)));
+}
+
+// Gives dishes whose search failed another chance.
+export async function retryFailedPhotos() {
+  pausedUntil = 0;
+  await db.dishes.filter((dish) => dish.photoState === 'failed').modify({ photoState: 'waiting' });
+}
