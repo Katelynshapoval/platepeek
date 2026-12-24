@@ -119,8 +119,9 @@ export function Settings() {
           />
         )}
       </div>
+      {/* Each LangSmith region has its own address. This account is in the region AWS US. */}
       <Actions tone="cream">
-        <WebButton icon="link" href="https://smith.langchain.com">
+        <WebButton icon="link" href="https://aws.smith.langchain.com">
           See details in LangSmith
         </WebButton>
       </Actions>
