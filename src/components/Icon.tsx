@@ -1,3 +1,4 @@
+// Every icon as one line drawing on a 24 by 24 grid.
 const PATHS = {
   heart: 'M12 20 4.6 12.6a4.7 4.7 0 0 1 6.7-6.6l.7.7.7-.7a4.7 4.7 0 0 1 6.7 6.6Z',
   back: 'm14.5 5-7 7 7 7',
@@ -19,6 +20,7 @@ export type IconName = keyof typeof PATHS;
 
 type Props = { name: IconName; filled?: boolean; className?: string };
 
+// Takes the colour of the text around it. The button next to it carries the label.
 export function Icon({ name, filled = false, className = 'size-6' }: Props) {
   return (
     <svg

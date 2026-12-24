@@ -13,10 +13,12 @@ import { MEAL_CATEGORIES } from '../lib/categories';
 import { go } from '../lib/navigation';
 import { usePhotosInView } from '../lib/use-photos-in-view';
 
+// "All" comes first, followed by every category.
 const FILTERS = [['all', 'All'], ...MEAL_CATEGORIES] as const;
 
 type Filter = (typeof FILTERS)[number][0];
 
+// Saved dishes and own meals, the newest first.
 export function Favourites() {
   const [filter, setFilter] = useState<Filter>('all');
   // Dishes seen on this visit stay visible, so taking a heart away by accident can be undone.
@@ -35,6 +37,7 @@ export function Favourites() {
   for (const dish of dishes)
     if (!order.current.has(dish.id)) order.current.set(dish.id, dish.savedAt);
 
+  // Before anything is saved, the page explains how to start.
   if (!dishes.length)
     return (
       <Message
@@ -94,6 +97,7 @@ export function Favourites() {
   );
 }
 
+// One saved dish. Own meals have a label instead of a heart, since they are deleted, not unsaved.
 function Tile({ dish }: { dish: Dish }) {
   const ref = usePhotosInView(dish);
   const open = () => go(`/dish/${dish.id}`);

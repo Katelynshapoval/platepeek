@@ -16,10 +16,12 @@ import { fileProblem, type AnyProblem } from '../lib/problems';
 import { saveWithToast } from '../lib/toast';
 import { Problem } from './Problem';
 
+// Renames a menu, adds pages to it, or deletes it.
 export function EditMenu({ id }: { id: string }) {
   const menu = useMenu(id);
   const pages = useLiveQuery(() => menuPages(id), [id]);
   const dishes = useLiveQuery(() => menuDishes(id), [id]);
+  // Null means that the name was not touched yet.
   const [name, setName] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -30,8 +32,10 @@ export function EditMenu({ id }: { id: string }) {
   const back = `/menu/${id}`;
   if (problem) return <Problem problem={problem} back={back} onRetry={() => setProblem(null)} />;
 
+  // Notes on dishes without a heart are lost with the menu, so the question mentions them.
   const lostNotes = dishes.filter((dish) => dish.note && !dish.saved).length;
 
+  // New pages are read right away on the reading screen.
   const addFiles = async (files: File[]) => {
     setAdding(true);
     try {
@@ -51,6 +55,7 @@ export function EditMenu({ id }: { id: string }) {
           <Field label="Café name" value={name ?? menu.cafe} maxLength={80} onValue={setName} />
         </div>
       </Band>
+      {/* The photographed pages */}
       <div className="px-5 pt-4 pb-4">
         <h2 className="mb-3 script text-section text-green">Pages</h2>
         <div className="flex flex-wrap gap-2.5">
@@ -70,6 +75,7 @@ export function EditMenu({ id }: { id: string }) {
           )}
         </div>
       </div>
+      {/* Deleting asks first, in the place of the buttons */}
       <Actions tone="cream">
         {asking ? (
           <Confirm
@@ -104,6 +110,7 @@ export function EditMenu({ id }: { id: string }) {
   );
 }
 
+// A small picture of one photographed page.
 function PagePicture({ page, number }: { page: MenuPage; number: number }) {
   const address = usePictureAddress(page.picture);
   return (

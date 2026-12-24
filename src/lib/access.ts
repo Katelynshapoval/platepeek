@@ -1,4 +1,5 @@
 const KEY = 'platepeek-code';
+// A code from "npm run link", without anything around it.
 const CODE = /^[\w-]{32,100}$/;
 
 export const accessCode = () => localStorage.getItem(KEY) ?? '';

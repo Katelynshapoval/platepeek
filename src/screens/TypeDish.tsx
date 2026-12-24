@@ -12,6 +12,7 @@ import type { AnyProblem } from '../lib/problems';
 import { saveWithToast } from '../lib/toast';
 import { Problem } from './Problem';
 
+// One large photo and two small ones.
 const PHOTOS = 3;
 
 type Result = { name: string; ids: string[]; done: boolean };
@@ -25,6 +26,7 @@ export function TypeDish() {
   // Answers for an earlier dish are ignored.
   const latest = useRef(0);
 
+  // Finds photos and shows each one as soon as it is there.
   const show = async () => {
     const wanted = name.trim();
     if (!toKey(wanted)) return;
@@ -69,6 +71,7 @@ export function TypeDish() {
     );
 
   const nothing = result?.done && !result.ids.length;
+  // A photo, a waiting space, or nothing if fewer were found.
   const picture = (index: number, className: string) => {
     const id = result?.ids[index];
     if (id)
@@ -110,6 +113,7 @@ export function TypeDish() {
             </h2>
             {!nothing && (
               <>
+                {/* One large photo and two small ones below */}
                 {picture(0, 'rounded-card h-54.5 w-full')}
                 <div className="mt-2.5 grid grid-cols-2 gap-2.5">
                   {picture(1, 'h-31 w-full rounded-2xl')}

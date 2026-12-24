@@ -11,6 +11,7 @@ const TIPS = [
 
 type Props = { onFiles: (files: File[]) => void; onLeave: (path: string) => void };
 
+// Shown when no dish could be read, with tips for a better picture.
 export function Unreadable({ onFiles, onLeave }: Props) {
   return (
     <Page title="I can’t read this one" tone="cream" top="peach">
@@ -34,6 +35,7 @@ export function Unreadable({ onFiles, onLeave }: Props) {
           ))}
         </ul>
       </div>
+      {/* A new picture replaces the old one in the same menu */}
       <Actions tone="cream">
         <FileButton look="main" icon="camera" camera onFiles={onFiles}>
           Take another photo

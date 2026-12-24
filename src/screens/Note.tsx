@@ -9,11 +9,13 @@ import { editDish } from '../data/menus';
 import { goBack } from '../lib/navigation';
 import { saveWithToast } from '../lib/toast';
 
+// Writes, changes or deletes the note about a dish.
 export function Note({ dish }: { dish: Dish }) {
   const [note, setNote] = useState(dish.note);
   const [asking, setAsking] = useState(false);
   const back = `/dish/${dish.id}`;
 
+  // An emptied note counts as deleted, and an unchanged one is not saved again.
   const save = async (text: string) => {
     const note = text.trim();
     const done = note ? 'Note saved' : 'Note deleted';
@@ -23,6 +25,7 @@ export function Note({ dish }: { dish: Dish }) {
 
   return (
     <Page title="My note" tone="sage" top="cream">
+      {/* Shows which dish the note is about */}
       <Band tone="cream" next="sage">
         <PageTitle title="My note" tone="cream" back={back} />
         <div className="flex items-center gap-3.5 px-5">

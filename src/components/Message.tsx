@@ -34,6 +34,7 @@ export function Message({ tone, art, title, children, actions, back, tab }: Prop
         <h1 className="mb-3 script text-title wrap-break-word text-green">{title}</h1>
         {children}
       </div>
+      {/* With a bottom menu the buttons scroll along, so nothing is covered */}
       <Actions tone="cream" aboveMenu={!!tab}>
         {actions}
       </Actions>

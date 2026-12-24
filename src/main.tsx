@@ -19,6 +19,7 @@ setUpInstall();
 void tidy().then(retryFailedPhotos).catch(console.error);
 window.addEventListener('online', () => void retryFailedPhotos());
 
+// Stores the app for use without internet. Not while developing, because it would hide changes.
 if (import.meta.env.PROD && 'serviceWorker' in navigator)
   void navigator.serviceWorker.register('/sw.js');
 

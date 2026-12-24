@@ -14,6 +14,7 @@ export async function traceRead(
 ) {
   if (!process.env.LANGSMITH_API_KEY) return;
   try {
+    // Sent directly, because the server may stop right after answering.
     const client = new Client({
       apiKey: process.env.LANGSMITH_API_KEY,
       apiUrl: process.env.LANGSMITH_ENDPOINT || undefined,

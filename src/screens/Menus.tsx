@@ -12,8 +12,10 @@ import { appName, count, menuName } from '../lib/text';
 import { useNewMenu } from '../lib/use-new-menu';
 import { Problem } from './Problem';
 
+// The cards take turns in these colours.
 const TONES: Tone[] = ['sage', 'peach', 'leaf'];
 
+// Loads every menu with its dishes, the newest first.
 async function loadMenus() {
   const [menus, dishes, unfinished] = await Promise.all([
     db.menus.orderBy('createdAt').reverse().toArray(),
@@ -27,12 +29,14 @@ async function loadMenus() {
   }));
 }
 
+// All saved menus.
 export function Menus() {
   const menus = useLiveQuery(loadMenus);
   const { start, busy, problem, clear } = useNewMenu();
   if (problem) return <Problem problem={problem} back="/menus" onRetry={clear} />;
   if (!menus) return null;
 
+  // Before the first scan there is nothing to list yet.
   if (!menus.length)
     return (
       <Message
@@ -81,6 +85,7 @@ export function Menus() {
 
 type CardProps = { menu: Menu; dishes: Dish[]; unfinished: boolean; tone: Tone };
 
+// One menu, with its first three photos and a few facts.
 function MenuCard({ menu, dishes, unfinished, tone }: CardProps) {
   const photos = dishes.flatMap(({ photoIds }) => photoIds.slice(0, 1)).slice(0, 3);
   const saved = dishes.filter((dish) => dish.saved).length;
@@ -93,6 +98,7 @@ function MenuCard({ menu, dishes, unfinished, tone }: CardProps) {
   return (
     <button
       type="button"
+      // A menu that was not read to the end opens on the reading screen again.
       onClick={() => go(unfinished ? `/scan/${menu.id}` : `/menu/${menu.id}`)}
       className={`block w-full press rounded-photo px-2 pt-2 pb-3.5 text-left ${BACKGROUND[tone]}`}
     >

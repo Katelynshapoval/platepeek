@@ -19,16 +19,19 @@ const NEEDED_SPACE = 40_000_000;
 
 export class FullError extends Error {}
 
+// Browsers report a full phone in different ways.
 const isFull = (error: unknown) =>
   error instanceof FullError ||
   (error instanceof Dexie.DexieError && error.inner instanceof Dexie.QuotaExceededError) ||
   (error instanceof Error && error.name === 'QuotaExceededError');
 
+// Checks before saving, because a half-saved menu would be useless.
 async function checkSpace() {
   const { quota, usage } = (await navigator.storage?.estimate?.()) ?? {};
   if (quota && quota - (usage ?? 0) < NEEDED_SPACE) throw new FullError();
 }
 
+// Shrinks the pictures and cuts long screenshots into pieces.
 async function preparePages(files: File[]): Promise<NewPage[]> {
   await checkSpace();
   const pages: NewPage[] = [];
@@ -39,6 +42,7 @@ async function preparePages(files: File[]): Promise<NewPage[]> {
   return pages;
 }
 
+// Turns every kind of "phone is full" into the same error.
 async function guardSpace<T>(work: () => Promise<T>) {
   try {
     return await work();
@@ -47,9 +51,11 @@ async function guardSpace<T>(work: () => Promise<T>) {
   }
 }
 
+// Saves chosen pictures as a new menu, ready for reading.
 export const startMenu = (files: File[], source: Source = 'photo', cafe = '') =>
   guardSpace(async () => createMenu(source, cafe, (await preparePages(files)).slice(0, MAX_PAGES)));
 
+// Adds pictures to a menu, up to the limit.
 export const addToMenu = (menuId: string, files: File[]) =>
   guardSpace(async () => {
     const pages = await preparePages(files);
@@ -57,8 +63,10 @@ export const addToMenu = (menuId: string, files: File[]) =>
     await addPages(menuId, pages.slice(0, Math.max(0, free)));
   });
 
+// Menus that are being read right now, with a way to stop them.
 const running = new Map<string, AbortController>();
 
+// Reads one page and saves each dish as it arrives. Gives back what went wrong, or null.
 async function readPage(page: MenuPage, signal: AbortSignal): Promise<PageProblem | null> {
   let found = 0;
   let finished = false;
@@ -120,6 +128,7 @@ export async function readWaitingPages(menuId: string) {
   }
 }
 
+// Reads the failed pages once more. Dishes already found are not added twice.
 export async function tryAgain(menuId: string) {
   await db.pages
     .where({ menuId })

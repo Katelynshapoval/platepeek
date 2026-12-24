@@ -11,6 +11,7 @@ import { goBack, replaceWith } from '../lib/navigation';
 import { safeLink } from '../lib/text';
 import { saveWithToast } from '../lib/toast';
 
+// A meal that was added by hand, with its recipe link.
 export function OwnMeal({ meal }: { meal: Dish }) {
   const [asking, setAsking] = useState(false);
   const [photo] = meal.photoIds;
@@ -46,8 +47,10 @@ export function OwnMeal({ meal }: { meal: Dish }) {
             </WebButton>
           </div>
         )}
+        {/* The same note card as on a dish from a menu */}
         <NoteCard dish={meal} />
       </div>
+      {/* Deleting asks first, in the place of the buttons */}
       <Actions tone="cream" icing>
         {asking ? (
           <Confirm

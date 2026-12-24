@@ -4,6 +4,7 @@ import { Icon, type IconName } from './Icon';
 
 type Look = 'main' | 'soft' | 'milk' | 'danger';
 
+// "main" is for the one most important button on a screen.
 const LOOKS: Record<Look, string> = {
   main: 'bg-coral',
   soft: 'bg-leaf',
@@ -11,6 +12,7 @@ const LOOKS: Record<Look, string> = {
   danger: 'bg-brick text-milk',
 };
 
+// The shape that all big buttons share.
 const BASE =
   'press flex min-h-14 min-w-0 flex-1 items-center justify-center gap-2.5 rounded-button px-3 py-2 text-center font-extrabold disabled:opacity-60';
 
@@ -87,6 +89,7 @@ export function FileButton({
   );
 }
 
+// A small round button with only an icon. The label is read by screen readers.
 type RoundProps = { icon: IconName; label: string; plain?: boolean } & ComponentProps<'button'>;
 
 export function RoundButton({ icon, label, plain, className = '', ...rest }: RoundProps) {

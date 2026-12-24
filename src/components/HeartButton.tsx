@@ -2,6 +2,7 @@ import type { Dish } from '../data/db';
 import { toggleFavourite } from '../lib/favourites';
 import { Icon } from './Icon';
 
+// The heart that puts a dish into Favourites or takes it out.
 export function HeartButton({ dish }: { dish: Dish }) {
   return (
     <button

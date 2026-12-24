@@ -9,6 +9,7 @@ export function Toast() {
       role="status"
       className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex justify-center px-5 pb-toast"
     >
+      {/* The key restarts the entrance for every new message */}
       {message && (
         <div
           key={message.id}

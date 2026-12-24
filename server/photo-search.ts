@@ -2,6 +2,7 @@ import type { FoundPhoto } from '../shared/types.js';
 import { Problem } from './http.js';
 import { sign } from './sign.js';
 
+// A photo in the same form for every service. Any part can be missing.
 type Candidate = {
   url?: string;
   thumb?: string;
@@ -45,17 +46,20 @@ export function choosePhotos(candidates: Candidate[]): FoundPhoto[] {
     });
 }
 
+// A photo service with its key and how to ask it.
 type Service = {
   key?: string;
   search: (dish: string, hint: string, key: string, signal: AbortSignal) => Promise<Candidate[]>;
 };
 
+// Asks a service, and fails if it refuses, for example when its searches are used up.
 async function ask(url: string, init: RequestInit) {
   const response = await fetch(url, init);
   if (!response.ok) throw new Error(`Photo service answered ${response.status}`);
   return (await response.json()) as Record<string, Record<string, unknown>[]>;
 }
 
+// These drop values of the wrong kind.
 const text = (value: unknown) => (typeof value === 'string' ? value : undefined);
 const number = (value: unknown) => (typeof value === 'number' ? value : undefined);
 

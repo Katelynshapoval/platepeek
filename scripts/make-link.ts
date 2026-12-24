@@ -10,6 +10,7 @@ if (!/^[a-z0-9]{1,20}$/.test(name)) {
 
 const file = '.env.local';
 let env = readFileSync(existsSync(file) ? file : '.env.example', 'utf8');
+// Reads and changes single lines, so everything else in the file stays as it is.
 const read = (key: string) => env.match(new RegExp(`^${key}=(.*)$`, 'm'))?.[1]?.trim() ?? '';
 const write = (key: string, value: string) => {
   const line = new RegExp(`^${key}=.*$`, 'm');

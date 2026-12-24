@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+// The kinds the AI can choose from.
 const KINDS = ['savoury', 'sweet', 'drink'] as const;
 
 // One dish exactly as the AI must return it. Anything that does not fit is dropped.
@@ -36,6 +37,7 @@ export type ReadEvent =
 // A photo the server found. The signature proves that the address came from the server.
 export type FoundPhoto = { url: string; thumb: string; sig: string };
 
+// Numbers for Settings. Null means unknown.
 export type Usage = {
   today: number | null;
   month: number | null;

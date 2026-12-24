@@ -27,6 +27,7 @@ export function PickPhoto({ dish }: { dish: Dish }) {
 
   useEffect(() => {
     let left = false;
+    // Copies one photo and adds it to the grid.
     const load = async (found: FoundPhoto) => {
       try {
         const id = await keepPhoto(found);
@@ -56,6 +57,7 @@ export function PickPhoto({ dish }: { dish: Dish }) {
     };
   }, [name, key, kind, known, attempt]);
 
+  // An own photo is used at once, without a second tap.
   const chooseOwn = async ([file]: File[]) => {
     try {
       if (!file) return;
@@ -105,6 +107,7 @@ export function PickPhoto({ dish }: { dish: Dish }) {
             )}
           </button>
         ))}
+        {/* Empty places for photos that are still loading */}
         {Array.from({ length: Math.max(0, loading) }, (_, index) => (
           <Waiting key={index} className="h-37.5 rounded-card" />
         ))}

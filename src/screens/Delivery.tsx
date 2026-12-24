@@ -5,6 +5,7 @@ import { Actions, Band, Page, PageTitle } from '../components/Page';
 import { useNewMenu } from '../lib/use-new-menu';
 import { Problem } from './Problem';
 
+// Delivery apps share no menus, so screenshots are the way in.
 const STEPS = [
   'Open the café in Uber Eats or Glovo',
   'Take screenshots of its menu',
@@ -16,6 +17,7 @@ const APPS = [
   ['glovo', 'Glovo'],
 ] as const;
 
+// Adds a menu from screenshots of a delivery app.
 export function Delivery() {
   const { start, busy, problem, clear } = useNewMenu();
   const [app, setApp] = useState<'ubereats' | 'glovo'>('glovo');
@@ -38,12 +40,14 @@ export function Delivery() {
       </Band>
       <div className="px-5 pt-5 pb-4">
         <h2 className="mb-3 script text-section text-green">Where is it from?</h2>
+        {/* The app decides how prices are marked later */}
         <Chips label="App" hideLabel options={APPS} value={app} onValue={setApp} />
         <Field label="Café name" value={cafe} onValue={setCafe} maxLength={80} className="mt-5.5" />
         <p className="mt-4">
           Prices will be marked with the app’s name, because they can be different at the café.
         </p>
       </div>
+      {/* Choosing the screenshots starts reading right away */}
       <Actions tone="cream">
         <FileButton
           look="main"

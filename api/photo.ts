@@ -6,6 +6,7 @@ import { safeFetch } from '../server/safe-fetch.js';
 import { isSigned } from '../server/sign.js';
 
 const MAX_BYTES = 4_000_000;
+// Only what the server handed out itself is accepted.
 const bodySchema = z.object({
   url: z.string().max(2000),
   thumb: z.string().max(2000),
@@ -19,6 +20,7 @@ export async function POST(request: Request) {
     const body = bodySchema.safeParse(await readJson(request));
     if (!body.success) throw new Problem('bad-file');
     const { url, thumb, sig } = body.data;
+    // Without this check, anyone could make the server open any address.
     if (!isSigned(url, thumb, sig)) throw new Problem('bad-file');
 
     // Some sites refuse, so the small version from the search is the backup.

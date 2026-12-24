@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 
 export type ArtName = 'empty' | 'done' | 'crumbs' | 'cover' | 'cup' | 'bowl' | 'stack' | 'phone';
 
+// The two ways of drawing: only a line, or a filled shape with a line around it.
 const LINE = 'fill-none stroke-green stroke-7';
 const SHAPE = 'fill-milk stroke-green stroke-7';
 
@@ -20,6 +21,7 @@ const knife = (transform: string) => (
   <path transform={transform} className={SHAPE} d="M0 130V0c16 10 20 40 16 72H0" />
 );
 
+// Each crumb as left, top and size.
 const CRUMBS = [
   [104, 118, 7],
   [122, 136, 5],
@@ -29,8 +31,10 @@ const CRUMBS = [
   [132, 152, 6],
 ] as const;
 
+// How far each plate in the wobbly stack is moved to the side.
 const PLATES = [4, 0, 8, 3, 10, 2, 7];
 
+// One drawing for each empty or problem screen.
 const DRAWINGS: Record<ArtName, ReactNode> = {
   empty: (
     <>
@@ -99,6 +103,7 @@ const DRAWINGS: Record<ArtName, ReactNode> = {
   ),
 };
 
+// Only decoration, so screen readers skip it. The text below says the same.
 export function Art({ name }: { name: ArtName }) {
   return (
     <svg

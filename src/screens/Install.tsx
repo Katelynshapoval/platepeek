@@ -2,6 +2,7 @@ import { Button } from '../components/Button';
 import { Message } from '../components/Message';
 import { markInstallSeen, openInstallWindow } from '../lib/install';
 
+// iPhones have no install window, so they get a written explanation.
 const isApple = /iPhone|iPad|Macintosh/.test(navigator.userAgent);
 
 // Shown once on a phone, before the first scan, because an installed app keeps its menus better.

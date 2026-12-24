@@ -14,6 +14,7 @@ export function DishRow({ dish, detail }: Props) {
   const online = useOnline();
   const searching = dish.photoState === 'waiting' && online;
   const hasPhoto = dish.photoIds.length > 0;
+  // No photo, and none on its way.
   const missing = !hasPhoto && !searching;
   return (
     <div ref={ref} className="flex items-center gap-3.5 rounded-card bg-milk py-2 pr-1.5 pl-2">
@@ -35,6 +36,7 @@ export function DishRow({ dish, detail }: Props) {
           )}
         </span>
       </button>
+      {/* Outside the big button, so a tap on the heart does not open the dish */}
       <HeartButton dish={dish} />
     </div>
   );

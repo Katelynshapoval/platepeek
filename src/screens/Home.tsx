@@ -6,11 +6,13 @@ import { go } from '../lib/navigation';
 import { useNewMenu } from '../lib/use-new-menu';
 import { Problem } from './Problem';
 
+// The first screen: scan a menu, or add something in another way.
 export function Home() {
   const { start, busy, problem, clear } = useNewMenu();
   if (problem) return <Problem problem={problem} back="/" onRetry={clear} />;
   return (
     <Page title="PlatePeek" tone="cream">
+      {/* The drawing takes the space that is left, so all buttons fit on a small phone */}
       <div className="relative min-h-60 flex-1 bg-sage">
         <BreakfastArt className="absolute inset-x-0 top-5 bottom-9 mx-auto h-[calc(100%-3.5rem)] w-full" />
         <RoundButton
@@ -30,6 +32,7 @@ export function Home() {
           <br />
           you order it
         </h1>
+        {/* The main button opens the camera, and Upload opens the gallery */}
         <FileButton look="main" icon="camera" camera disabled={busy} onFiles={start}>
           {busy ? 'Opening your picture' : 'Photograph a menu'}
         </FileButton>

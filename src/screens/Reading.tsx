@@ -33,9 +33,11 @@ export function Reading({ id }: { id: string }) {
   if (menu === null) return <Gone to="/" />;
   if (!menu || !pages || !dishes) return null;
 
+  // The first page that went wrong, if there is one.
   const failed = pages.find(({ status }) => status === 'failed');
   const busy = pages.some(({ status }) => status === 'waiting' || status === 'reading');
 
+  // Adds more pages, or replaces the ones that could not be read.
   const addFiles = async (files: File[], replace = false) => {
     setAdding(true);
     try {
@@ -69,6 +71,7 @@ export function Reading({ id }: { id: string }) {
     );
   }
 
+  // Leaves the screen. Reading stops, and an empty menu is not kept.
   const open = async () => {
     if (busy) await stopReading(id);
     if (dishes.length) replaceWith(`/menu/${id}`);
@@ -107,6 +110,7 @@ export function Reading({ id }: { id: string }) {
             void renameMenu(id, value.trim());
           }}
         />
+        {/* With some dishes found, a problem is only a note above them */}
         {failed && !busy && (
           <div className="mt-3.5 flex items-center gap-3 rounded-card bg-peach p-3.5" role="alert">
             <p className="flex-1">
@@ -148,6 +152,7 @@ export function Reading({ id }: { id: string }) {
   );
 }
 
+// One dish in the growing list, with a tick once its photo is there.
 function FoundDish({ dish }: { dish: Dish }) {
   const ref = usePhotosInView(dish);
   const ready = dish.photoIds.length > 0;

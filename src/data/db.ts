@@ -4,6 +4,7 @@ import type { FoundPhoto, ProblemCode, ReadDish } from '../../shared/types';
 export type Source = 'photo' | 'glovo' | 'ubereats';
 export type Kind = ReadDish['kind'] | 'home';
 
+// A scanned menu.
 export type Menu = {
   id: string;
   cafe: string;
@@ -52,6 +53,7 @@ export type Dish = {
   photoState: 'waiting' | 'ready' | 'none' | 'failed';
 };
 
+// A photo of a dish, shared by all dishes with the same name.
 export type Photo = {
   id: string;
   picture: Blob;
@@ -63,8 +65,10 @@ export type Photo = {
 // Found photo addresses for one dish name, so the same dish never costs a second search.
 export type Search = { key: string; photos: FoundPhoto[] };
 
+// What reading one menu has cost.
 export type Cost = { menuId: string; cafe: string; at: number; pages: number; cost: number };
 
+// Everything is saved in the browser on this phone and nowhere else.
 export const db = new Dexie('platepeek') as Dexie & {
   menus: EntityTable<Menu, 'id'>;
   pages: EntityTable<MenuPage, 'id'>;
@@ -74,6 +78,7 @@ export const db = new Dexie('platepeek') as Dexie & {
   costs: EntityTable<Cost, 'menuId'>;
 };
 
+// The names listed here can be searched. Other fields need no entry.
 db.version(1).stores({
   menus: 'id, createdAt',
   pages: 'id, menuId',

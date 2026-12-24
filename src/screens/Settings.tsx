@@ -11,8 +11,10 @@ import { retryFailedPhotos } from '../lib/photos';
 import { count, dayName } from '../lib/text';
 import { toast } from '../lib/toast';
 
+// Very small costs get a third digit, so they do not show as $0.00.
 const money = (amount: number) => `$${amount.toFixed(amount && amount < 0.01 ? 3 : 2)}`;
 
+// What scanning has cost, what is left, and the private link.
 export function Settings() {
   const [usage, setUsage] = useState<Usage | null>(null);
   const [status, setStatus] = useState('Checking what is left');
@@ -20,6 +22,7 @@ export function Settings() {
   const [changing, setChanging] = useState(false);
   const costs = useLiveQuery(() => db.costs.orderBy('at').reverse().toArray());
 
+  // Asks the server for the numbers whenever the phone gets a link.
   useEffect(() => {
     if (!linked) return;
     let left = false;
@@ -43,12 +46,14 @@ export function Settings() {
   }, [linked]);
 
   if (!costs) return null;
+  // The average only counts menus scanned on this phone.
   const total = costs.reduce((sum, { cost }) => sum + cost, 0);
 
   return (
     <Page title="Settings" tone="cream" top="sage">
       <Band tone="sage" next="cream" shape={1}>
         <PageTitle title="Settings" tone="sage" back="/" />
+        {/* Each line only shows when its number is known */}
         <dl className="mx-5 rounded-card bg-milk py-1">
           {usage?.month != null && <Line name="AI cost this month" value={money(usage.month)} />}
           {costs.length > 0 && <Line name="Average per menu" value={money(total / costs.length)} />}
@@ -71,6 +76,7 @@ export function Settings() {
       <div className="px-5 pt-4 pb-4">
         {costs.length > 0 && (
           <>
+            {/* The last five menus and what they cost */}
             <h2 className="mb-2.5 script text-section text-green">Last menus</h2>
             <dl className="mb-4 rounded-card bg-milk py-1">
               {costs.slice(0, 5).map(({ menuId, cafe, at, pages, cost }) => (
@@ -86,6 +92,7 @@ export function Settings() {
         )}
         <p>AI only reads menus. It never makes pictures.</p>
         <h2 className="mt-6 mb-2.5 script text-section text-green">Private link</h2>
+        {/* The link itself is never shown, only that there is one */}
         {linked && !changing ? (
           <div className="flex items-center justify-between gap-3">
             <p>This phone is linked and can scan menus.</p>
@@ -121,6 +128,7 @@ export function Settings() {
   );
 }
 
+// Accepts a pasted private link, for example in the installed app.
 function LinkForm({ onSaved }: { onSaved: () => void }) {
   const [link, setLink] = useState('');
   const [error, setError] = useState('');
@@ -148,6 +156,7 @@ function LinkForm({ onSaved }: { onSaved: () => void }) {
   );
 }
 
+// One line with a name on the left and a number on the right.
 function Line({ name, detail, value }: { name: string; detail?: ReactNode; value: string }) {
   return (
     <div className="flex justify-between gap-3 px-4 py-2.5">

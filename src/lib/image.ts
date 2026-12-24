@@ -1,3 +1,4 @@
+// The longest side in pixels. Menus stay larger, because small text must be readable.
 const MENU_SIDE = 1800;
 const PHOTO_SIDE = 900;
 
@@ -8,6 +9,7 @@ const OVERLAP = 0.2;
 
 export class PictureError extends Error {}
 
+// Opens a picture the right way up.
 async function open(file: Blob) {
   try {
     return await createImageBitmap(file, { imageOrientation: 'from-image' });
@@ -56,6 +58,7 @@ export async function prepareMenuPicture(file: Blob) {
   return pieces;
 }
 
+// Shrinks a dish photo for storage.
 export async function preparePhoto(file: Blob) {
   const image = await open(file);
   const photo = await draw(image, 0, image.height, PHOTO_SIDE);

@@ -11,6 +11,7 @@ type FieldProps = {
   className?: string;
 } & Omit<ComponentProps<'input'>, 'value' | 'onChange' | 'className'>;
 
+// A text field with its name above and its error below.
 export function Field({ label, value, onValue, error, className = '', ...rest }: FieldProps) {
   const id = useId();
   const errorId = error ? id : undefined;
@@ -38,6 +39,7 @@ export function Field({ label, value, onValue, error, className = '', ...rest }:
 
 type TextAreaProps = { label: string; value: string; onValue: (value: string) => void };
 
+// A larger field for several lines.
 export function TextArea({ label, value, onValue }: TextAreaProps) {
   return (
     <label className="block">

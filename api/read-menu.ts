@@ -13,6 +13,7 @@ export async function POST(request: Request) {
   try {
     const person = requireAccess(request);
     const image = await readLimited(request, MAX_BYTES);
+    // Checked before the AI is asked, so a wrong file costs nothing.
     const type = imageType(image);
     if (!type) throw new Problem('bad-file');
 
@@ -35,6 +36,7 @@ export async function POST(request: Request) {
           problem = error instanceof Problem ? error : new Problem('busy');
           send({ type: 'problem', code: problem.code });
         }
+        // Also records failures, so they can be looked up later.
         await traceRead(person.name, started, image.length, result, problem?.code);
         if (!stop.signal.aborted) controller.close();
       },

@@ -11,14 +11,17 @@ import { count, toKey } from '../lib/text';
 // Remembers the words, so they are still there after looking at a dish.
 let lastWords = '';
 
+// Looks through the dishes of all saved menus.
 export function Search() {
   const [words, setWords] = useState(lastWords);
+  // Accents and capitals do not matter.
   const key = toKey(words);
   const found = useLiveQuery(
     () =>
       key ? db.dishes.filter((dish) => dish.menuId !== '' && dish.key.includes(key)).toArray() : [],
     [key],
   );
+  // The page changes colour when nothing was found.
   const nothing = found?.length === 0 && key !== '';
   const menus = new Set(found?.map(({ menuId }) => menuId)).size;
   const tone = nothing ? 'sage' : 'peach';
@@ -39,6 +42,7 @@ export function Search() {
           />
         </div>
       </Band>
+      {/* Without a result, photos of the dish are one tap away */}
       {nothing ? (
         <>
           <Art name="bowl" />

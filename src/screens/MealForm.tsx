@@ -33,6 +33,7 @@ export function MealForm({ meal }: { meal?: Dish }) {
   const back = meal ? `/dish/${meal.id}` : '/favourites';
   if (problem) return <Problem problem={problem} back={back} onRetry={() => setProblem(null)} />;
 
+  // Shows the photo at once, but only stores it when the meal is saved.
   const choosePicture = async ([file]: File[]) => {
     try {
       if (file) setPicture(await preparePhoto(file));
@@ -41,7 +42,9 @@ export function MealForm({ meal }: { meal?: Dish }) {
     }
   };
 
+  // Checks the form, then adds the meal or changes the old one.
   const save = async () => {
+    // Null means that the link is not a normal web address.
     const link = safeLink(recipe);
     const found = {
       name: name.trim() ? undefined : 'Give your meal a name.',
@@ -76,6 +79,7 @@ export function MealForm({ meal }: { meal?: Dish }) {
     }
   };
 
+  // The same form is used for a new meal and for an old one.
   const title = meal ? 'Edit my meal' : 'Add a meal';
   const [oldPhoto] = meal?.photoIds ?? [];
   const hasPhoto = preview || oldPhoto;
@@ -102,6 +106,7 @@ export function MealForm({ meal }: { meal?: Dish }) {
           </div>
         </Band>
         <div className="flex flex-col gap-3.5 px-5 pt-3 pb-4">
+          {/* Only the name is needed */}
           <Field label="Name" value={name} onValue={setName} error={errors.name} />
           <Chips label="Category" options={MEAL_CATEGORIES} value={kind} onValue={setKind} narrow />
           <div className="flex gap-2.5">
@@ -130,6 +135,7 @@ export function MealForm({ meal }: { meal?: Dish }) {
             error={errors.recipe}
           />
         </div>
+        {/* The button is blocked while saving, so a double tap adds one meal */}
         <Actions tone="cream">
           <Button look="main" type="submit" icon={meal ? undefined : 'heart'} disabled={saving}>
             {meal ? 'Save changes' : 'Save to Favourites'}

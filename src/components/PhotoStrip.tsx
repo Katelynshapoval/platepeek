@@ -4,6 +4,7 @@ import { go } from '../lib/navigation';
 import { PILL, RoundButton } from './Button';
 import { Photo, PhotoLabel, Waiting } from './Photo';
 
+// Never higher than about half the screen, so the name stays visible.
 const HEIGHT = 'h-92 max-h-[55dvh] w-full';
 
 // The photos, to swipe through or to step through with a button.
@@ -11,6 +12,7 @@ export function PhotoStrip({ dish, waiting }: { dish: Dish; waiting: boolean }) 
   const strip = useRef<HTMLDivElement>(null);
   const total = dish.photoIds.length;
 
+  // Nothing yet, but the search is still running.
   if (!total && waiting) return <Waiting className={HEIGHT} />;
   if (!total)
     return (
@@ -22,6 +24,7 @@ export function PhotoStrip({ dish, waiting }: { dish: Dish; waiting: boolean }) 
       </div>
     );
 
+  // Moves one photo on, and from the last one back to the first.
   const showNext = () => {
     const element = strip.current;
     if (!element) return;

@@ -31,18 +31,22 @@ function WithDish({ id, children }: { id: string; children: (dish: Dish) => Reac
   return dish ? children(dish) : null;
 }
 
+// The whole app: which address shows which screen.
 export function App() {
   const [offerInstall, setOfferInstall] = useState(shouldOfferInstall);
+  // Only the first screen offers to install, so a shared link to a menu opens directly.
   if (offerInstall && location.pathname === '/')
     return <Install onDone={() => setOfferInstall(false)} />;
   return (
     <SafetyNet>
       <Switch>
+        {/* Scanning and saved menus */}
         <Route path="/" component={Home} />
         <Route path="/scan/:id">{({ id }) => <Reading key={id} id={id} />}</Route>
         <Route path="/menus" component={Menus} />
         <Route path="/menu/:id">{({ id }) => <MenuView key={id} id={id} />}</Route>
         <Route path="/menu/:id/edit">{({ id }) => <EditMenu key={id} id={id} />}</Route>
+        {/* One dish. Own meals have their own screens. */}
         <Route path="/dish/:id">
           {({ id }) => (
             <WithDish key={id} id={id}>
@@ -71,6 +75,7 @@ export function App() {
             </WithDish>
           )}
         </Route>
+        {/* Lists and ways to add something */}
         <Route path="/favourites" component={Favourites} />
         <Route path="/search" component={Search} />
         <Route path="/delivery" component={Delivery} />
@@ -80,6 +85,7 @@ export function App() {
         </Route>
         <Route path="/settings" component={Settings} />
         <Route>
+          {/* Any other address goes to the first screen */}
           <Gone to="/" />
         </Route>
       </Switch>

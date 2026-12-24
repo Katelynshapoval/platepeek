@@ -11,6 +11,7 @@ let cameBack = false;
 let leavingSince = 0;
 const LEAVING_TIME = 500;
 
+// Remembers where each page was scrolled to.
 export function setUpNavigation() {
   history.scrollRestoration = 'manual';
   window.addEventListener('popstate', () => {
@@ -22,6 +23,7 @@ export function setUpNavigation() {
   });
 }
 
+// Opens a page of the app.
 export function go(path: string) {
   // A double tap must not open the same page twice.
   if (path === location.pathname + location.search) return;
@@ -35,6 +37,7 @@ export function replaceWith(path: string) {
   navigate(path, { replace: true, state: history.state });
 }
 
+// Goes to the page before, or to the fallback if the app was opened right here.
 export function goBack(fallback: string) {
   if (!(history.state as typeof INSIDE | null)?.inside) return replaceWith(fallback);
   if (Date.now() - leavingSince < LEAVING_TIME) return;
@@ -58,4 +61,5 @@ function watchConnection(update: () => void) {
   };
 }
 
+// True while the phone has a connection.
 export const useOnline = () => useSyncExternalStore(watchConnection, () => navigator.onLine);

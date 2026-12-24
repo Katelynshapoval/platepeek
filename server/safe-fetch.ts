@@ -18,6 +18,7 @@ for (const [net, bits] of [
 ] as const)
   blocked.addSubnet(net, bits, 'ipv4');
 
+// True for addresses on the open internet.
 export function isPublicAddress(address: string) {
   if (isIP(address) === 4) return !blocked.check(address, 'ipv4');
   // Only normal internet IPv6 addresses start with 2 or 3. The two exceptions wrap IPv4 addresses.
@@ -25,6 +26,7 @@ export function isPublicAddress(address: string) {
   return /^[23]/.test(lower) && !lower.startsWith('2002:') && !/^2001:0{0,4}:/.test(lower);
 }
 
+// Refuses anything but a normal https address on the open internet.
 async function checkAddress(url: URL) {
   if (url.protocol !== 'https:' || url.username || url.password || (url.port && url.port !== '443'))
     throw new Problem('bad-file');

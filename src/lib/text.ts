@@ -23,6 +23,7 @@ export function priceLabel(dish: { price: string; source: Source }) {
 export const longDate = (time: number) =>
   new Date(time).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
 
+// Says "Today" or "Yesterday" where possible.
 export function dayName(time: number) {
   const day = (value: number) => new Date(value).toDateString();
   if (day(time) === day(Date.now())) return 'Today';
@@ -30,9 +31,11 @@ export function dayName(time: number) {
   return longDate(time);
 }
 
+// A menu without a café name is named after its day.
 export const menuName = (menu: Pick<Menu, 'cafe' | 'createdAt'>) =>
   menu.cafe || `Menu from ${longDate(menu.createdAt)}`;
 
+// Writes an amount with the right word, such as "1 dish" or "3 dishes".
 export const count = (
   amount: number,
   one: string,
@@ -52,5 +55,6 @@ export function safeLink(text: string) {
   }
 }
 
+// A Google image search for a dish, for when no photo was found.
 export const googleImages = (dish: string) =>
   `https://www.google.com/search?udm=2&q=${encodeURIComponent(dish)}`;

@@ -4,6 +4,7 @@ import { db, type Dish, type Source } from './db';
 
 const newId = () => crypto.randomUUID();
 
+// A new dish starts with these values.
 const EMPTY_DISH: Omit<Dish, 'id'> = {
   menuId: '',
   pageId: '',
@@ -43,6 +44,7 @@ export async function addPages(menuId: string, pages: NewPage[]) {
   );
 }
 
+// Saves a menu and its pictures together, or nothing at all.
 export async function createMenu(source: Source, cafe: string, pages: NewPage[]) {
   const id = newId();
   await db.transaction('rw', db.menus, db.pages, async () => {
@@ -52,6 +54,7 @@ export async function createMenu(source: Source, cafe: string, pages: NewPage[])
   return id;
 }
 
+// Dishes and costs keep their own copy of the name, so all of them change.
 export async function renameMenu(id: string, cafe: string) {
   await db.transaction('rw', db.menus, db.dishes, db.costs, async () => {
     await db.menus.update(id, { cafe });
@@ -60,9 +63,11 @@ export async function renameMenu(id: string, cafe: string) {
   });
 }
 
+// The pages of a menu, in order.
 export const menuPages = async (menuId: string) =>
   (await db.pages.where({ menuId }).toArray()).sort((a, b) => a.order - b.order);
 
+// The dishes of a menu, in the printed order.
 export const menuDishes = async (menuId: string) =>
   (await db.dishes.where({ menuId }).toArray()).sort((a, b) => a.order - b.order);
 
@@ -128,6 +133,7 @@ export async function addCost(menuId: string, cost: number) {
   });
 }
 
+// Gives a dish a heart or takes it away.
 export async function saveDish(id: string, saved: boolean, savedAt = Date.now()) {
   await db.dishes.update(id, { saved: saved ? 1 : 0, savedAt: saved ? savedAt : 0 });
 }
@@ -162,6 +168,7 @@ export async function addFavourite(dish: NewDish) {
   return id;
 }
 
+// Saves a photo. The address shows later whether it was already copied.
 export async function addPhoto(picture: Blob, own: boolean, url = '') {
   const id = newId();
   await db.photos.add({ id, picture, own, url });
@@ -176,6 +183,7 @@ export async function setMainPhoto(dishId: string, photoId: string) {
   });
 }
 
+// Deletes a dish, and its photos if nothing else uses them.
 export async function deleteDish(id: string) {
   await db.dishes.delete(id);
   await tidy();

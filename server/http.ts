@@ -1,5 +1,6 @@
 import type { ProblemCode } from '../shared/types.js';
 
+// The web status that belongs to each problem.
 const STATUS: Record<ProblemCode, number> = {
   'no-access': 401,
   limit: 429,
@@ -18,6 +19,7 @@ export class Problem extends Error {
   }
 }
 
+// Answers with JSON that is never stored on the way.
 export function json(data: unknown, status = 200) {
   return Response.json(data, { status, headers: { 'cache-control': 'no-store' } });
 }
@@ -52,6 +54,7 @@ export async function readLimited(
   return Buffer.concat(parts);
 }
 
+// Reads a small JSON body. Anything else is refused.
 export async function readJson(request: Request) {
   try {
     return JSON.parse((await readLimited(request, 10_000)).toString('utf8')) as unknown;

@@ -1,3 +1,4 @@
+// The offer is shown only once.
 const SEEN = 'platepeek-install-seen';
 
 type InstallEvent = Event & { prompt: () => Promise<unknown> };

@@ -23,6 +23,7 @@ export function Problem({ problem, back, onRetry, dish, onOwnPhoto }: Props) {
     );
 
   switch (problem) {
+    // No internet connection.
     case 'offline':
       return (
         <Message
@@ -43,6 +44,7 @@ export function Problem({ problem, back, onRetry, dish, onOwnPhoto }: Props) {
           </p>
         </Message>
       );
+    // The money on OpenRouter is used up.
     case 'credit':
       return (
         <Message
@@ -65,6 +67,7 @@ export function Problem({ problem, back, onRetry, dish, onOwnPhoto }: Props) {
           </p>
         </Message>
       );
+    // The daily limit of the AI key is reached.
     case 'limit':
       return (
         <Message
@@ -87,6 +90,7 @@ export function Problem({ problem, back, onRetry, dish, onOwnPhoto }: Props) {
           </p>
         </Message>
       );
+    // All photo services are out of free searches.
     case 'searches':
       return (
         <Message
@@ -115,6 +119,7 @@ export function Problem({ problem, back, onRetry, dish, onOwnPhoto }: Props) {
           </p>
         </Message>
       );
+    // The phone has no room left.
     case 'full':
       return (
         <Message
@@ -137,6 +142,7 @@ export function Problem({ problem, back, onRetry, dish, onOwnPhoto }: Props) {
           </p>
         </Message>
       );
+    // The private link is missing, wrong or was withdrawn.
     case 'no-access':
       return (
         <Message
@@ -159,6 +165,7 @@ export function Problem({ problem, back, onRetry, dish, onOwnPhoto }: Props) {
           </p>
         </Message>
       );
+    // The chosen file is not a picture that can be used.
     case 'picture':
     case 'bad-file':
       return (
@@ -172,12 +179,14 @@ export function Problem({ problem, back, onRetry, dish, onOwnPhoto }: Props) {
           <p>PlatePeek can use JPEG, PNG and WebP pictures. A screenshot of it always works.</p>
         </Message>
       );
+    // A key is missing or refused, which only the owner can fix.
     case 'setup':
       return (
         <Message tone="peach" art="cover" title="A key is missing" back={back} actions={retry()}>
           <p>The server has no working key for this yet. Add it in the server’s settings.</p>
         </Message>
       );
+    // Everything else, for example a server that does not answer.
     default:
       return (
         <Message

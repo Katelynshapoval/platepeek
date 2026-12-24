@@ -4,10 +4,12 @@ import type { FoundPhoto } from '../../shared/types';
 import { copyPhoto, findPhotos, problemOf } from './api';
 import { preparePhoto } from './image';
 
+// Limits that keep searches few and the phone fast.
 const PHOTOS_PER_DISH = 3;
 const AT_ONCE = 3;
 const PAUSE = 60_000;
 
+// Dishes in the queue, so none is asked for twice.
 const queued = new Set<string>();
 const jobs: (() => Promise<void>)[] = [];
 let active = 0;
@@ -81,6 +83,7 @@ async function fill(dishId: string, found: FoundPhoto[], wanted: number) {
   }
 }
 
+// Finds photos for one dish and notes how it went.
 async function loadPhotos(dishId: string) {
   const dish = await db.dishes.get(dishId);
   if (!dish || dish.photoState !== 'waiting') return;

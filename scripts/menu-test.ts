@@ -18,6 +18,7 @@ if (files.length && !process.env.OPENROUTER_API_KEY) {
   process.exit(1);
 }
 
+// One picture after the other, so the times can be compared.
 let total = 0;
 for (const file of files) {
   const image = readFileSync(join(folder, file));
@@ -43,6 +44,7 @@ for (const file of files) {
     await traceRead('menu-test', started, image.length, result);
     const seconds = ((Date.now() - started) / 1000).toFixed(1);
     console.log(`\n${file}: ${dishes.length} dishes, ${seconds} s, $${result.cost.toFixed(4)}`);
+    // A table to compare with the real menu.
     console.table(
       dishes.map((dish) => ({
         section: dish.section ?? '',
@@ -51,6 +53,7 @@ for (const file of files) {
         ingredients: `${dish.printed ? '' : '(usual) '}${dish.ingredients.join(', ')}`,
       })),
     );
+    // Also saved as a file, to compare different models later.
     writeFileSync(join(results, `${parse(file).name}.json`), JSON.stringify(dishes, null, 2));
   } catch (error) {
     console.log(`${file}: ${error instanceof Error ? error.message : 'failed'}`);

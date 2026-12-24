@@ -60,6 +60,7 @@ export function BreakfastArt({ className }: { className: string }) {
   );
 }
 
+// These shapes are used twice: once as a colour and once as a line.
 const SYRUP =
   'M126 180c0-16 20-24 69-24s69 8 69 24v8a8 8 0 0 1-16 0v-3a7 7 0 0 0-14 0v24a8 8 0 0 1-16 0v-20a7 7 0 0 0-14 0v4a8 8 0 0 1-16 0v-2a7 7 0 0 0-14 0v20a8 8 0 0 1-16 0v-24a7 7 0 0 0-14 0v2a9 9 0 0 1-18-1z';
 const STRAWBERRY = 'M189 158c-16-7-27-24-24-37 3-11 16-11 24-5 8-6 21-6 24 5 3 13-8 30-24 37z';

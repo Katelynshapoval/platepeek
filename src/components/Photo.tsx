@@ -25,6 +25,7 @@ export function Photo({ id, alt, className }: Props) {
   return <img src={address} alt={alt} className={`block bg-leaf object-cover ${className}`} />;
 }
 
+// Keeps the place of a photo that is still loading.
 export function Waiting({ className }: { className: string }) {
   return (
     <span className={`flex items-center justify-center bg-leaf ${className}`}>

@@ -11,6 +11,7 @@ import { DISH_CATEGORIES } from '../lib/categories';
 import { go, goBack, replaceWith } from '../lib/navigation';
 import { saveWithToast } from '../lib/toast';
 
+// Corrects what the AI read, or removes the dish.
 export function EditDish({ dish }: { dish: Dish }) {
   const [name, setName] = useState(dish.name);
   const [price, setPrice] = useState(dish.price);
@@ -20,6 +21,7 @@ export function EditDish({ dish }: { dish: Dish }) {
   const [asking, setAsking] = useState(false);
   const back = `/dish/${dish.id}`;
 
+  // Everything in the form, with the old name if the field is empty.
   const changes = () => ({
     name: name.trim() || dish.name,
     price: price.trim(),
@@ -59,6 +61,7 @@ export function EditDish({ dish }: { dish: Dish }) {
           </div>
         </Band>
         <div className="flex flex-col gap-3.5 px-5 pt-4 pb-4">
+          {/* Name and price share a line */}
           <div className="flex gap-2.5">
             <Field label="Name" value={name} onValue={setName} error={error} className="flex-1" />
             <Field
@@ -77,6 +80,7 @@ export function EditDish({ dish }: { dish: Dish }) {
             onValue={setKind}
           />
         </div>
+        {/* Removing asks first, in the place of the buttons */}
         <Actions tone="cream">
           {asking ? (
             <Confirm

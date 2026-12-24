@@ -11,6 +11,7 @@ import { menuDishes } from '../data/menus';
 import { go, goBack } from '../lib/navigation';
 import { appName, longDate, menuName } from '../lib/text';
 
+// The sections take turns in these colours.
 const TONES: Tone[] = ['sage', 'peach', 'cream'];
 
 // Keeps the sections in the order in which they are printed.
@@ -32,6 +33,7 @@ export function MenuView({ id }: { id: string }) {
   const toneOf = (index: number) => TONES[index % TONES.length]!;
   const lastTone = toneOf(Math.max(0, sections.length - 1));
 
+  // The header is part of the first section, so it shares its colour.
   const header = (
     <>
       <header className="mb-2.5 -ml-2.5 flex items-center">
@@ -50,6 +52,7 @@ export function MenuView({ id }: { id: string }) {
     </>
   );
 
+  // Every dish can be removed, so a menu can end up empty.
   if (!sections.length)
     return (
       <Page title={menuName(menu)} tone="sage">

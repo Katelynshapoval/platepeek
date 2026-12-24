@@ -13,6 +13,7 @@ type Props = {
 // Asks before something is deleted for good. It replaces the buttons at the bottom.
 export function Confirm({ question, children, yes, onYes, onNo }: Props) {
   const box = useRef<HTMLDivElement>(null);
+  // Moves the focus here, so a screen reader reads the question.
   useEffect(() => box.current?.focus(), []);
   return (
     <div
@@ -26,6 +27,7 @@ export function Confirm({ question, children, yes, onYes, onNo }: Props) {
       <h2 className="mb-1.5 script text-card wrap-break-word">{question}</h2>
       <p className="mb-3.5">{children}</p>
       <SideBySide>
+        {/* The safe choice comes first */}
         <Button onClick={onNo}>Keep it</Button>
         <Button look="danger" onClick={onYes}>
           {yes}
