@@ -1,0 +1,101 @@
+@import '@fontsource/oleo-script/700.css';
+@import '@fontsource/lobster/400.css';
+@import '@fontsource-variable/nunito-sans/wght.css';
+@import 'tailwindcss';
+
+/* The Icing design. Tailwind's own colours are switched off, so only these exist. */
+@theme {
+  --color-*: initial;
+  --color-ink: #2b3d36;
+  --color-green: #3f6455;
+  --color-sage: #a9c8ae;
+  --color-leaf: #cfdfcb;
+  --color-coral: #ef9479;
+  --color-peach: #f6b9a3;
+  --color-cream: #fbf6e6;
+  --color-milk: #fffdf5;
+  --color-tomato: #d0492f;
+  --color-brick: #b83b24;
+  --color-honey: #f4c64e;
+  --color-crease: #c9c3ae;
+
+  --font-sans: 'Nunito Sans Variable', sans-serif;
+  --font-script: 'Oleo Script', 'Lobster', cursive;
+
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.375rem;
+  --text-price: 1.25rem;
+  --text-price--line-height: 1.625rem;
+  --text-card: 1.625rem;
+  --text-card--line-height: 1.08;
+  --text-section: 1.8125rem;
+  --text-section--line-height: 1.08;
+  --text-title: 2.5rem;
+  --text-title--line-height: 1.08;
+  --text-hero: 3rem;
+  --text-hero--line-height: 1.08;
+
+  --radius-field: 0.875rem;
+  --radius-button: 1rem;
+  --radius-card: 1.375rem;
+  --radius-photo: 1.5rem;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@layer base {
+  html {
+    @apply bg-cream font-sans text-base text-ink;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  a,
+  button {
+    @apply touch-manipulation;
+  }
+
+  :focus-visible {
+    @apply outline-3 outline-offset-2 outline-green;
+  }
+}
+
+/* Fancy titles. The font has one weight, so the browser must not fake another. */
+@utility script {
+  font-family: var(--font-script);
+  font-weight: 700;
+  font-synthesis: none;
+  text-wrap: balance;
+}
+
+/* Feedback for everything that can be tapped. */
+@utility press {
+  transition: scale 140ms var(--ease-out);
+  &:active {
+    scale: 0.97;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &:active {
+      scale: 1;
+      opacity: 0.75;
+    }
+  }
+}
+
+/* Room for the bar at the bottom of the phone. */
+@utility pb-safe {
+  padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+}
+
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
