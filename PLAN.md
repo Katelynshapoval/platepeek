@@ -9,7 +9,7 @@ Written 24 December 2026. Reviewed and changed the same day, see section 8.
 - Works as a website and as an app icon on the phone (a PWA).
 - Everything is saved only on the phone. No accounts, no database, no backup.
 - AI only reads menus. It never translates, and never makes pictures.
-- Clear and quick to use first, pretty second. The look is the "Icing" design in `design/icing.html`.
+- Clear and quick to use first, pretty second. The look is the "Icing" design.
 
 ---
 
@@ -61,7 +61,7 @@ Translation, backup, accounts, sharing, ratings, calories, maps, links from Uber
 
 ## 2. Screens
 
-All 30 are designed in `design/icing.html` and on the canvas.
+All 30 are designed on the design canvas.
 
 - **Scanning:** Scan, Reading, Can't read it, Menu, Photos still loading, Dish
 - **Other ways in:** Type a dish, From Uber Eats or Glovo, Menu from Glovo, Add a meal
