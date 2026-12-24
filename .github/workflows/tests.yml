@@ -1,0 +1,59 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# The tests only read the code, so they get no other rights.
+permissions:
+  contents: read
+
+# A newer push replaces a run that is still going.
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Everything that needs no browser.
+  code:
+    name: Code, logic and server
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Check the format
+        run: npm run format:check
+      - name: Check the types
+        run: npm run typecheck
+      - name: Test the logic and the server
+        run: npm test
+      - name: Look for packages with known security problems
+        run: npm audit --audit-level=high
+
+  # Clicks through the finished app. No keys are needed, because all answers are made up.
+  screens:
+    name: Every screen in Chrome
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run test:e2e
+      # Recordings of failed tests, to see what went wrong.
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: failed-tests
+          path: test-results
+          retention-days: 7

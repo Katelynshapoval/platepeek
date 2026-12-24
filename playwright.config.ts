@@ -12,6 +12,8 @@ export default defineConfig({
     channel: 'chrome',
     viewport: { width: 390, height: 844 },
     hasTouch: true,
+    // Keeps a recording of every step when a test fails.
+    trace: 'retain-on-failure',
   },
   webServer: {
     command: 'node node_modules/vite/bin/vite.js preview --port 4180 --strictPort',
