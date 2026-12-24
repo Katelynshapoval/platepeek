@@ -73,8 +73,9 @@ export function Reading({ id }: { id: string }) {
     if (busy) await stopReading(id);
     if (dishes.length) replaceWith(`/menu/${id}`);
     else {
-      replaceWith('/');
+      // First deleted, so closing the app right now leaves no empty menu.
       await deleteMenu(id);
+      replaceWith('/');
     }
   };
 

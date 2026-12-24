@@ -1,4 +1,4 @@
-import hero from '../assets/hero.jpg';
+import { BreakfastArt } from '../components/BreakfastArt';
 import { Button, FileButton, RoundButton } from '../components/Button';
 import { Flower, Wave } from '../components/Decoration';
 import { BottomMenu, Page, SideBySide } from '../components/Page';
@@ -11,12 +11,8 @@ export function Home() {
   if (problem) return <Problem problem={problem} back="/" onRetry={clear} />;
   return (
     <Page title="PlatePeek" tone="cream">
-      <div className="relative min-h-44 flex-1">
-        <img
-          src={hero}
-          alt="Yoghurt with peach, strawberries and banana"
-          className="absolute inset-0 size-full object-cover"
-        />
+      <div className="relative min-h-60 flex-1 bg-sage">
+        <BreakfastArt className="absolute inset-x-0 top-5 bottom-9 mx-auto h-[calc(100%-3.5rem)] w-full" />
         <RoundButton
           icon="settings"
           label="Settings"
@@ -26,7 +22,6 @@ export function Home() {
         />
         <Wave tone="cream" />
         <Flower color="peach" className="absolute -bottom-0.5 left-6" />
-        <Flower color="peach" className="absolute right-10 bottom-6 size-9" />
       </div>
       <div className="relative flex flex-col gap-2.5 px-5 pt-5 pb-4">
         <Flower color="sage" className="absolute top-5 right-6 size-6" />

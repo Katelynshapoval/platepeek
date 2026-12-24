@@ -1,7 +1,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { Problem } from './http.js';
 
-export const CODE_HEADER = 'x-platepeek-code';
+const CODE_HEADER = 'x-platepeek-code';
 
 const hash = (text: string) => createHash('sha256').update(text).digest();
 

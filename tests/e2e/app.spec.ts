@@ -79,6 +79,7 @@ test('changes the photo of a dish, also to an own one', async ({ page }) => {
   await scan(page);
   await page.getByRole('button', { name: /^Shakshuka/ }).click();
   const first = page.getByRole('img', { name: 'Shakshuka, photo 1' });
+  await expect(page.getByText('Photo 1 of 3')).toBeVisible();
   const before = await first.getAttribute('src');
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
   await page.getByRole('button', { name: 'Change photo' }).click();

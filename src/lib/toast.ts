@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-export type ToastMessage = { id: number; text: string; failed: boolean; undo?: () => unknown };
+type ToastMessage = { id: number; text: string; failed: boolean; undo?: () => unknown };
 
 const SHORT = 3000;
 // Longer when there is something to read or to tap.
@@ -32,14 +32,20 @@ export const toast = (text: string, undo?: () => unknown) => show(text, false, u
 
 export const failToast = (text: string) => show(text, true);
 
-// Saves something and says how it went. Returns false if it could not be saved.
+const running = new Set<string>();
+
+// Saves something and says how it went. Returns false if it could not be saved, or on a double tap.
 export async function saveWithToast(work: () => Promise<unknown>, done: string) {
+  if (running.has(done)) return false;
+  running.add(done);
   try {
     await work();
   } catch (error) {
     console.error(error);
     failToast('That couldn’t be saved. Your phone may be full.');
     return false;
+  } finally {
+    running.delete(done);
   }
   toast(done);
   return true;

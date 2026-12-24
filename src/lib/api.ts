@@ -3,7 +3,7 @@ import type { PageProblem } from '../data/db';
 import { accessCode } from './access';
 
 // A failed request, with a code that says which screen explains it.
-export class ApiError extends Error {
+class ApiError extends Error {
   constructor(readonly code: PageProblem) {
     super(code);
   }

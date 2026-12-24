@@ -145,7 +145,7 @@ export async function editDish(id: string, changes: DishChanges) {
   await db.dishes.update(id, { ...changes, key, ...(needsPhoto && { photoState: 'waiting' }) });
 }
 
-export type NewDish = DishChanges & Pick<Dish, 'name'> & Partial<Pick<Dish, 'own' | 'photoIds'>>;
+type NewDish = DishChanges & Pick<Dish, 'name'> & Partial<Pick<Dish, 'own' | 'photoIds'>>;
 
 // Adds a typed dish or an own meal straight to Favourites.
 export async function addFavourite(dish: NewDish) {

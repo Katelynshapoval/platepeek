@@ -278,3 +278,99 @@ describe('copying photos', () => {
     expect(imageType(new TextEncoder().encode('<svg xmlns="x">'))).toBeNull();
   });
 });
+
+describe('showing what is left', () => {
+  it('collects the numbers, and leaves out what it cannot get', async () => {
+    outside.mockImplementation(async (url) => {
+      if (String(url).endsWith('/key'))
+        return Response.json({
+          data: { usage_daily: 0.01, usage_monthly: 0.2, limit_remaining: 0.09 },
+        });
+      if (String(url).endsWith('/credits'))
+        return Response.json({ data: { total_credits: 5, total_usage: 1 } });
+      return Response.json({ balance: 2400 });
+    });
+    const all = await (await usage(ask(undefined, CODE, 'GET'))).json();
+    expect(all).toEqual({
+      today: 0.01,
+      month: 0.2,
+      leftToday: 0.09,
+      creditLeft: 4,
+      searchesLeft: 2400,
+    });
+    outside.mockRejectedValue(new Error('down'));
+    const none = await usage(ask(undefined, CODE, 'GET'));
+    expect(none.status).toBe(200);
+    expect(Object.values(await none.json()).every((value) => value === null)).toBe(true);
+  });
+});
+
+describe('when something breaks', () => {
+  it('reports a problem in the middle of an answer after the dishes', async () => {
+    const lines = [
+      `data: ${JSON.stringify({ choices: [{ delta: { content: '{"name":"A"}\n' } }] })}`,
+      `data: ${JSON.stringify({ error: { code: 402 } })}`,
+    ];
+    outside.mockResolvedValue(new Response(lines.join('\n\n')));
+    const list = await events(await readMenu(ask(JPEG)));
+    expect(list.map(({ type, code }) => code ?? type)).toEqual(['dish', 'credit']);
+  });
+
+  it('reports a broken connection and a broken answer', async () => {
+    outside.mockRejectedValueOnce(new Error('down'));
+    expect(await events(await readMenu(ask(JPEG)))).toEqual([{ type: 'problem', code: 'busy' }]);
+    outside.mockResolvedValueOnce(new Response('data: {oops\n'));
+    expect(await events(await readMenu(ask(JPEG)))).toEqual([{ type: 'problem', code: 'busy' }]);
+  });
+
+  it('stops the AI when the phone goes away', async () => {
+    let signal: AbortSignal | undefined;
+    outside.mockImplementation((_url, init) => {
+      signal = init!.signal!;
+      return new Promise((_done, fail) =>
+        signal!.addEventListener('abort', () => fail(signal!.reason)),
+      );
+    });
+    const response = await readMenu(ask(JPEG));
+    await vi.waitFor(() => expect(signal).toBeDefined());
+    await response.body!.cancel();
+    expect(signal!.aborted).toBe(true);
+  });
+
+  it('says what is missing when the keys are not set up', async () => {
+    vi.stubEnv('OPENROUTER_API_KEY', '');
+    expect(await events(await readMenu(ask(JPEG)))).toEqual([{ type: 'problem', code: 'setup' }]);
+    vi.stubEnv('SIGNING_SECRET', '');
+    outside.mockResolvedValue(
+      Response.json({
+        images: [{ imageUrl: 'https://b.com/a.jpg', thumbnailUrl: 'https://b.com/t.jpg' }],
+      }),
+    );
+    const response = await findPhotos(ask(JSON.stringify({ dish: 'Ramen' })));
+    expect(await response.json()).toEqual({ code: 'setup' });
+  });
+
+  it('refuses broken and oversized requests', async () => {
+    for (const body of ['{oops', '[]', 'null', `{"dish":"${'x'.repeat(20_000)}"}`]) {
+      expect((await findPhotos(ask(body))).status).toBe(400);
+      expect((await copyPhoto(ask(body))).status).toBe(400);
+    }
+    expect(outside).not.toHaveBeenCalled();
+  });
+
+  it('survives strange photo results, and adds the right hint word', async () => {
+    outside.mockImplementation(async () =>
+      Response.json({
+        images: [
+          {},
+          { imageUrl: 5 },
+          { imageUrl: 'https://' },
+          { imageUrl: 'https://b.com/a.jpg' },
+        ],
+      }),
+    );
+    const response = await findPhotos(ask(JSON.stringify({ dish: 'Corona', drink: true })));
+    expect((await response.json()).photos).toHaveLength(1);
+    expect(outside.mock.calls[0]![1]!.body).toContain('Corona drink');
+  });
+});

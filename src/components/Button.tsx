@@ -28,7 +28,7 @@ export function Button({ look = 'soft', icon, iconFilled, to, children, ...rest 
       className={`${BASE} ${LOOKS[look]}`}
     >
       {icon && <Icon name={icon} filled={iconFilled} />}
-      <span>{children}</span>
+      <span className="min-w-0 wrap-break-word">{children}</span>
     </button>
   );
 }
@@ -38,7 +38,7 @@ export function WebButton({ look = 'soft', icon, href, children }: Shared & { hr
   return (
     <a href={href} target="_blank" rel="noopener noreferrer" className={`${BASE} ${LOOKS[look]}`}>
       {icon && <Icon name={icon} />}
-      <span>{children}</span>
+      <span className="min-w-0 wrap-break-word">{children}</span>
     </a>
   );
 }
@@ -68,7 +68,7 @@ export function FileButton({
       className={`relative cursor-pointer has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-green ${className ?? `${BASE} ${LOOKS[look]}`} ${disabled ? 'pointer-events-none opacity-60' : ''}`}
     >
       {icon && <Icon name={icon} />}
-      <span>{children}</span>
+      <span className="min-w-0 wrap-break-word">{children}</span>
       <input
         type="file"
         className="absolute inset-0 -z-10 size-full opacity-0"

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const KINDS = ['savoury', 'sweet', 'drink'] as const;
+const KINDS = ['savoury', 'sweet', 'drink'] as const;
 
 // One dish exactly as the AI must return it. Anything that does not fit is dropped.
 export const dishSchema = z.object({

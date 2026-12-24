@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
-export const PICTURE = 'src/assets/hero.jpg';
+export const PICTURE = 'public/icon-512.png';
 const CODE = 'e2e-code-'.padEnd(43, 'x');
 
 type Dish = Record<string, unknown>;
