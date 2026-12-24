@@ -6,13 +6,14 @@ You sit in a café. The menu has forty dishes, no pictures, and half of it is in
 
 **Photograph the menu, and PlatePeek shows you a real photo of every dish.** It is a private web app for the phone, made for people who order with their eyes.
 
-|             Photograph              |                    It reads                    |                       You look                        |
-| :---------------------------------: | :--------------------------------------------: | :---------------------------------------------------: |
-| ![The first screen](docs/home.webp) | ![Dishes appear one by one](docs/reading.webp) | ![A menu with a photo for every dish](docs/menu.webp) |
-
-|                 Choose                  |                      Remember                       |                     Cook                     |
-| :-------------------------------------: | :-------------------------------------------------: | :------------------------------------------: |
-| ![One dish with photos](docs/dish.webp) | ![Saved dishes and own meals](docs/favourites.webp) | ![An own meal with a recipe](docs/meal.webp) |
+<p align="center">
+  <img src="docs/home.webp" width="32%" alt="The first screen">
+  <img src="docs/reading.webp" width="32%" alt="Dishes appear one by one">
+  <img src="docs/menu.webp" width="32%" alt="A menu with a photo for every dish">
+  <img src="docs/dish.webp" width="32%" alt="One dish with photos">
+  <img src="docs/favourites.webp" width="32%" alt="Saved dishes and own meals">
+  <img src="docs/meal.webp" width="32%" alt="An own meal with a recipe">
+</p>
 
 <sub>The café in these pictures is made up. The dish photos are from Unsplash.</sub>
 
