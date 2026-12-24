@@ -20,7 +20,7 @@ export function OwnMeal({ meal }: { meal: Dish }) {
     <Page title={meal.name} tone="sage">
       <div className="relative">
         {photo ? (
-          <Photo id={photo} alt={meal.name} className="h-110 w-full" />
+          <Photo id={photo} alt={meal.name} className="h-110 max-h-[50dvh] w-full" />
         ) : (
           <div className="flex h-60 items-center justify-center bg-leaf">No photo yet</div>
         )}
@@ -39,7 +39,7 @@ export function OwnMeal({ meal }: { meal: Dish }) {
         />
         <Flower color="cream" className="absolute right-6 bottom-0" />
       </div>
-      <div className="px-5 pt-2 pb-6">
+      <div className="px-5 pt-2 pb-16">
         <h1 className="script text-title wrap-break-word">{meal.name}</h1>
         {where && <p className="mt-1.5 text-price font-extrabold wrap-break-word">{where}</p>}
         {meal.ingredients && (
@@ -57,10 +57,7 @@ export function OwnMeal({ meal }: { meal: Dish }) {
         )}
         <NoteCard dish={meal} />
       </div>
-      <div className="relative mt-auto h-11">
-        <Wave tone="cream" />
-      </div>
-      <Actions tone="cream">
+      <Actions tone="cream" icing>
         {asking ? (
           <Confirm
             question="Delete this meal?"

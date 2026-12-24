@@ -12,7 +12,7 @@ const LOOKS: Record<Look, string> = {
 };
 
 const BASE =
-  'press flex min-h-14 min-w-0 flex-1 basis-auto items-center justify-center gap-2.5 rounded-button px-3 py-2 text-center font-extrabold disabled:opacity-60';
+  'press flex min-h-14 min-w-0 flex-1 items-center justify-center gap-2.5 rounded-button px-3 py-2 text-center font-extrabold disabled:opacity-60';
 
 type Shared = { look?: Look; icon?: IconName; iconFilled?: boolean; children: ReactNode };
 

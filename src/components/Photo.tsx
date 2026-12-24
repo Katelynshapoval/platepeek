@@ -21,7 +21,7 @@ export function Photo({ id, alt, className }: Props) {
   const photo = useLiveQuery(() => (id && !known ? db.photos.get(id) : undefined), [id, known]);
   const address = known ?? (id && photo?.id === id ? addressOf(id, photo.picture) : undefined);
   if (!address) return <Waiting className={className} />;
-  return <img src={address} alt={alt} className={`block object-cover ${className}`} />;
+  return <img src={address} alt={alt} className={`block bg-leaf object-cover ${className}`} />;
 }
 
 export function Waiting({ className }: { className: string }) {

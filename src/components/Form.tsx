@@ -94,10 +94,11 @@ export function Chips<T extends string>({
 
 type FormProps = { onSubmit: () => void; className?: string; children: ReactNode };
 
-// Lets the keyboard's Enter key do the same as the main button.
+// Lets the keyboard's Enter key do the same as the main button. The app shows its own error messages.
 export function Form({ onSubmit, className, children }: FormProps) {
   return (
     <form
+      noValidate
       className={className}
       onSubmit={(event) => {
         event.preventDefault();

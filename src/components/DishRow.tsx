@@ -65,7 +65,7 @@ export function DishRow({ dish, detail }: Props) {
         onClick={() => go(missing ? `/dish/${dish.id}/photos` : `/dish/${dish.id}`)}
         className="flex min-w-0 flex-1 press items-center gap-3.5 text-left"
       >
-        <DishPicture dish={dish} className="h-24 w-29 shrink-0 rounded-button" />
+        <DishPicture dish={dish} className="h-[96px] w-[116px] shrink-0 rounded-button" />
         <span className="min-w-0 flex-1">
           <span className="block font-extrabold wrap-break-word">{dish.name}</span>
           {detail && <span className="block">{detail}</span>}

@@ -51,7 +51,7 @@ export function offlineApp(): Plugin {
     apply: 'build',
     generateBundle(_options, bundle) {
       const files = [...Object.keys(bundle), ...readdirSync('public')].filter(
-        (file) => !file.endsWith('.map') && file !== 'index.html' && file !== 'robots.txt',
+        (file) => !/\.(map|woff)$/.test(file) && file !== 'index.html' && file !== 'robots.txt',
       );
       const list = ['/', ...files.map((file) => `/${file}`)];
       const page = readFileSync('index.html', 'utf8');

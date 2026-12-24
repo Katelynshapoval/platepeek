@@ -120,7 +120,7 @@ export function MealForm({ meal }: { meal?: Dish }) {
               value={price}
               onValue={setPrice}
               maxLength={40}
-              className="w-34"
+              className="w-2/5"
             />
           </div>
           <Field

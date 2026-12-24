@@ -13,7 +13,7 @@ import { priceLabel } from '../lib/text';
 import { fileProblem } from '../lib/use-new-menu';
 import { Problem, type AnyProblem } from './Problem';
 
-const HEIGHT = 'h-92 w-full';
+const HEIGHT = 'h-92 max-h-[55dvh] w-full';
 
 export function DishView({ dish }: { dish: Dish }) {
   const [problem, setProblem] = useState<AnyProblem | null>(null);
@@ -60,7 +60,7 @@ export function DishView({ dish }: { dish: Dish }) {
         </FileButton>
         <Flower color="cream" className="absolute right-6 bottom-0" />
       </div>
-      <div className="px-5 pt-2 pb-6">
+      <div className="px-5 pt-2 pb-16">
         <h1 className="script text-title wrap-break-word">{dish.name}</h1>
         {where && <p className="mt-1.5 text-price font-extrabold tabular-nums">{where}</p>}
         {dish.ingredients && (
@@ -71,10 +71,7 @@ export function DishView({ dish }: { dish: Dish }) {
         )}
         <NoteCard dish={dish} />
       </div>
-      <div className="relative mt-auto h-11">
-        <Wave tone="cream" />
-      </div>
-      <Actions tone="cream">
+      <Actions tone="cream" icing>
         <SideBySide>
           <Button icon="edit" to={`/dish/${dish.id}/edit`}>
             Edit

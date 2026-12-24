@@ -58,13 +58,25 @@ export function PageTitle({ title, tone, back }: TitleProps) {
   );
 }
 
-// Buttons that stay at the bottom while the rest scrolls. Above the bottom menu they scroll along.
-type ActionsProps = { tone: Tone; aboveMenu?: boolean; children: ReactNode };
+type ActionsProps = {
+  tone: Tone;
+  // Draws icing above the buttons, when the page behind them has another colour.
+  icing?: boolean;
+  // Above the bottom menu the buttons scroll along with the page.
+  aboveMenu?: boolean;
+  children: ReactNode;
+};
 
-export function Actions({ tone, aboveMenu, children }: ActionsProps) {
+// Buttons that stay at the bottom of the screen while the rest scrolls.
+export function Actions({ tone, icing, aboveMenu, children }: ActionsProps) {
   const place = aboveMenu ? 'pb-4' : 'pb-safe sticky bottom-0 z-10';
   return (
     <div className={`mt-auto flex flex-col gap-2.5 px-5 pt-3 ${place} ${BACKGROUND[tone]}`}>
+      {icing && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-full h-11">
+          <Wave tone={tone} />
+        </div>
+      )}
       {children}
     </div>
   );

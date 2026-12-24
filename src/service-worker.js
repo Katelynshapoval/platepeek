@@ -31,5 +31,8 @@ self.addEventListener('fetch', (event) => {
     return;
   // Every page of the app is the same file, and the app decides what to show.
   const wanted = event.request.mode === 'navigate' ? '/' : event.request;
-  event.respondWith(caches.match(wanted).then((saved) => saved ?? fetch(event.request)));
+  // The stored files are the same for everyone, so a "Vary" header must not hide them.
+  event.respondWith(
+    caches.match(wanted, { ignoreVary: true }).then((saved) => saved ?? fetch(event.request)),
+  );
 });

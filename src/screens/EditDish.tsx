@@ -66,7 +66,13 @@ export function EditDish({ dish }: { dish: Dish }) {
         <div className="flex flex-col gap-3.5 px-5 pt-4 pb-4">
           <div className="flex gap-2.5">
             <Field label="Name" value={name} onValue={setName} error={error} className="flex-1" />
-            <Field label="Price" value={price} onValue={setPrice} maxLength={40} className="w-26" />
+            <Field
+              label="Price"
+              value={price}
+              onValue={setPrice}
+              maxLength={40}
+              className="w-3/10"
+            />
           </div>
           <Field label="Made with" value={ingredients} maxLength={400} onValue={setIngredients} />
           <Chips

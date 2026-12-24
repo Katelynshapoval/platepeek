@@ -30,7 +30,6 @@ export function Search() {
         <div className="px-5">
           <Field
             label="Dish"
-            type="search"
             enterKeyHint="search"
             value={words}
             onValue={(value) => {

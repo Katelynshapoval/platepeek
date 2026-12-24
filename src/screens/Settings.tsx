@@ -10,7 +10,7 @@ import { getUsage, problemOf } from '../lib/api';
 import { retryFailedPhotos } from '../lib/photos';
 import { count, dayName } from '../lib/text';
 
-const money = (amount: number) => `$${amount.toFixed(amount && amount < 0.1 ? 3 : 2)}`;
+const money = (amount: number) => `$${amount.toFixed(amount && amount < 0.01 ? 3 : 2)}`;
 
 export function Settings() {
   const [usage, setUsage] = useState<Usage | null>(null);
