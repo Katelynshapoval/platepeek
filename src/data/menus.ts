@@ -128,8 +128,8 @@ export async function addCost(menuId: string, cost: number) {
   });
 }
 
-export async function saveDish(id: string, saved: boolean) {
-  await db.dishes.update(id, { saved: saved ? 1 : 0, savedAt: saved ? Date.now() : 0 });
+export async function saveDish(id: string, saved: boolean, savedAt = Date.now()) {
+  await db.dishes.update(id, { saved: saved ? 1 : 0, savedAt: saved ? savedAt : 0 });
 }
 
 type DishChanges = Partial<

@@ -9,6 +9,7 @@ import type { Dish } from '../data/db';
 import { deleteDish, editDish } from '../data/menus';
 import { DISH_CATEGORIES } from '../lib/categories';
 import { go, goBack, replaceWith } from '../lib/navigation';
+import { saveWithToast } from '../lib/toast';
 
 export function EditDish({ dish }: { dish: Dish }) {
   const [name, setName] = useState(dish.name);
@@ -33,8 +34,7 @@ export function EditDish({ dish }: { dish: Dish }) {
       setError('The dish needs a name.');
       return;
     }
-    await editDish(dish.id, changes());
-    goBack(back);
+    if (await saveWithToast(() => editDish(dish.id, changes()), 'Changes saved')) goBack(back);
   };
 
   return (
@@ -85,7 +85,7 @@ export function EditDish({ dish }: { dish: Dish }) {
               onNo={() => setAsking(false)}
               onYes={() => {
                 replaceWith(dish.menuId ? `/menu/${dish.menuId}` : '/favourites');
-                void deleteDish(dish.id);
+                void saveWithToast(() => deleteDish(dish.id), 'Dish removed');
               }}
             >
               {dish.note && 'Your note about it is deleted too. '}You can’t undo this.

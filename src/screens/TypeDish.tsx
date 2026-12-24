@@ -9,6 +9,7 @@ import { replaceWith } from '../lib/navigation';
 import { keepPhoto, photosFor } from '../lib/photos';
 import { googleImages, toKey } from '../lib/text';
 import type { AnyProblem } from '../lib/problems';
+import { saveWithToast } from '../lib/toast';
 import { Problem } from './Problem';
 
 const PHOTOS = 3;
@@ -128,8 +129,9 @@ export function TypeDish() {
                 onClick={async () => {
                   setSaving(true);
                   latest.current++;
-                  await addFavourite({ name: result.name, photoIds: result.ids });
-                  replaceWith('/favourites');
+                  const add = () => addFavourite({ name: result.name, photoIds: result.ids });
+                  if (await saveWithToast(add, 'Saved to Favourites')) replaceWith('/favourites');
+                  else setSaving(false);
                 }}
               >
                 Save to Favourites

@@ -99,3 +99,24 @@
     display: none;
   }
 }
+
+/* Toasts sit above the bottom menu and the main buttons. */
+@utility pb-toast {
+  padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+}
+
+@utility toast-in {
+  transition:
+    opacity 200ms var(--ease-out),
+    translate 200ms var(--ease-out);
+  @starting-style {
+    opacity: 0;
+    translate: 0 0.75rem;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: opacity 200ms;
+    @starting-style {
+      translate: 0 0;
+    }
+  }
+}

@@ -13,6 +13,7 @@ import { addToMenu, MAX_PAGES, stopReading } from '../lib/scan';
 import { usePictureAddress } from '../lib/use-picture-address';
 import { count, menuName } from '../lib/text';
 import { fileProblem, type AnyProblem } from '../lib/problems';
+import { saveWithToast } from '../lib/toast';
 import { Problem } from './Problem';
 
 export function EditMenu({ id }: { id: string }) {
@@ -78,7 +79,7 @@ export function EditMenu({ id }: { id: string }) {
             onYes={async () => {
               replaceWith('/menus');
               await stopReading(id);
-              await deleteMenu(id);
+              await saveWithToast(() => deleteMenu(id), 'Menu deleted');
             }}
           >
             You can’t undo this. Dishes you saved stay in Favourites.
@@ -89,8 +90,8 @@ export function EditMenu({ id }: { id: string }) {
             <Button
               look="main"
               onClick={async () => {
-                if (name !== null) await renameMenu(id, name.trim());
-                goBack(back);
+                const rename = () => renameMenu(id, (name ?? menu.cafe).trim());
+                if (name === null || (await saveWithToast(rename, 'Changes saved'))) goBack(back);
               }}
             >
               Save changes

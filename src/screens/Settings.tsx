@@ -9,6 +9,7 @@ import { accessCode, saveLink } from '../lib/access';
 import { getUsage, problemOf } from '../lib/api';
 import { retryFailedPhotos } from '../lib/photos';
 import { count, dayName } from '../lib/text';
+import { toast } from '../lib/toast';
 
 const money = (amount: number) => `$${amount.toFixed(amount && amount < 0.01 ? 3 : 2)}`;
 
@@ -106,6 +107,7 @@ export function Settings() {
               setLinked(false);
               setTimeout(() => setLinked(true));
               void retryFailedPhotos();
+              toast('This phone is linked');
             }}
           />
         )}

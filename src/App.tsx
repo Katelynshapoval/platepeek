@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Route, Switch } from 'wouter';
 import { Gone } from './components/Gone';
 import { SafetyNet } from './components/SafetyNet';
+import { Toast } from './components/Toast';
 import type { Dish } from './data/db';
 import { useDish } from './data/hooks';
 import { shouldOfferInstall } from './lib/install';
@@ -82,6 +83,7 @@ export function App() {
           <Gone to="/" />
         </Route>
       </Switch>
+      <Toast />
     </SafetyNet>
   );
 }

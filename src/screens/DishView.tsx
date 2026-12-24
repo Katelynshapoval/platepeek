@@ -5,11 +5,12 @@ import { NoteCard } from '../components/NoteCard';
 import { Actions, Page, SideBySide } from '../components/Page';
 import { PhotoStrip } from '../components/PhotoStrip';
 import type { Dish } from '../data/db';
-import { saveDish } from '../data/menus';
+import { toggleFavourite } from '../lib/favourites';
 import { goBack, useOnline } from '../lib/navigation';
 import { addOwnPhoto, wantPhotos } from '../lib/photos';
 import { priceLabel } from '../lib/text';
 import { fileProblem, type AnyProblem } from '../lib/problems';
+import { toast } from '../lib/toast';
 import { Problem } from './Problem';
 
 export function DishView({ dish }: { dish: Dish }) {
@@ -22,7 +23,9 @@ export function DishView({ dish }: { dish: Dish }) {
 
   const addPhoto = async ([file]: File[]) => {
     try {
-      if (file) await addOwnPhoto(dish.id, file);
+      if (!file) return;
+      await addOwnPhoto(dish.id, file);
+      toast('Photo added');
     } catch (error) {
       setProblem(fileProblem(error));
     }
@@ -72,7 +75,7 @@ export function DishView({ dish }: { dish: Dish }) {
             icon="heart"
             iconFilled={dish.saved === 1}
             aria-pressed={dish.saved === 1}
-            onClick={() => void saveDish(dish.id, !dish.saved)}
+            onClick={() => void toggleFavourite(dish)}
           >
             {dish.saved ? 'Saved' : 'Save'}
           </Button>

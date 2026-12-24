@@ -7,6 +7,7 @@ import { Actions, Band, Page, PageTitle, SideBySide } from '../components/Page';
 import type { Dish } from '../data/db';
 import { editDish } from '../data/menus';
 import { goBack } from '../lib/navigation';
+import { saveWithToast } from '../lib/toast';
 
 export function Note({ dish }: { dish: Dish }) {
   const [note, setNote] = useState(dish.note);
@@ -14,8 +15,10 @@ export function Note({ dish }: { dish: Dish }) {
   const back = `/dish/${dish.id}`;
 
   const save = async (text: string) => {
-    await editDish(dish.id, { note: text.trim() });
-    goBack(back);
+    const note = text.trim();
+    const done = note ? 'Note saved' : 'Note deleted';
+    if (note === dish.note) goBack(back);
+    else if (await saveWithToast(() => editDish(dish.id, { note }), done)) goBack(back);
   };
 
   return (

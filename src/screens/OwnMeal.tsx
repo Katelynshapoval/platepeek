@@ -9,6 +9,7 @@ import type { Dish } from '../data/db';
 import { deleteDish } from '../data/menus';
 import { goBack, replaceWith } from '../lib/navigation';
 import { safeLink } from '../lib/text';
+import { saveWithToast } from '../lib/toast';
 
 export function OwnMeal({ meal }: { meal: Dish }) {
   const [asking, setAsking] = useState(false);
@@ -55,7 +56,7 @@ export function OwnMeal({ meal }: { meal: Dish }) {
             onNo={() => setAsking(false)}
             onYes={() => {
               replaceWith('/favourites');
-              void deleteDish(meal.id);
+              void saveWithToast(() => deleteDish(meal.id), 'Meal deleted');
             }}
           >
             Your photo is deleted from PlatePeek too. You can’t undo this.

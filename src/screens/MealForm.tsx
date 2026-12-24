@@ -11,6 +11,7 @@ import { MEAL_CATEGORIES } from '../lib/categories';
 import { safeLink } from '../lib/text';
 import { usePictureAddress } from '../lib/use-picture-address';
 import { fileProblem, type AnyProblem } from '../lib/problems';
+import { toast } from '../lib/toast';
 import { Problem } from './Problem';
 
 const PHOTO = 'rounded-photo h-40 w-full';
@@ -62,9 +63,11 @@ export function MealForm({ meal }: { meal?: Dish }) {
       if (meal) {
         await editDish(meal.id, values);
         if (photo) await setMainPhoto(meal.id, photo);
+        toast('Changes saved');
         goBack(back);
       } else {
         await addFavourite({ ...values, own: 1, photoIds: photo ? [photo] : [] });
+        toast('Saved to Favourites');
         replaceWith('/favourites');
       }
     } catch {

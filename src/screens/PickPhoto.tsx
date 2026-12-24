@@ -11,6 +11,7 @@ import { goBack } from '../lib/navigation';
 import { addOwnPhoto, keepPhoto, photosFor } from '../lib/photos';
 import { googleImages } from '../lib/text';
 import { fileProblem, type AnyProblem } from '../lib/problems';
+import { saveWithToast, toast } from '../lib/toast';
 import { Problem } from './Problem';
 
 // Everything found for a dish, to choose which photo is shown.
@@ -59,6 +60,7 @@ export function PickPhoto({ dish }: { dish: Dish }) {
     try {
       if (!file) return;
       await addOwnPhoto(dish.id, file);
+      toast('Photo added');
       goBack(back);
     } catch (error) {
       setProblem(fileProblem(error));
@@ -115,8 +117,10 @@ export function PickPhoto({ dish }: { dish: Dish }) {
           look="main"
           disabled={!chosen}
           onClick={async () => {
-            if (await db.photos.get(chosen)) await setMainPhoto(dish.id, chosen);
-            goBack(back);
+            const use = async () => {
+              if (await db.photos.get(chosen)) await setMainPhoto(dish.id, chosen);
+            };
+            if (await saveWithToast(use, 'Photo changed')) goBack(back);
           }}
         >
           Use this photo
