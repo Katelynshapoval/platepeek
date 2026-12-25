@@ -13,6 +13,8 @@ type Candidate = {
 };
 
 const MAX_PHOTOS = 8;
+// A service that hangs must leave time for the next one.
+const LONGEST_WAIT = 9_000;
 
 // Sites with AI pictures, or with watermarks across the photo.
 const SKIPPED_SITES =
@@ -70,25 +72,7 @@ const number = (value: unknown) => (typeof value === 'number' ? value : undefine
 
 // The services in the order they are tried. One without a key is skipped.
 const services = (): Service[] => [
-  {
-    key: process.env.SERPER_API_KEY,
-    search: async (dish, hint, key, signal) => {
-      const data = await ask('https://google.serper.dev/images', {
-        method: 'POST',
-        signal,
-        headers: { 'x-api-key': key, 'content-type': 'application/json' },
-        body: JSON.stringify({ q: `${dish} ${hint}`.trim(), num: 10 }),
-      });
-      return (data.images ?? []).map((image) => ({
-        url: text(image.imageUrl),
-        thumb: text(image.thumbnailUrl),
-        site: text(image.domain),
-        title: text(image.title),
-        width: number(image.imageWidth),
-        height: number(image.imageHeight),
-      }));
-    },
-  },
+  // Its free searches come back every month, so they go before the ones that exist only once.
   {
     key: process.env.SERPAPI_API_KEY,
     search: async (dish, hint, key, signal) => {
@@ -105,6 +89,25 @@ const services = (): Service[] => [
         title: text(image.title),
         width: number(image.original_width),
         height: number(image.original_height),
+      }));
+    },
+  },
+  {
+    key: process.env.SERPER_API_KEY,
+    search: async (dish, hint, key, signal) => {
+      const data = await ask('https://google.serper.dev/images', {
+        method: 'POST',
+        signal,
+        headers: { 'x-api-key': key, 'content-type': 'application/json' },
+        body: JSON.stringify({ q: `${dish} ${hint}`.trim(), num: 10 }),
+      });
+      return (data.images ?? []).map((image) => ({
+        url: text(image.imageUrl),
+        thumb: text(image.thumbnailUrl),
+        site: text(image.domain),
+        title: text(image.title),
+        width: number(image.imageWidth),
+        height: number(image.imageHeight),
       }));
     },
   },
@@ -138,7 +141,9 @@ export async function searchPhotos(
   for (const { key, search } of services()) {
     if (!key) continue;
     try {
-      const photos = choosePhotos(await search(dish, hint, key, signal));
+      const photos = choosePhotos(
+        await search(dish, hint, key, AbortSignal.any([signal, AbortSignal.timeout(LONGEST_WAIT)])),
+      );
       answered = true;
       if (photos.length) return photos;
     } catch (error) {
@@ -150,15 +155,32 @@ export async function searchPhotos(
   return [];
 }
 
-// Asks Serper how many free searches are left.
-export async function searchesLeft(signal: AbortSignal) {
-  const key = process.env.SERPER_API_KEY;
+// Asks a service how many searches are left. Null means that it did not say.
+async function balance(key: string | undefined, name: string, url: string, init: RequestInit) {
   if (!key) return null;
-  const response = await fetch('https://google.serper.dev/account', {
-    signal,
-    headers: { 'x-api-key': key },
-  });
-  if (!response.ok) return null;
-  const { balance } = (await response.json()) as { balance?: unknown };
-  return number(balance) ?? null;
+  try {
+    return number((await ask(url, init))[name]) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+// The searches left at both Google services together.
+export async function searchesLeft(signal: AbortSignal) {
+  const serpapi = process.env.SERPAPI_API_KEY;
+  const serper = process.env.SERPER_API_KEY;
+  const left = await Promise.all([
+    balance(
+      serpapi,
+      'total_searches_left',
+      `https://serpapi.com/account.json?${new URLSearchParams({ api_key: serpapi ?? '' })}`,
+      { signal },
+    ),
+    balance(serper, 'balance', 'https://google.serper.dev/account', {
+      signal,
+      headers: { 'x-api-key': serper ?? '' },
+    }),
+  ]);
+  const known = left.filter((amount) => amount !== null);
+  return known.length ? known.reduce((sum, amount) => sum + amount, 0) : null;
 }

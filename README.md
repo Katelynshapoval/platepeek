@@ -105,15 +105,16 @@ Give the OpenRouter key a small daily limit. That is the best protection for you
 <details>
 <summary><b>All settings</b></summary>
 
-| Name                                | Needed | What it is for                                            |
-| ----------------------------------- | ------ | --------------------------------------------------------- |
-| `OPENROUTER_API_KEY`                | yes    | Reads the menus                                           |
-| `OPENROUTER_API_KEY_ANNA`           | no     | An own key, with an own limit, for the person called anna |
-| `MENU_MODEL`                        | no     | Another AI model                                          |
-| `SERPER_API_KEY`                    | yes    | Finds the photos                                          |
-| `SERPAPI_API_KEY`, `PEXELS_API_KEY` | no     | Backups for when the searches run out                     |
-| `LANGSMITH_API_KEY`                 | no     | Shows every AI call in detail                             |
-| `ACCESS_CODES`, `SIGNING_SECRET`    | yes    | Filled in by `npm run link`                               |
+| Name                             | Needed | What it is for                                            |
+| -------------------------------- | ------ | --------------------------------------------------------- |
+| `OPENROUTER_API_KEY`             | yes    | Reads the menus                                           |
+| `OPENROUTER_API_KEY_ANNA`        | no     | An own key, with an own limit, for the person called anna |
+| `MENU_MODEL`                     | no     | Another AI model                                          |
+| `SERPER_API_KEY`                 | yes    | Finds the photos                                          |
+| `SERPAPI_API_KEY`                | no     | Used before Serper: 250 free searches every month         |
+| `PEXELS_API_KEY`                 | no     | Backup for when the searches run out                      |
+| `LANGSMITH_API_KEY`              | no     | Shows every AI call in detail                             |
+| `ACCESS_CODES`, `SIGNING_SECRET` | yes    | Filled in by `npm run link`                               |
 
 </details>
 

@@ -80,7 +80,7 @@ The first 30 were designed on the design canvas. Section 9 lists the later ones.
 | Server part | Small Vercel Functions: read a menu, read a website, find photos, copy a photo, find a café, get the photos of its guests, and show what is left. | The only place that knows the keys. |
 | Hosting | Vercel Hobby | Free for personal, non-commercial use. |
 | Menu reading | Gemini 3.1 Flash Lite through OpenRouter | Cheapest current Gemini that suits this. One setting changes the model. |
-| Dish photos | Serper, then SerpApi, then Pexels | See "Photo searches" below. |
+| Dish photos | SerpApi, then Serper, then Pexels | See "Photo searches" below. |
 | AI cost tracking | OpenRouter's own numbers in Settings, LangSmith for the details | Real costs, not guesses. |
 | Saving | IndexedDB on the phone, through Dexie | Holds photos as well as text. |
 | Fonts | Oleo Script, Lobster (letters Oleo Script lacks, such as Cyrillic), Nunito Sans | Served by the app itself. |
@@ -190,7 +190,7 @@ There is no passcode. Anyone may open the public address, but only a phone with 
 |---|---|---|
 | Reading menus | €5 already there | Roughly half a cent per menu, so several hundred menus. To be measured in step 1. |
 | Serper photos | 2,500 searches, once | About 80 menus of 30 dishes, more with remembered dishes. The free searches may expire. |
-| SerpApi photos | 250 searches a month | About 8 more menus a month. |
+| SerpApi photos | 250 searches a month | About 8 menus a month. Used first, because they come back. |
 | Pexels photos | Free, limited per hour | Common dishes only, so it is the last automatic choice. |
 | Google Images link | Unlimited | Always there as a button. |
 | LangSmith | 5,000 AI calls a month, details kept for 14 days | Far more than needed. Settings keeps its own totals for longer. |

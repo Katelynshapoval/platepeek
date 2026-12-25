@@ -187,6 +187,40 @@ describe('finding photos', () => {
     expect((await response.json()).photos).toHaveLength(1);
   });
 
+  it('uses the monthly searches first, and the others once those are gone', async () => {
+    vi.stubEnv('SERPAPI_API_KEY', 'serpapi-key');
+    let left = true;
+    const asked: string[] = [];
+    outside.mockImplementation(async (address) => {
+      const { hostname } = new URL(String(address));
+      asked.push(hostname);
+      if (hostname !== 'serpapi.com')
+        return Response.json({ images: [{ imageUrl: 'https://b.com/serper.jpg' }] });
+      return left
+        ? Response.json({ images_results: [{ original: 'https://b.com/serpapi.jpg' }] })
+        : new Response('{"error":"Your account has run out of searches."}', { status: 429 });
+    });
+    const find = async () =>
+      (await (await findPhotos(ask(JSON.stringify({ dish: 'Ramen' })))).json()).photos[0].url;
+    expect(await find()).toBe('https://b.com/serpapi.jpg');
+    expect(asked).toEqual(['serpapi.com']);
+    left = false;
+    expect(await find()).toBe('https://b.com/serper.jpg');
+  });
+
+  it('counts the searches of both services', async () => {
+    vi.stubEnv('SERPAPI_API_KEY', 'serpapi-key');
+    outside.mockImplementation(async (address) => {
+      const { hostname } = new URL(String(address));
+      if (hostname === 'serpapi.com') return Response.json({ total_searches_left: 240 });
+      return hostname === 'google.serper.dev'
+        ? Response.json({ balance: 2400 })
+        : new Response('{}', { status: 500 });
+    });
+    const { searchesLeft } = await (await usage(ask(undefined, CODE, 'GET'))).json();
+    expect(searchesLeft).toBe(2640);
+  });
+
   it('says so when no service can search', async () => {
     outside.mockResolvedValue(new Response('{}', { status: 400 }));
     const response = await findPhotos(ask(JSON.stringify({ dish: 'Ramen' })));
