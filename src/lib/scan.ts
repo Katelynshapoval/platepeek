@@ -100,7 +100,7 @@ async function readPage(page: MenuPage, signal: AbortSignal): Promise<PageProble
       } else if (event.type === 'done') {
         finished = true;
         await addCost(page.menuId, event.cost);
-      } else problem = event.code;
+      } else if (event.type === 'problem') problem = event.code;
     }
     if (problem && !(problem === 'unreadable' && found)) return problem;
     if (!finished) return 'busy';

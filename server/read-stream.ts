@@ -18,7 +18,7 @@ export function readStream(person: string, size: number, read: Read) {
       let result: ReadResult | null = null;
       let problem: Problem | null = null;
       try {
-        result = await read(send, AbortSignal.any([stop.signal, AbortSignal.timeout(100_000)]));
+        result = await read(send, AbortSignal.any([stop.signal, AbortSignal.timeout(85_000)]));
         send({ type: 'done', cost: result.cost });
       } catch (error) {
         problem = error instanceof Problem ? error : new Problem('busy');

@@ -2,8 +2,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { POST as findPlace } from '../../api/place';
 import { POST as placePhotos } from '../../api/place-photos';
 import { POST as readLink } from '../../api/read-link';
-import { parseLine } from '../../server/menu-reader';
-import { menuLink, openWebMenu, pageToText } from '../../server/web-menu';
+import type { ReadEvent } from '../../shared/types';
+import { matchMenuPhotos, parseLine, readMenuText, toPieces } from '../../server/menu-reader';
+import {
+  menuLink,
+  menuParts,
+  openWebMenu,
+  pageToText,
+  withoutRepeats,
+} from '../../server/web-menu';
 
 const CODE = 'a'.repeat(43);
 const outside = vi.fn<typeof fetch>();
@@ -119,5 +126,116 @@ describe('Google Maps', () => {
     const { places } = await (await findPlace(ask({ cafe: 'Bar', town: 'Madrid' }))).json();
     expect(places).toHaveLength(3);
     expect(places[0]).toEqual({ id: '1', name: 'Bar 1', address: '', website: '' });
+  });
+});
+
+describe('menus split over several pages', () => {
+  const page = 'https://bar.es/es/carta';
+  const link = (href: string, text = 'x') => `<a href="${href}">${text}</a>`;
+
+  it('finds the parts, but no other pages', () => {
+    const list = [
+      link('/es/carta/pizzas'),
+      link('/es/carta/pizzas/'),
+      link('/es/carta/postres#top'),
+      link('/es/carta/pizzas/margarita'),
+      link('/es/carta/alergenos'),
+      link('/es/contacto'),
+      link('https://other.es/es/carta/x'),
+    ];
+    expect(menuParts(list.join(''), page)).toEqual([
+      'https://bar.es/es/carta/pizzas',
+      'https://bar.es/es/carta/postres',
+    ]);
+    expect(menuParts(link('/precios?category=pastas'), 'https://bar.es/precios')).toEqual([
+      'https://bar.es/precios?category=pastas',
+    ]);
+  });
+
+  it('prefers the carta over group menus and Christmas', () => {
+    const list = [
+      link('/menus/', 'Menús'),
+      link('/menus-navidad/', 'Carta de Navidad'),
+      link('/carta/', ''),
+      link('/carta/', 'Carta'),
+    ];
+    expect(menuLink(list.join(''), 'https://bar.es/')).toBe('https://bar.es/carta/');
+  });
+
+  it('leaves out what stands on every page', () => {
+    const texts = ['Reservas\nSopa', 'Reservas\nFlan', 'Reservas\nPaella'];
+    expect(withoutRepeats(texts)).toEqual(['Sopa', 'Flan', 'Paella']);
+  });
+
+  it('cuts long text between two lines', () => {
+    const lines = Array.from({ length: 900 }, (_, index) => `Plato ${index} 9,00 €`);
+    const pieces = toPieces([lines.join('\n')]);
+    expect(pieces.length).toBeGreaterThan(1);
+    expect(pieces.join('').trim().split('\n')).toEqual(lines);
+  });
+});
+
+describe('the answers of the AI', () => {
+  const answer = (...lines: object[]) => {
+    const content = lines.map((line) => JSON.stringify(line)).join('\n');
+    const data = { choices: [{ delta: { content } }], usage: { cost: 0.001 } };
+    return new Response(`data: ${JSON.stringify(data)}\n`);
+  };
+  const dish = (name: string, price: string | null) => ({
+    name,
+    price,
+    section: null,
+    description: null,
+    ingredients: [],
+    printed: true,
+    kind: 'savoury',
+    look: null,
+  });
+  const long = (text: string) => `${text}\n${'x'.repeat(6000)}`;
+
+  it('reads pieces in order and leaves out dishes shown twice', async () => {
+    outside.mockImplementation(async (_, init) => {
+      const first = String(init?.body).includes('FIRST');
+      // The first piece is the slowest one.
+      if (first) await new Promise((done) => setTimeout(done, 30));
+      return first
+        ? answer(dish('Vino', '3 €'), dish('Vino', '15 €'), dish('Sopa', '5 €'))
+        : answer(dish('SOPA', null), dish('Flan', '4 €'));
+    });
+    const events: ReadEvent[] = [];
+    const texts = [long('FIRST'), long('SECOND')];
+    const { cost } = await readMenuText(texts, [], 'key', (event) => events.push(event), signal);
+    const names = events.flatMap((event) => (event.type === 'dish' ? [event.dish.name] : []));
+    expect(names).toEqual(['Vino', 'Vino', 'Sopa', 'Flan']);
+    expect(cost).toBeCloseTo(0.002);
+  });
+
+  it('says so if a piece is missing', async () => {
+    outside.mockImplementation(async (_, init) =>
+      String(init?.body).includes('FIRST')
+        ? answer(dish('Sopa', '5 €'))
+        : new Response('', { status: 500 }),
+    );
+    const read = readMenuText([long('FIRST'), long('SECOND')], [], 'key', () => {}, signal);
+    await expect(read).rejects.toThrow();
+  });
+
+  it('gives each known dish one photo that exists', async () => {
+    const photos = ['a', 'b'].map((name) => ({ url: name, thumb: name, sig: 's' }));
+    outside.mockImplementation(async () =>
+      answer({ dish: 2, img: 1 }, { dish: 2, img: 2 }, { dish: 1, img: 9 }, { dish: 7, img: 1 }),
+    );
+    const events: ReadEvent[] = [];
+    const text = ['[img 1: Sopa] Sopa'];
+    await matchMenuPhotos(text, photos, ['Flan', 'Sopa'], 'key', (e) => events.push(e), signal);
+    expect(events).toEqual([{ type: 'photo', dish: 1, photo: photos[0] }]);
+  });
+
+  it('never takes a comment for a dish', () => {
+    const read = (name: string) => parseLine(JSON.stringify(dish(name, null)));
+    for (const name of ['Consulta nuestros alérgenos', 'IVA incluido', 'Elige tu guarnición'])
+      expect(read(name)).toBeNull();
+    for (const name of ['Hoy no me puedo levantar', 'Croquetas de la abuela', 'Vino de la casa'])
+      expect(read(name)).toMatchObject({ type: 'dish' });
   });
 });

@@ -66,6 +66,8 @@ export type ReadEvent =
   | { type: 'cafe'; name: string; town?: string; food?: string }
   | { type: 'set'; set: ReadSet }
   | { type: 'dish'; dish: ReadDish }
+  // A photo from a website for a dish that was sent along, by its place in that list.
+  | { type: 'photo'; dish: number; photo: FoundPhoto }
   | { type: 'done'; cost: number }
   | { type: 'problem'; code: ProblemCode };
 

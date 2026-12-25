@@ -39,9 +39,11 @@ export async function* readMenu(
   { picture, link }: Pick<MenuPage, 'picture' | 'link'>,
   hint: string,
   signal: AbortSignal,
+  // With the names of known dishes, a website only gives their photos.
+  dishes?: string[],
 ): AsyncGenerator<ReadEvent> {
   const response = link
-    ? await post('read-link', { url: link, hint }, signal)
+    ? await post('read-link', { url: link, hint, dishes }, signal)
     : await call('read-menu', {
         method: 'POST',
         body: picture,

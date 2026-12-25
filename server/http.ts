@@ -56,9 +56,9 @@ export async function readLimited(
 }
 
 // Reads a small JSON body. Anything else is refused.
-export async function readJson(request: Request) {
+export async function readJson(request: Request, limit = 10_000) {
   try {
-    return JSON.parse((await readLimited(request, 10_000)).toString('utf8')) as unknown;
+    return JSON.parse((await readLimited(request, limit)).toString('utf8')) as unknown;
   } catch {
     throw new Problem('bad-file');
   }
