@@ -95,7 +95,7 @@ function PlaceSearch({ menu }: { menu: Menu }) {
           {!places && !busy && (
             <p>
               {t(
-                'I look on their website first, and then at the reviews on Google and their photos. This uses up to 8 of your searches.',
+                'I look on their website first, and then at the reviews on Google and their photos. This uses up to 4 of your searches, or 8 once SerpApi runs out.',
               )}
             </p>
           )}

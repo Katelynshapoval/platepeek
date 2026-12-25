@@ -228,6 +228,14 @@ describe('finding photos', () => {
     expect(await find()).toBe('https://b.com/serper.jpg');
   });
 
+  it('saves the other searches when the first service finds nothing', async () => {
+    vi.stubEnv('SERPAPI_API_KEY', 'serpapi-key');
+    outside.mockImplementation(async () => Response.json({ images_results: [] }));
+    const answer = await findPhotos(ask(JSON.stringify({ dish: 'Ramen' })));
+    expect(await answer.json()).toMatchObject({ photos: [], searches: 1 });
+    expect(outside).toHaveBeenCalledTimes(1);
+  });
+
   it('counts the searches of both services', async () => {
     vi.stubEnv('SERPAPI_API_KEY', 'serpapi-key');
     outside.mockImplementation(async (address) => {

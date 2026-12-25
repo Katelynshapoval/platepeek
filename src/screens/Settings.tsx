@@ -143,15 +143,15 @@ function Numbers({ usage, average, problem }: NumbersProps) {
 
 // Where searches come from, and what each service is for. The names are those of the two services.
 const SERVICES: { id: SearchesLeft['service']; name: string; hint: Text }[] = [
-  { id: 'serpapi', name: 'SerpApi', hint: 'Photos of dishes' },
-  { id: 'serper', name: 'Serper', hint: 'Google Maps and reviews' },
+  { id: 'serpapi', name: 'SerpApi', hint: 'Always used first' },
+  { id: 'serper', name: 'Serper', hint: 'Only when SerpApi runs out' },
 ];
 
 // How many searches everything takes. These numbers follow what the server really asks for.
 const USES: [Text, Text][] = [
   ['Photo of a dish', '1 or 2'],
-  ['Café details and website', '3'],
-  ['Its reviews', 'up to 5'],
+  ['Café details and website', '1'],
+  ['Its reviews', 'up to 3'],
 ];
 
 type SearchesProps = { searches?: SearchesLeft[]; waiting: boolean };
@@ -191,7 +191,7 @@ function Searches({ searches, waiting }: SearchesProps) {
         </dl>
         <p className="px-4 pt-1 pb-4 text-sm">
           {t(
-            'Their website and anything searched before are free. Serper also finds dish photos once SerpApi is used up.',
+            'Their website and anything searched before are free. With Serper, a café takes 3 and its reviews up to 5.',
           )}
         </p>
       </details>

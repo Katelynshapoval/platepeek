@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { requireAccess } from '../server/access.js';
 import { failure, json, Problem, readJson } from '../server/http.js';
 import { openMapsLink } from '../server/maps-link.js';
-import { findPlaces, PLACE_SEARCHES } from '../server/places.js';
+import { findPlaces } from '../server/places.js';
 
 const bodySchema = z.object({ link: z.string().trim().min(1).max(4000) });
 
@@ -16,7 +16,7 @@ export async function POST(request: Request) {
     const query = await openMapsLink(body.data.link, signal);
     // A link that leads to no café costs no search.
     if (!query) return json({ places: [], searches: 0 });
-    return json({ places: await findPlaces(query, signal), searches: PLACE_SEARCHES });
+    return json(await findPlaces(query, signal));
   } catch (error) {
     return failure(error);
   }

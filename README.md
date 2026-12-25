@@ -62,7 +62,7 @@ Some things do leave your phone:
 
 ## Run it yourself
 
-You need [Node.js](https://nodejs.org) 22 or newer and two keys: one from [OpenRouter](https://openrouter.ai) to read menus, and one from [Serper](https://serper.dev) to find photos. Give the OpenRouter key a small daily limit before you start.
+You need [Node.js](https://nodejs.org) 22 or newer and two keys: one from [OpenRouter](https://openrouter.ai) to read menus, and one from [SerpApi](https://serpapi.com) or [Serper](https://serper.dev) to find photos. Give the OpenRouter key a small daily limit before you start.
 
 ```bash
 git clone https://github.com/Katelynshapoval/platepeek.git
@@ -80,16 +80,16 @@ npm run dev
 <details>
 <summary><b>Settings in <code>.env.local</code></b></summary>
 
-| Name                             | Needed | What it does                                                     |
-| -------------------------------- | ------ | ---------------------------------------------------------------- |
-| `OPENROUTER_API_KEY`             | yes    | Reads menus and checks photos                                    |
-| `SERPER_API_KEY`                 | yes    | Finds photos, cafés and reviews                                  |
-| `ACCESS_CODES`, `SIGNING_SECRET` | yes    | Filled in by `npm run link`                                      |
-| `SERPAPI_API_KEY`                | no     | Used first for dish photos, with 250 free searches a month       |
-| `PEXELS_API_KEY`                 | no     | Finds photos when the other two can't                            |
-| `OPENROUTER_API_KEY_ANNA`        | no     | A separate key for one person, here for the link made for `anna` |
-| `MENU_MODEL`                     | no     | Uses a different AI model                                        |
-| `LANGSMITH_API_KEY`              | no     | Records each AI call in LangSmith                                |
+| Name                             | Needed           | What it does                                                                    |
+| -------------------------------- | ---------------- | ------------------------------------------------------------------------------- |
+| `OPENROUTER_API_KEY`             | yes              | Reads menus and checks photos                                                   |
+| `SERPAPI_API_KEY`                | one of these two | Finds photos, cafés and reviews, with 250 free searches a month                 |
+| `SERPER_API_KEY`                 | one of these two | Does the same, but only when SerpApi can't. Its 2,500 free searches don't renew |
+| `ACCESS_CODES`, `SIGNING_SECRET` | yes              | Filled in by `npm run link`                                                     |
+| `PEXELS_API_KEY`                 | no               | Finds photos when the other two can't                                           |
+| `OPENROUTER_API_KEY_ANNA`        | no               | A separate key for one person, here for the link made for `anna`                |
+| `MENU_MODEL`                     | no               | Uses a different AI model                                                       |
+| `LANGSMITH_API_KEY`              | no               | Records each AI call in LangSmith                                               |
 
 </details>
 

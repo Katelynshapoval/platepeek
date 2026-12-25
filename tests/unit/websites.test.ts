@@ -30,6 +30,7 @@ beforeEach(() => {
   vi.stubEnv('SIGNING_SECRET', 's'.repeat(43));
   vi.stubEnv('OPENROUTER_API_KEY', 'key');
   vi.stubEnv('SERPER_API_KEY', 'key');
+  vi.stubEnv('SERPAPI_API_KEY', '');
   vi.stubEnv('LANGSMITH_API_KEY', '');
 });
 afterEach(() => {
@@ -164,6 +165,42 @@ describe('reviews of guests', () => {
     expect(newest).toMatchObject({ author: 'Ana', stars: 5, date: '2026-10-17' });
     // Those with a caption come first, and every photo knows its review.
     expect(photos).toMatchObject([{ caption: 'Flan', review: 'same' }, { caption: '' }]);
+  });
+
+  it('asks SerpApi first, and Serper only when SerpApi has no searches left', async () => {
+    vi.stubEnv('SERPAPI_API_KEY', 'key');
+    let left = true;
+    const asked: string[] = [];
+    outside.mockImplementation(async (address) => {
+      const { hostname, searchParams } = new URL(String(address));
+      asked.push(hostname);
+      if (hostname !== 'serpapi.com')
+        return Response.json({ places: [{ placeId: 'p', title: 'Bar' }], reviews: [review('b')] });
+      if (!left) return Response.json({ error: 'No searches left' }, { status: 429 });
+      if (searchParams.get('engine') === 'google_maps') {
+        expect(searchParams.get('data_cid')).toBe('12345678');
+        return Response.json({ place_results: { place_id: 'p', title: 'Bar' } });
+      }
+      const images = ['https://g.com/a.jpg'];
+      const found = { review_id: 'a', iso_date: '2026-10-17T10:00:00Z', rating: 4, images };
+      return Response.json({ reviews: [found], serpapi_pagination: { next_page_token: 'n' } });
+    });
+    const place = async () =>
+      (await findPlace(ask({ link: 'https://maps.google.com/?cid=12345678' }))).json();
+    const reviews = async () =>
+      (await placePhotos(ask({ id: 'x'.repeat(20), language: 'es' }))).json();
+
+    expect(await place()).toMatchObject({ places: [{ id: 'p', name: 'Bar' }], searches: 1 });
+    expect(await reviews()).toMatchObject({
+      reviews: [{ id: 'a', stars: 4, date: '2026-10-17' }],
+      photos: [{ review: 'a', photo: { url: 'https://g.com/a.jpg' } }],
+      searches: 3,
+    });
+    expect(asked).not.toContain('google.serper.dev');
+
+    left = false;
+    expect(await place()).toMatchObject({ places: [{ id: 'p' }], searches: 3 });
+    expect((await reviews()).reviews).toMatchObject([{ id: 'b' }]);
   });
 
   it('understands which dish a photo shows, and ignores numbers that do not exist', () => {

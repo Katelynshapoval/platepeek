@@ -53,9 +53,11 @@ export function choosePhotos(candidates: Candidate[]): FoundPhoto[] {
     });
 }
 
-// A photo service with its key and how to ask it. A free one has no searches to count.
+// A photo service with its key and how to ask it. Two of them search Google Images. A free one has no
+// searches to count.
 type Service = {
   key?: string;
+  google?: boolean;
   free?: boolean;
   search: (dish: string, hint: string, key: string, signal: AbortSignal) => Promise<Candidate[]>;
 };
@@ -76,6 +78,7 @@ const services = (): Service[] => [
   // Its free searches come back every month, so they go before the ones that exist only once.
   {
     key: process.env.SERPAPI_API_KEY,
+    google: true,
     search: async (dish, hint, key, signal) => {
       const query = new URLSearchParams({
         engine: 'google_images',
@@ -95,6 +98,7 @@ const services = (): Service[] => [
   },
   {
     key: process.env.SERPER_API_KEY,
+    google: true,
     search: async (dish, hint, key, signal) => {
       const data = await ask('https://google.serper.dev/images', {
         method: 'POST',
@@ -142,8 +146,9 @@ export async function searchPhotos(
   // keeps names like "Corona" from finding something that is not on a plate.
   const hint = exact ? '' : drink ? 'drink' : 'food';
   let answered = false;
-  for (const { key, free, search } of services()) {
-    if (!key) continue;
+  for (const { key, google, free, search } of services()) {
+    // Serper would only find the same as SerpApi, so it is saved for when SerpApi can't answer.
+    if (!key || (google && answered)) continue;
     try {
       const wait = AbortSignal.any([signal, AbortSignal.timeout(LONGEST_WAIT)]);
       const found = await search(dish, hint, key, wait);
