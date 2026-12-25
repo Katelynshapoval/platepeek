@@ -86,12 +86,20 @@ export function MenuView({ id }: { id: string }) {
     </>
   );
 
-  // Photos from guests are looked up only on request, because this uses a few searches.
-  const guests = menu.source !== 'glovo' && menu.source !== 'ubereats' && (
-    <button type="button" className={`${PILL} mt-5`} onClick={() => go(`/menu/${id}/place`)}>
-      <Icon name="pin" className="size-5" />
-      {menu.place ? t('Photos from Google Maps') : t('Find photos on Google Maps')}
-    </button>
+  // More photos are looked up only on request, because guests cost searches and websites cost AI credit.
+  const morePhotos = dishes.length > 0 && (
+    <div className="mt-5 flex flex-wrap gap-2.5">
+      {menu.source !== 'glovo' && menu.source !== 'ubereats' && (
+        <button type="button" className={PILL} onClick={() => go(`/menu/${id}/place`)}>
+          <Icon name="pin" className="size-5" />
+          {menu.place ? t('Photos from Google Maps') : t('Find photos on Google Maps')}
+        </button>
+      )}
+      <button type="button" className={PILL} onClick={() => go(`/menu/${id}/website`)}>
+        <Icon name="link" className="size-5" />
+        {t('Use photos from their website')}
+      </button>
+    </div>
   );
 
   // A menu that is one set menu opens it directly.
@@ -108,7 +116,7 @@ export function MenuView({ id }: { id: string }) {
           </div>
           <SetFacts set={only} />
           <SetCourses set={only} dishes={dishes} />
-          {guests}
+          {morePhotos}
         </div>
       </Page>
     );
@@ -122,7 +130,7 @@ export function MenuView({ id }: { id: string }) {
           {!sets.length && (
             <p>{t('There are no dishes in this menu. You can add one with Edit.')}</p>
           )}
-          {sets.length > 0 && guests}
+          {morePhotos}
         </div>
       </Page>
     );
@@ -157,7 +165,7 @@ export function MenuView({ id }: { id: string }) {
                 <DishRow key={dish.id} dish={dish} />
               ))}
             </div>
-            {isLast && guests}
+            {isLast && morePhotos}
           </Band>
         );
       })}

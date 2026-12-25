@@ -70,7 +70,14 @@ for (const [name, width, height, font] of [
         await page.goto(`${dish}/${part}`);
         await check(page, part);
       }
-      for (const path of [`${menu}/add`, `${menu}/place`, '/menus', '/settings', '/search']) {
+      for (const path of [
+        `${menu}/add`,
+        `${menu}/place`,
+        `${menu}/website`,
+        '/menus',
+        '/settings',
+        '/search',
+      ]) {
         await page.goto(path);
         await check(page, path);
       }

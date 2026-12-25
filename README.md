@@ -31,6 +31,8 @@ You sit in a café. The menu has forty dishes, no pictures, and half of it is in
 
 - Up to three photos for every dish, and more when they don't fit
 - Photos from guests of the café, found on Google Maps when you ask for them
+- Photos from the café's own website, put on the same dishes of a saved menu, also a photographed one
+- Website menus split over several pages are read from one link
 - Any picture on the full screen, with zoom
 - Set menus such as a menú del día on their own page, where you pick your courses
 - Menus without suggested photos, for when words are enough

@@ -213,3 +213,30 @@ test('gives phones a real app icon', async ({ page, request }) => {
   for (const src of [icon!, ...manifest.icons.map((entry) => entry.src)])
     expect((await request.get(src)).headers()['content-type'], src).toBe('image/png');
 });
+
+test('puts photos from a website on the dishes of a saved menu', async ({ page }) => {
+  const calls = await useServer(page);
+  await openApp(page);
+  await page.getByRole('switch', { name: 'Suggest photos of dishes' }).click();
+  await scan(page);
+  await button(page, 'Use photos from their website').click();
+  const url = 'https://photos.test/shakshuka.jpg';
+  const names = DISHES.map(({ name }) => name);
+  const match = {
+    type: 'photo',
+    dish: names.indexOf('Shakshuka'),
+    photo: { url, thumb: url, sig: 's' },
+  };
+  await page.route('**/api/read-link', (route) =>
+    route.fulfill({
+      body: `${JSON.stringify(match)}\n{"type":"done","cost":0}\n`,
+    }),
+  );
+  await page.getByLabel('Link to the menu').fill('marlow.com/menu');
+  await button(page, 'Use these photos').click();
+  await expect(page.getByText('Photos added to 1 dish.')).toBeVisible();
+  await button(page, 'Back').click();
+  await expect(page.locator('main img')).toHaveCount(1);
+  await expect(button(page, /^Shakshuka.*€9\.00/)).toBeVisible();
+  expect(calls.search).toBe(0);
+});

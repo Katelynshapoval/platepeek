@@ -125,8 +125,10 @@ function PlaceSearch({ menu }: { menu: Menu }) {
                     </WebButton>
                   )}
                   {place.website && !isSocial(place.website) && (
-                    <Button to={`/link?url=${encodeURIComponent(place.website)}`}>
-                      {t('Read their website')}
+                    <Button
+                      to={`/menu/${menu.id}/website?url=${encodeURIComponent(place.website)}`}
+                    >
+                      {t('Use photos from their website')}
                     </Button>
                   )}
                 </div>

@@ -290,6 +290,9 @@ React Bits was considered. Its free parts are mostly animated effects, which thi
 | Menus without photos | A switch on the first screen, the reading screen and Edit menu. No searches are used until photos are wanted. The last choice counts for the next menu. |
 | Google Maps | Only on request, because it uses about five searches: three to find the café and one for every 20 reviews. A photo is given to a dish by itself only if its caption names the dish, or if it is the only photo of a review that does. |
 | Websites | A link to a page, PDF or picture. From a front page, the app follows one link to the menu. Photos on the page are used first, because they cost nothing. Pages that only fill themselves in a browser can't be read. |
+| Website photos for a saved menu | A button below the menu takes any link. The AI only gets the dish names and the website's text, and says which photo belongs to which dish. An own photo stays first, and names, prices and notes never change. |
+| Menus over several pages | The server opens up to 30 parts of a menu, takes out what repeats, and reads the text in pieces at the same time. A big chain costs about $0.02. |
+| Real dishes only | The AI leaves out comments, slogans, notes and headings, and the server drops lines such as "IVA incluido". |
 | Own sections | Made and changed in Favourites or on a dish. |
 | Spanish | Asked on the first visit, changed in Settings. All texts are in `src/lib/es.ts`, and a missing one is a type error. |
 | Prices | The phone shows its number pad, and only amounts can be typed. Words around them, such as "+ IVA", stay. |

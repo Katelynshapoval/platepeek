@@ -33,6 +33,7 @@ import { Settings } from './screens/Settings';
 import { SetView } from './screens/SetView';
 import { TypeDish } from './screens/TypeDish';
 import { WebLink } from './screens/WebLink';
+import { WebsitePhotos } from './screens/WebsitePhotos';
 
 // Loads a dish before showing one of its pages.
 function WithDish({ id, children }: { id: string; children: (dish: Dish) => ReactNode }) {
@@ -61,6 +62,7 @@ export function App() {
         <Route path="/menu/:id/edit">{({ id }) => <EditMenu key={id} id={id} />}</Route>
         <Route path="/menu/:id/add">{({ id }) => <AddDish key={id} id={id} />}</Route>
         <Route path="/menu/:id/place">{({ id }) => <PlacePhotos key={id} id={id} />}</Route>
+        <Route path="/menu/:id/website">{({ id }) => <WebsitePhotos key={id} id={id} />}</Route>
         <Route path="/set/:id">{({ id }) => <SetView key={id} id={id} />}</Route>
         <Route path="/set/:id/edit">{({ id }) => <EditSet key={id} id={id} />}</Route>
         {/* One dish. Own meals have their own screens. */}

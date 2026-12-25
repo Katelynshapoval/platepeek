@@ -329,7 +329,7 @@ export async function finishOld(menuId: string, complete: boolean) {
 }
 
 // Adds up what reading a menu has cost. The entry stays when the menu is deleted.
-export async function addCost(menuId: string, cost: number) {
+export async function addCost(menuId: string, cost: number, pages = 1) {
   await db.transaction('rw', db.menus, db.costs, async () => {
     const before = await db.costs.get(menuId);
     const menu = await db.menus.get(menuId);
@@ -337,7 +337,7 @@ export async function addCost(menuId: string, cost: number) {
       menuId,
       cafe: menu?.cafe ?? before?.cafe ?? '',
       at: before?.at ?? Date.now(),
-      pages: (before?.pages ?? 0) + 1,
+      pages: (before?.pages ?? 0) + pages,
       cost: (before?.cost ?? 0) + cost,
     });
   });

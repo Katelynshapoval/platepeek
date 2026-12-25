@@ -280,11 +280,22 @@ export const es = {
   'Find this café': 'Buscar este local',
   'Yes, this one': 'Sí, es este',
   'Their page': 'Su página',
-  'Read their website': 'Leer su web',
   'Search again': 'Buscar otra vez',
   'Get newer photos': 'Traer fotos más nuevas',
   'Guests added no photos there': 'Los clientes no han subido fotos de allí',
   '{photos} found, {used} matched to a dish': '{photos}, {used} con su plato',
+
+  // Photos from the café's website
+  'Use photos from their website': 'Usar fotos de su web',
+  'Photos from their website': 'Fotos de su web',
+  'Looking for photos on their website': 'Buscando fotos en su web',
+  'The same dishes get their photo. Names, prices and notes stay as they are.':
+    'Los mismos platos reciben su foto. Los nombres, los precios y las notas no cambian.',
+  'One link is enough, also if the menu has a page for each kind of dish.':
+    'Basta con un enlace, aunque la carta tenga una página para cada tipo de plato.',
+  'Use these photos': 'Usar estas fotos',
+  'I found no photos of these dishes there.': 'Ahí no he encontrado fotos de estos platos.',
+  'Photos added to {dishes}.': 'Fotos añadidas a {dishes}.',
 
   // Favourites and own meals
   All: 'Todo',
