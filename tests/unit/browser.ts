@@ -5,6 +5,7 @@ export function useBrowser() {
   const stored = new Map<string, string>();
   const storage = {
     getItem: (key: string) => stored.get(key) ?? null,
+    removeItem: (key: string) => void stored.delete(key),
     setItem: (key: string, value: string) => void stored.set(key, value),
   };
   const device = { onLine: true, storage: { estimate: async () => ({ quota: 1e9, usage: 0 }) } };

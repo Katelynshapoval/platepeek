@@ -2,8 +2,10 @@ import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { ReadDish } from '../../shared/types';
 import { db } from '../../src/data/db';
+import { addGroup, deleteGroup, setInGroup } from '../../src/data/groups';
 import * as data from '../../src/data/menus';
 import { cutPoints } from '../../src/lib/image';
+import { useBrowser } from './browser';
 import { count, priceLabel, safeLink, toKey } from '../../src/lib/text';
 
 const picture = new Blob(['x']);
@@ -21,6 +23,7 @@ const dish = (
 });
 
 beforeEach(async () => {
+  useBrowser();
   await Promise.all(db.tables.map((table) => table.clear()));
 });
 
@@ -81,6 +84,7 @@ describe('deleting', () => {
     await data.saveDish(kept!.id, true);
     await data.editDish(kept!.id, { note: 'Fluffy' });
     await data.deleteMenu(menu);
+    await data.tidy();
     expect(await db.dishes.toArray()).toMatchObject([{ name: 'Kept', note: 'Fluffy', menuId: '' }]);
     expect(await db.photos.count()).toBe(1);
     expect(await db.pages.count()).toBe(0);
@@ -124,6 +128,103 @@ describe('changing', () => {
     const cost = await db.costs.get(menu);
     expect(cost?.pages).toBe(2);
     expect(cost?.cost).toBeCloseTo(0.005);
+  });
+});
+
+describe('undoing', () => {
+  it('brings back a deleted menu with everything in it', async () => {
+    const menu = await newMenu();
+    await data.addReadSet(menu, { menu: 'Menú 1', price: '18 €' });
+    await read(menu, 'p1', { ...dish('Sopa'), menu: 'Menú 1', course: 1, choose: true });
+    const [soup] = await data.menuDishes(menu);
+    await data.setMainPhoto(soup!.id, await data.addPhoto(picture, true));
+    const before = await Promise.all(db.tables.map((table) => table.toArray()));
+    const undo = await data.deleteMenu(menu);
+    expect(await db.menus.count()).toBe(0);
+    await undo();
+    await data.tidy();
+    expect(await Promise.all(db.tables.map((table) => table.toArray()))).toEqual(before);
+  });
+
+  it('brings back a deleted dish', async () => {
+    const menu = await newMenu();
+    await read(menu, 'p1', dish('Sopa'));
+    const [soup] = await data.menuDishes(menu);
+    const undo = await data.deleteDish(soup!.id);
+    expect(await data.menuDishes(menu)).toEqual([]);
+    await undo();
+    expect(await data.menuDishes(menu)).toEqual([soup]);
+  });
+});
+
+describe('set menus', () => {
+  it('keeps a dish of a set menu apart from the same dish with its own price', async () => {
+    const menu = await newMenu();
+    await data.addReadSet(menu, { menu: 'Menú del día', price: '14 €', includes: 'pan y vino' });
+    await read(menu, 'p1', {
+      ...dish('Sopa', null),
+      menu: 'Menú del día',
+      course: 1,
+      choose: true,
+    });
+    await read(menu, 'p1', dish('Sopa', '€6'));
+    const [set] = await data.menuSets(menu);
+    expect(set).toMatchObject({ price: '14 €', includes: 'pan y vino' });
+    expect((await data.menuDishes(menu)).map(({ setId }) => setId)).toEqual([set!.id, '']);
+  });
+});
+
+describe('reading a menu again', () => {
+  it('keeps hearts and own photos, and drops what is no longer there', async () => {
+    const menu = await newMenu();
+    for (const name of ['Sopa', 'Error', 'Paella']) await read(menu, 'p1', dish(name));
+    const [soup, , paella] = await data.menuDishes(menu);
+    await data.saveDish(paella!.id, true);
+    await data.setMainPhoto(soup!.id, await data.addPhoto(picture, true));
+    await data.markOld(menu);
+    await read(menu, 'p1', { ...dish('Sopa', '€7'), look: 'sopa de ajo' });
+    await data.finishOld(menu, true);
+    const after = await data.menuDishes(menu);
+    expect(after.map(({ name }) => name).sort()).toEqual(['Paella', 'Sopa']);
+    const again = after.find(({ id }) => id === soup!.id);
+    expect(again).toMatchObject({ price: '€7', photoState: 'ready' });
+    expect(again!.photoIds).toHaveLength(1);
+  });
+});
+
+describe('a menu without suggested photos', () => {
+  it('leaves new dishes alone, and searches once photos are wanted', async () => {
+    const menu = await newMenu();
+    await data.setPhotos(menu, false);
+    await read(menu, 'p1', { ...dish('Sopa'), look: 'sopa' });
+    await read(menu, 'p1', { ...dish('Agua'), kind: 'drink', look: null });
+    const states = async () => (await data.menuDishes(menu)).map(({ photoState }) => photoState);
+    expect(await states()).toEqual(['off', 'off']);
+    await data.setPhotos(menu, true);
+    expect(await states()).toEqual(['waiting', 'none']);
+  });
+
+  it('takes suggested photos away but keeps own ones', async () => {
+    const menu = await newMenu();
+    await read(menu, 'p1', dish('Mine'));
+    await read(menu, 'p1', dish('Found'));
+    const [mine, found] = await data.menuDishes(menu);
+    await data.setMainPhoto(mine!.id, await data.addPhoto(picture, true));
+    await data.setMainPhoto(found!.id, await data.addPhoto(picture, false, 'https://a.b/c'));
+    await data.setPhotos(menu, false);
+    expect((await data.menuDishes(menu)).map(({ photoIds }) => photoIds.length)).toEqual([1, 0]);
+  });
+});
+
+describe('own sections', () => {
+  it('forgets a deleted section on every dish, and can bring it back', async () => {
+    const id = await data.addFavourite({ name: 'Ramen' });
+    const group = await addGroup('Again');
+    await setInGroup(id, group, true);
+    const undo = await deleteGroup(group);
+    expect((await db.dishes.get(id))!.groupIds).toEqual([]);
+    await undo();
+    expect((await db.dishes.get(id))!.groupIds).toEqual([group]);
   });
 });
 

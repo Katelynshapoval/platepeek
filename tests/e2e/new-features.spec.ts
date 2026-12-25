@@ -1,0 +1,215 @@
+import { expect, test, type Page } from '@playwright/test';
+import { DISHES, openApp, PICTURE, scan, SET_MENU, skipQuestions, useServer } from './helpers';
+
+const button = (page: Page, name: string | RegExp) =>
+  page.getByRole('button', { name, exact: typeof name === 'string' });
+const heading = (page: Page, name: string) => page.getByRole('heading', { name, exact: true });
+
+// Pulls a card to the left, the way a finger does.
+async function swipe(page: Page, name: RegExp) {
+  // The page cannot be touched while it slides in.
+  await expect(page.locator('html[data-move]')).toHaveCount(0);
+  const box = (await button(page, name).boundingBox())!;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(box.x + 200, y);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 80, y, { steps: 6 });
+  await page.mouse.up();
+}
+
+test('asks for the language first, and changes it in Settings', async ({ page }) => {
+  await useServer(page);
+  await page.addInitScript(() => localStorage.setItem('platepeek-install-seen', '1'));
+  await page.goto('/');
+  await button(page, 'Español').click();
+  await expect(heading(page, 'Míralo antes de pedirlo')).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+  await page.reload();
+  await button(page, 'Ajustes').click();
+  await button(page, 'English').click();
+  await expect(heading(page, 'Settings')).toBeVisible();
+  await page.goto('/menus');
+  await expect(heading(page, 'No menus yet')).toBeVisible();
+});
+
+test('swipes a dish and a menu away, and brings both back', async ({ page }) => {
+  await useServer(page);
+  await openApp(page);
+  await scan(page);
+  await expect(button(page, 'Delete Shakshuka')).toBeHidden();
+  await swipe(page, /^Shakshuka/);
+  await button(page, 'Delete Shakshuka').click();
+  await expect(button(page, /^Shakshuka/)).toHaveCount(0);
+  await button(page, 'Undo').click();
+  await expect(button(page, /^Shakshuka/)).toBeVisible();
+
+  await page.goto('/menus');
+  await swipe(page, /^Café Marlow/);
+  // A tap on an open card only closes it.
+  await button(page, /^Café Marlow/).click({ position: { x: 150, y: 60 } });
+  await expect(button(page, 'Delete Café Marlow')).toBeHidden();
+  await swipe(page, /^Café Marlow/);
+  await button(page, 'Delete Café Marlow').click();
+  await expect(heading(page, 'No menus yet')).toBeVisible();
+  await button(page, 'Undo').click();
+  await button(page, /^Café Marlow/).click();
+  await expect(button(page, /^Shakshuka/)).toBeVisible();
+});
+
+test('shows the delete button after holding a card', async ({ page }) => {
+  await useServer(page);
+  await openApp(page);
+  await scan(page);
+  await button(page, /^Shakshuka/).click({ delay: 700 });
+  await expect(button(page, 'Delete Shakshuka')).toBeVisible();
+  await expect(heading(page, 'Café Marlow')).toBeVisible();
+});
+
+test('does not keep a menu, unless one changes one’s mind', async ({ page }) => {
+  await useServer(page);
+  await openApp(page);
+  await page.getByLabel('Upload').setInputFiles(PICTURE);
+  await expect(heading(page, 'Your menu is ready')).toBeVisible();
+  await button(page, 'Don’t keep this menu').click();
+  await expect(heading(page, 'See it before you order it')).toBeVisible();
+  await button(page, 'Undo').click();
+  await page.getByRole('link', { name: 'Menus' }).click();
+  await expect(button(page, /^Café Marlow/)).toBeVisible();
+});
+
+test('keeps a set menu apart and remembers what was picked', async ({ page }) => {
+  await useServer(page, { menus: [[...SET_MENU, ...DISHES]] });
+  await openApp(page);
+  await scan(page);
+  await expect(button(page, /^Shakshuka/)).toBeVisible();
+  await expect(button(page, /^Gazpacho/)).toHaveCount(0);
+  await button(page, /^Menú del día/).click();
+  await expect(page.getByText('14,50 € + IVA')).toBeVisible();
+  await expect(page.getByText('pan y agua')).toBeVisible();
+  await button(page, 'Pick Gazpacho').click();
+  await button(page, 'Pick Ensalada mixta').click();
+  await expect(button(page, 'Pick Gazpacho')).toHaveAttribute('aria-pressed', 'false');
+  await expect(button(page, 'Pick Flan')).toHaveCount(0);
+  await page.reload();
+  await expect(button(page, 'Pick Ensalada mixta')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('changes a price without losing the words around it', async ({ page }) => {
+  await useServer(page, { menus: [[...SET_MENU, ...DISHES]] });
+  await openApp(page);
+  await scan(page);
+  await button(page, /^Menú del día/).click();
+  await page.goto(`${page.url()}/edit`);
+  const price = page.getByLabel('Price');
+  await expect(price).toHaveAttribute('inputmode', 'decimal');
+  await expect(price).toHaveValue('14,50');
+  await price.fill('');
+  await price.pressSequentially('1a6,9€55');
+  await expect(price).toHaveValue('16,95');
+  await button(page, 'Save changes').click();
+  await expect(page.getByText('16,95 € + IVA')).toBeVisible();
+});
+
+test('keeps a menu without suggested photos, and adds them later', async ({ page }) => {
+  const calls = await useServer(page);
+  await openApp(page);
+  await page.getByRole('switch', { name: 'Suggest photos of dishes' }).click();
+  await scan(page);
+  await expect(button(page, /^Shakshuka/)).toBeVisible();
+  await expect(page.locator('main img')).toHaveCount(0);
+  // Looking at a dish costs no search either.
+  await button(page, /^Shakshuka/).click();
+  await expect(page.getByText('No photo yet')).toBeVisible();
+  await page.getByLabel('Add my photo').setInputFiles(PICTURE);
+  await expect(page.getByRole('img', { name: 'Shakshuka, photo 1' })).toBeVisible();
+  await button(page, 'Back').click();
+  await expect(page.locator('main img')).toHaveCount(1);
+  expect(calls.search).toBe(0);
+  await button(page, 'Find photos for all dishes').click();
+  await expect(page.locator('main img').nth(1)).toBeVisible();
+  await expect.poll(() => calls.search).toBeGreaterThan(0);
+});
+
+test('opens photos on the full screen and closes them again', async ({ page }) => {
+  await useServer(page);
+  await openApp(page);
+  await scan(page);
+  await button(page, /^Shakshuka/).click();
+  await expect(page.getByText('Photo 1 of 3')).toBeVisible();
+  await button(page, 'Open photo 1').click();
+  const viewer = page.getByRole('dialog');
+  await expect(viewer.getByText('1 of 3')).toBeVisible();
+  await page.keyboard.press('ArrowRight');
+  await expect(viewer.getByText('2 of 3')).toBeVisible();
+  await viewer.getByRole('button', { name: 'Delete photo' }).click();
+  await expect(page.getByText('Photo 1 of 2')).toBeVisible();
+  // Going back never leaves the picture lying over another page.
+  await button(page, 'Open photo 1').click();
+  await expect(viewer).toBeVisible();
+  await page.goBack();
+  await expect(viewer).toHaveCount(0);
+  await expect(heading(page, 'Café Marlow')).toBeVisible();
+});
+
+test('sorts favourites into an own section', async ({ page }) => {
+  await useServer(page);
+  await openApp(page);
+  await scan(page);
+  await button(page, 'Save Shakshuka').click();
+  await button(page, 'Save Tortitas con frutos rojos').click();
+  await page.goto('/section/new');
+  await page.getByLabel('Name').fill('Brunch spots');
+  await button(page, /^Shakshuka/).click();
+  await button(page, 'Save').click();
+  await button(page, 'Brunch spots').click();
+  await expect(heading(page, 'Shakshuka')).toBeVisible();
+  await expect(heading(page, 'Tortitas con frutos rojos')).toHaveCount(0);
+});
+
+test('reads a menu from a website', async ({ page }) => {
+  await useServer(page);
+  await openApp(page);
+  await button(page, 'Website link').click();
+  await page.getByLabel('Link to the menu').fill('not a link');
+  await button(page, 'Read this menu').click();
+  await expect(page.getByText('That isn’t a web address.')).toBeVisible();
+  await page.getByLabel('Link to the menu').fill('marlow.com/menu');
+  await button(page, 'Read this menu').click();
+  await expect(page.getByText('4 dishes found')).toBeVisible();
+});
+
+test('takes photos of guests from Google Maps', async ({ page }) => {
+  await useServer(page);
+  const place = { id: 'p'.repeat(20), name: 'Café Marlow', address: 'Street 1', website: '' };
+  const url = 'https://photos.test/guest.jpg';
+  const guest = { photo: { url, thumb: url, sig: 's' }, caption: 'Shakshuka', text: '' };
+  await page.route('**/api/place', (route) => route.fulfill({ json: { places: [place] } }));
+  await page.route('**/api/place-photos', (route) => route.fulfill({ json: { photos: [guest] } }));
+  await openApp(page);
+  await scan(page);
+  await button(page, 'Find photos on Google Maps').click();
+  await button(page, 'Find this café').click();
+  await button(page, 'Yes, this one').click();
+  await expect(page.getByText('1 guest photo found, 1 matched to a dish')).toBeVisible();
+});
+
+test('leaves no empty menu behind on a phone without a private link', async ({ page }) => {
+  await useServer(page);
+  await skipQuestions(page);
+  await page.goto('/');
+  await page.getByLabel('Upload').setInputFiles(PICTURE);
+  await expect(heading(page, 'This phone needs your link')).toBeVisible();
+  await page.goto('/menus');
+  await expect(heading(page, 'No menus yet')).toBeVisible();
+});
+
+test('gives phones a real app icon', async ({ page, request }) => {
+  await useServer(page);
+  await openApp(page);
+  const icon = await page.locator('link[rel="apple-touch-icon"]').getAttribute('href');
+  const manifest = (await (await request.get('/manifest.webmanifest')).json()) as {
+    icons: { src: string }[];
+  };
+  for (const src of [icon!, ...manifest.icons.map((entry) => entry.src)])
+    expect((await request.get(src)).headers()['content-type'], src).toBe('image/png');
+});

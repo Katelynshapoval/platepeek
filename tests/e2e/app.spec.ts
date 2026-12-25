@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { DISHES, openApp, PICTURE, scan, useServer } from './helpers';
+import { DISHES, openApp, PICTURE, scan, skipQuestions, useServer } from './helpers';
 
 // Any broken script or blocked file fails the test it happens in.
 test.beforeEach(({ page }) => {
@@ -83,7 +83,7 @@ test('changes the photo of a dish, also to an own one', async ({ page }) => {
   const before = await first.getAttribute('src');
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
   await page.getByRole('button', { name: 'Change photo' }).click();
-  await page.getByRole('button', { name: 'Photo 4' }).click();
+  await page.getByRole('button', { name: 'Photo 4', exact: true }).click();
   await page.getByRole('button', { name: 'Use this photo' }).click();
   await expect(page.getByRole('heading', { name: 'Edit this dish' })).toBeVisible();
   await page.getByRole('button', { name: 'Back' }).click();
@@ -246,7 +246,7 @@ test('refuses a file that is not a picture', async ({ page }) => {
 
 test('works without a link for looking, and accepts a pasted one', async ({ page }) => {
   await useServer(page);
-  await page.addInitScript(() => localStorage.setItem('platepeek-install-seen', '1'));
+  await skipQuestions(page);
   await page.goto('/');
   await page.getByLabel('Upload').setInputFiles(PICTURE);
   await page.getByRole('button', { name: 'Paste my link' }).click();

@@ -1,10 +1,12 @@
 import { expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
-export const PICTURE = 'public/icon-512.png';
+export const PICTURE = 'public/app-icon-512.png';
 const CODE = 'e2e-code-'.padEnd(43, 'x');
 
 type Dish = Record<string, unknown>;
+// A set menu is sent the way the server does, and everything else is a dish.
+type Line = Dish;
 
 export const DISHES: Dish[] = [
   {
@@ -41,9 +43,30 @@ export const DISHES: Dish[] = [
   },
 ];
 
+const course = (name: string, course: number, choose = true) => ({
+  name,
+  price: null,
+  ingredients: [],
+  printed: true,
+  kind: 'savoury',
+  menu: 'Menú del día',
+  course,
+  choose,
+});
+
+// A fixed price with a choice for the first two courses.
+export const SET_MENU: Dish[] = [
+  { type: 'set', set: { menu: 'Menú del día', price: '14,50 € + IVA', includes: 'pan y agua' } },
+  course('Gazpacho', 1),
+  course('Ensalada mixta', 1),
+  course('Merluza', 2),
+  course('Pollo asado', 2),
+  course('Flan', 3, false),
+];
+
 type Server = {
   // The answer for each page of a menu. The last one is repeated.
-  menus?: (Dish[] | { code: string; status?: number })[];
+  menus?: (Line[] | { code: string; status?: number })[];
   photos?: number | string;
   picture?: (address: string) => string;
 };
@@ -54,7 +77,7 @@ export async function useServer(
   { menus = [DISHES], photos = 4, picture }: Server = {},
 ) {
   const calls = { menu: 0, search: 0, copy: 0 };
-  await page.route('**/api/read-menu', async (route) => {
+  await page.route(/\/api\/read-(menu|link)$/, async (route) => {
     const answer = menus[Math.min(calls.menu++, menus.length - 1)]!;
     if (!Array.isArray(answer)) {
       if (answer.status)
@@ -63,7 +86,7 @@ export async function useServer(
     }
     const lines = [
       { type: 'cafe', name: 'Café Marlow' },
-      ...answer.map((dish) => ({ type: 'dish', dish })),
+      ...answer.map((line) => (line.type === 'set' ? line : { type: 'dish', dish: line })),
       { type: 'done', cost: 0.004 },
     ];
     return route.fulfill({ body: lines.map((line) => `${JSON.stringify(line)}\n`).join('') });
@@ -94,9 +117,17 @@ export async function useServer(
   return calls;
 }
 
-// Opens the app through the private link, past the "put it on your phone" screen.
+// Skips the questions of the first visit: the language and "put it on your phone".
+export const skipQuestions = (page: Page) =>
+  page.addInitScript(() => {
+    localStorage.setItem('platepeek-install-seen', '1');
+    if (!localStorage.getItem('platepeek-language'))
+      localStorage.setItem('platepeek-language', 'en');
+  });
+
+// Opens the app through the private link.
 export async function openApp(page: Page, path = '/') {
-  await page.addInitScript(() => localStorage.setItem('platepeek-install-seen', '1'));
+  await skipQuestions(page);
   await page.goto(`${path}#${CODE}`);
   await expect(page).not.toHaveURL(/#/);
 }

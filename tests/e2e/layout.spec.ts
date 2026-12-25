@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { DISHES, openApp, PICTURE, scan, useServer } from './helpers';
+import { DISHES, openApp, PICTURE, scan, SET_MENU, useServer } from './helpers';
 
 const LONG = {
   ...DISHES[1]!,
@@ -57,6 +57,7 @@ for (const [name, width, height, font] of [
       await check(page, 'Home');
       await scan(page);
       await check(page, 'Menu');
+      const menu = new URL(page.url()).pathname;
       await page.getByRole('button', { name: 'Edit menu' }).click();
       await check(page, 'Edit menu');
       await page.getByRole('button', { name: 'Delete this menu' }).click();
@@ -65,11 +66,11 @@ for (const [name, width, height, font] of [
       await page.getByRole('button', { name: /^Superextra/ }).click();
       await check(page, 'Dish');
       const dish = page.url();
-      for (const part of ['edit', 'photos', 'note']) {
+      for (const part of ['edit', 'photos', 'note', 'sections']) {
         await page.goto(`${dish}/${part}`);
         await check(page, part);
       }
-      for (const path of ['/menus', '/settings', '/search']) {
+      for (const path of [`${menu}/add`, `${menu}/place`, '/menus', '/settings', '/search']) {
         await page.goto(path);
         await check(page, path);
       }
@@ -82,7 +83,15 @@ for (const [name, width, height, font] of [
     test('other screens fit', async ({ page }) => {
       await useServer(page);
       await openApp(page);
-      for (const path of ['/menus', '/favourites', '/delivery', '/type?dish=Ramen', '/add']) {
+      for (const path of [
+        '/menus',
+        '/favourites',
+        '/delivery',
+        '/link',
+        '/section/new',
+        '/type?dish=Ramen',
+        '/add',
+      ]) {
         await page.goto(path);
         await check(page, path);
       }
@@ -94,6 +103,26 @@ for (const [name, width, height, font] of [
       await check(page, 'Own meal');
       await page.getByRole('button', { name: 'Delete' }).click();
       await check(page, 'Delete meal');
+    });
+
+    // Spanish words are longer.
+    test('set menus and Spanish fit', async ({ page }) => {
+      await useServer(page, { menus: [[...SET_MENU, ...DISHES, LONG]] });
+      await openApp(page);
+      await scan(page);
+      await page.getByRole('button', { name: /^Menú del día/ }).click();
+      await check(page, 'Set menu');
+      await page.evaluate(() => localStorage.setItem('platepeek-language', 'es'));
+      const set = new URL(page.url()).pathname;
+      for (const path of [set, `${set}/edit`, '/', '/menus', '/favourites', '/link', '/settings']) {
+        await page.goto(path);
+        await check(page, `Spanish ${path}`);
+      }
+      await page.goto('/menus');
+      await page.getByRole('button', { name: /^Café Marlow/ }).click();
+      await check(page, 'Spanish menu');
+      await page.getByRole('button', { name: 'Editar carta' }).click();
+      await check(page, 'Spanish edit menu');
     });
 
     test('problems fit', async ({ page }) => {

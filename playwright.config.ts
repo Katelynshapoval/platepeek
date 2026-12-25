@@ -4,7 +4,7 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: 'tests/e2e',
   fullyParallel: true,
-  workers: 4,
+  workers: 6,
   timeout: 20_000,
   expect: { timeout: 5_000 },
   use: {
@@ -12,8 +12,8 @@ export default defineConfig({
     channel: 'chrome',
     viewport: { width: 390, height: 844 },
     hasTouch: true,
-    // Keeps a recording of every step when a test fails.
-    trace: 'retain-on-failure',
+    // Keeps every step when a test fails, without pictures because taking them is slow.
+    trace: { mode: 'retain-on-failure', screenshots: false },
   },
   webServer: {
     command: 'node node_modules/vite/bin/vite.js preview --port 4180 --strictPort',

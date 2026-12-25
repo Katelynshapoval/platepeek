@@ -60,7 +60,8 @@ test.describe('toasts', () => {
     await button(page, 'Delete this menu').click();
     await button(page, 'Delete').click();
     await expect(toast(page, 'Menu deleted')).toBeVisible();
-    await expect(toast(page, 'Menu deleted')).toHaveCount(0);
+    // Messages that can be undone stay for six seconds.
+    await expect(toast(page, 'Menu deleted')).toHaveCount(0, { timeout: 9_000 });
   });
 
   test('never blocks the buttons underneath', async ({ page }) => {
@@ -292,6 +293,7 @@ test.describe('first visit and settings', () => {
   test('offers to install once, with the window from the phone', async ({ page }) => {
     await useServer(page);
     await page.goto('/');
+    await button(page, 'English').click();
     await expect(heading(page, 'Put it on your phone')).toBeVisible();
     await page.evaluate(() => {
       const event = Object.assign(new Event('beforeinstallprompt'), {
