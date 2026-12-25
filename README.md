@@ -7,12 +7,14 @@ You sit in a café. The menu has forty dishes, no pictures, and half of it is in
 **Photograph the menu, and PlatePeek shows you a real photo of every dish.** It is a private web app for the phone, made for people who order with their eyes.
 
 <p align="center">
-  <img src="docs/home.webp" width="32%" alt="The first screen">
-  <img src="docs/reading.webp" width="32%" alt="Dishes appear one by one">
-  <img src="docs/menu.webp" width="32%" alt="A menu with a photo for every dish">
-  <img src="docs/dish.webp" width="32%" alt="One dish with photos">
-  <img src="docs/favourites.webp" width="32%" alt="Saved dishes and own meals">
-  <img src="docs/meal.webp" width="32%" alt="An own meal with a recipe">
+  <img src="docs/home.webp" width="24%" alt="The first screen">
+  <img src="docs/reading.webp" width="24%" alt="Checking the dishes before photos are searched">
+  <img src="docs/menu.webp" width="24%" alt="A menu with a photo for every dish">
+  <img src="docs/dish.webp" width="24%" alt="One dish with photos">
+  <img src="docs/sets.webp" width="24%" alt="Set menus next to the normal menu">
+  <img src="docs/set.webp" width="24%" alt="A set menu with its courses and an extra charge">
+  <img src="docs/favourites.webp" width="24%" alt="Saved dishes and own meals">
+  <img src="docs/meal.webp" width="24%" alt="An own meal with a recipe">
 </p>
 
 <sub>The café in these pictures is made up. The dish photos are from Unsplash.</sub>
@@ -30,7 +32,7 @@ You sit in a café. The menu has forty dishes, no pictures, and half of it is in
 **Looking**
 
 - Up to three photos for every dish, and more when they don't fit
-- Photos from guests of the café, found with a Google Maps link, when you ask for them
+- A Google Maps link gets the photos on the café's own website first, and then the ones in Google reviews, matched to the dishes by what guests wrote below them
 - Photos from the café's own website, put on the same dishes of a saved menu, also a photographed one
 - Website menus split over several pages are read from one link
 - Typed ingredients are checked and written as a neat list, however they were typed
@@ -39,7 +41,7 @@ You sit in a café. The menu has forty dishes, no pictures, and half of it is in
 - An optional website or Google Maps link for a new menu: photos come from the café's website first, then from its guests, and only the rest is searched online
 - Every photo says where it came from: a Google review, the café's website, Google Images or you
 - Any picture on the full screen, with zoom
-- Set menus such as a menú del día on their own page, course by course
+- Several set menus such as a menú del día next to the normal menu, each with its own price, courses and extra charges
 - Menus without suggested photos, for when words are enough
 - Names, descriptions, prices and main ingredients, in the language of the menu
 - Ingredients that aren't printed say "Usually made with", so a guess never looks like a fact
@@ -67,7 +69,7 @@ flowchart LR
   phone --> saved[("Saved on<br/>the phone")]
 ```
 
-AI does one job here: reading the menu. It also works out what kind of food it is, so "Duo" on a menu of crêpes is searched as a crêpe. It never makes a picture. Photos come from an image search, are copied to the phone, and are remembered, so the same dish in the next café costs nothing.
+AI only reads text here: the menu, and what guests wrote below their photos. It also works out what kind of food it is, so "Duo" on a menu of crêpes is searched as a crêpe. It never makes a picture. Photos come from an image search, are copied to the phone, and are remembered, so the same dish in the next café costs nothing.
 
 **Built with** React, TypeScript, Vite, Tailwind CSS and Dexie, with a few small Vercel Functions as the server part.
 
