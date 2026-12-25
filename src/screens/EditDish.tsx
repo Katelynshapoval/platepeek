@@ -5,6 +5,7 @@ import { Confirm } from '../components/Confirm';
 import { DishPicture } from '../components/DishPicture';
 import { Chips, Field, Form, TextArea } from '../components/Form';
 import { Icon } from '../components/Icon';
+import { IngredientsField } from '../components/IngredientsField';
 import { Actions, Band, Page, PageTitle, SideBySide } from '../components/Page';
 import { PriceField } from '../components/PriceField';
 import type { Dish } from '../data/db';
@@ -12,7 +13,7 @@ import { deleteDish, editDish, menuDishes, menuSets } from '../data/menus';
 import { DISH_CATEGORIES } from '../lib/categories';
 import { go, goBack, replaceWith } from '../lib/navigation';
 import { openDishPhotos } from '../lib/dish-photos';
-import { ingredientList } from '../lib/text';
+import { ingredientList, ingredientsProblem, tidyIngredients } from '../lib/text';
 import { deleteWithToast, saveWithToast } from '../lib/toast';
 import { named, t } from '../lib/i18n';
 
@@ -35,6 +36,7 @@ export function EditDish({ dish }: { dish: Dish }) {
   );
   const [kind, setKind] = useState(dish.kind);
   const [error, setError] = useState('');
+  const [listError, setListError] = useState('');
   const [asking, setAsking] = useState(false);
   const back = `/dish/${dish.id}`;
 
@@ -49,21 +51,21 @@ export function EditDish({ dish }: { dish: Dish }) {
   const changes = () => ({
     name: name.trim() || dish.name,
     price: price.trim(),
-    ingredients: ingredients.trim(),
+    ingredients: ingredients === neatIngredients ? ingredients : tidyIngredients(ingredients),
     description: description.trim(),
     section: section.trim(),
     setId,
     course: setId ? Number(course) : 0,
     kind,
     // Ingredients typed by hand are no longer a guess.
-    printed: dish.printed || ingredients.trim() !== neatIngredients,
+    printed: dish.printed || ingredients !== neatIngredients,
   });
 
   const save = async () => {
-    if (!name.trim()) {
-      setError(t('The dish needs a name.'));
-      return;
-    }
+    const wrong = ingredients === neatIngredients ? '' : ingredientsProblem(ingredients);
+    setListError(wrong);
+    setError(name.trim() ? '' : t('The dish needs a name.'));
+    if (!name.trim() || wrong) return;
     if (await saveWithToast(() => editDish(dish.id, changes()), t('Changes saved'))) goBack(back);
   };
 
@@ -115,12 +117,11 @@ export function EditDish({ dish }: { dish: Dish }) {
             value={description}
             onValue={setDescription}
           />
-          <Field
+          <IngredientsField
             label={t('Made with')}
-            placeholder={t('Eggs, tomato, onion')}
             value={ingredients}
-            maxLength={400}
             onValue={setIngredients}
+            error={listError}
           />
           {dish.menuId && (
             <Field

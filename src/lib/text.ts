@@ -16,24 +16,53 @@ const CAPITALS = /^(BBQ|DO|DOP|IGP|AOVE)$/;
 
 // Writes one ingredient neatly: "JAMÓN IBÉRICO" and "jamón ibérico" both start with one capital.
 function neat(item: string) {
-  const text = item.trim().replace(/\s+/g, ' ').replace(/\.$/, '');
+  const text = item
+    .trim()
+    // A dash or a number in front comes from a copied list.
+    .replace(/^(?:[-–—*·]\s*|\d+[.)]\s+)/, '')
+    .replace(/\s+/g, ' ')
+    .replace(/\.$/, '');
   const shouted = text === text.toUpperCase();
   const calm = text.replace(/\p{L}+/gu, (word) =>
     !CAPITALS.test(word) && (shouted || (word.length > 3 && word === word.toUpperCase()))
       ? word.toLowerCase()
       : word,
   );
-  return calm.replace(/\p{L}/u, (letter) => letter.toUpperCase());
+  // After an amount, as in "200 g de arroz", no capital is needed.
+  return calm.replace(/^[^\p{L}\p{N}]*\p{L}/u, (start) => start.toUpperCase());
 }
 
 // Splits ingredients into neat items, without repeats. A comma in "1,5 %" or in brackets stays.
 export function ingredientList(text: string) {
   const items = new Map<string, string>();
-  for (const part of text.split(/(?:,(?!\d)|[;\n•])(?![^(]*\))/)) {
-    const key = toKey(part);
-    if (key && !items.has(key)) items.set(key, neat(part));
+  // In "leche,2 huevos" the comma stands between two items, although a number follows.
+  const spaced = text.replace(/(\D),(?=\d)/g, '$1, ');
+  for (const part of spaced.split(/(?:,(?!\d)|[;\n•]|\s\+\s)(?![^(]*\))/)) {
+    const item = neat(part);
+    const key = toKey(item);
+    if (/\p{L}/u.test(item) && !items.has(key)) items.set(key, item);
   }
   return [...items.values()];
+}
+
+// Writes typed ingredients as one neat line. A list often ends in "tomate y cebolla", which are two.
+export function tidyIngredients(text: string) {
+  const items = ingredientList(text);
+  const last = items.at(-1) ?? '';
+  // "Pan con tomate y queso" is one thing.
+  if (!/\(|\s(con|with)\s/i.test(last)) items.splice(-1, 1, ...last.split(/\s(?:y|e|and)\s/i));
+  return ingredientList(items.join('\n')).join(', ');
+}
+
+// No ingredient has a longer name, so a longer one is a list without commas.
+const LONGEST = 60;
+
+// Says what is wrong with typed ingredients, or nothing if they are fine.
+export function ingredientsProblem(text: string) {
+  const items = ingredientList(text);
+  if (text.trim() && !items.length) return t('Write it in words, for example eggs, tomato.');
+  if (items.some((item) => item.length > LONGEST)) return t('Put a comma between the ingredients.');
+  return '';
 }
 
 // The words that find a photo of a dish. "Duo" means nothing without "crêpe" in front of it.

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button, FileButton, PILL } from '../components/Button';
 import { Chips, Field, Form } from '../components/Form';
+import { IngredientsField } from '../components/IngredientsField';
 import { Actions, Band, Page, PageTitle } from '../components/Page';
 import { PriceField } from '../components/PriceField';
 import { Photo } from '../components/Photo';
@@ -9,7 +10,7 @@ import { addFavourite, addPhoto, editDish, setMainPhoto } from '../data/menus';
 import { preparePhoto } from '../lib/image';
 import { goBack, replaceWith } from '../lib/navigation';
 import { MEAL_CATEGORIES } from '../lib/categories';
-import { safeLink } from '../lib/text';
+import { ingredientsProblem, safeLink, tidyIngredients } from '../lib/text';
 import { usePictureAddress } from '../lib/use-picture-address';
 import { fileProblem, type AnyProblem } from '../lib/problems';
 import { toast } from '../lib/toast';
@@ -28,7 +29,9 @@ export function MealForm({ meal }: { meal?: Dish }) {
   const [recipe, setRecipe] = useState(meal?.recipe ?? '');
   const [picture, setPicture] = useState<Blob | null>(null);
   const preview = usePictureAddress(picture);
-  const [errors, setErrors] = useState<{ name?: string; recipe?: string }>({});
+  const [errors, setErrors] = useState<{ name?: string; ingredients?: string; recipe?: string }>(
+    {},
+  );
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<AnyProblem | null>(null);
 
@@ -50,17 +53,18 @@ export function MealForm({ meal }: { meal?: Dish }) {
     const link = safeLink(recipe);
     const found = {
       name: name.trim() ? undefined : t('Give your meal a name.'),
+      ingredients: ingredients === meal?.ingredients ? '' : ingredientsProblem(ingredients),
       recipe:
         link === null ? t('This link doesn’t work. It should start with https://') : undefined,
     };
     setErrors(found);
-    if (found.name || link === null) return;
+    if (found.name || found.ingredients || link === null) return;
     const values = {
       name: name.trim(),
       kind,
       cafe: cafe.trim(),
       price: price.trim(),
-      ingredients: ingredients.trim(),
+      ingredients: ingredients === meal?.ingredients ? ingredients : tidyIngredients(ingredients),
       recipe: link,
     };
     setSaving(true);
@@ -132,7 +136,7 @@ export function MealForm({ meal }: { meal?: Dish }) {
             onValue={setKind}
             narrow
           />
-          <div className="flex flex-wrap gap-2.5">
+          <div className="flex flex-wrap items-end gap-2.5">
             <Field
               label={t('Where (optional)')}
               placeholder={t('At home')}
@@ -147,12 +151,11 @@ export function MealForm({ meal }: { meal?: Dish }) {
               className="w-2/5"
             />
           </div>
-          <Field
+          <IngredientsField
             label={t('Made with (optional)')}
-            placeholder={t('Eggs, tomato, onion')}
             value={ingredients}
-            maxLength={400}
             onValue={setIngredients}
+            error={errors.ingredients}
           />
           <Field
             label={t('Recipe link (optional)')}

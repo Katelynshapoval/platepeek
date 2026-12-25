@@ -440,8 +440,11 @@ export const es = {
   'Paste your link': 'Pega tu enlace',
   'Link this phone': 'Vincular este teléfono',
   // Examples inside empty fields
-  '9.50': '9,50',
   'Spanish omelette': 'Tortilla de patatas',
+  'With commas between them, or one on each line.': 'Con comas entre ellos, o uno en cada línea.',
+  'Write it in words, for example eggs, tomato.':
+    'Escríbelo con palabras, por ejemplo huevos, tomate.',
+  'Put a comma between the ingredients.': 'Pon una coma entre los ingredientes.',
   'Eggs, tomato, onion': 'Huevos, tomate, cebolla',
   'Ham and cheese crêpe': 'Crepe de jamón y queso',
   Starters: 'Entrantes',

@@ -5,7 +5,14 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { dishSchema } from '../../shared/types';
 import { accessCode, saveLink } from '../../src/lib/access';
-import { dayName, googleImages, ingredientList, menuName } from '../../src/lib/text';
+import {
+  dayName,
+  googleImages,
+  ingredientList,
+  ingredientsProblem,
+  menuName,
+  tidyIngredients,
+} from '../../src/lib/text';
 import { hideToast, saveWithToast, toast } from '../../src/lib/toast';
 import { useBrowser } from './browser';
 
@@ -139,4 +146,27 @@ it('writes ingredients neatly', () => {
     'Frutos secos (nuez, almendra)',
   ]);
   expect(neat(' , ')).toEqual([]);
+});
+
+it('tidies typed ingredients however they were written', () => {
+  const cases = [
+    ['huevos,tomate ,, cebolla,', 'Huevos, Tomate, Cebolla'],
+    ['huevos\ntomate\n\ncebolla', 'Huevos, Tomate, Cebolla'],
+    ['- huevos\n- tomate\n• cebolla', 'Huevos, Tomate, Cebolla'],
+    ['1. huevos\n2. tomate', 'Huevos, Tomate'],
+    ['HUEVOS, Tomate y cebolla', 'Huevos, Tomate, Cebolla'],
+    ['leche,2 huevos, 200 g de arroz', 'Leche, 2 huevos, 200 g de arroz'],
+    ['leche 1,5 %, Leche 1,5 %', 'Leche 1,5 %'],
+    ['sal, pan con tomate y queso', 'Sal, Pan con tomate y queso'],
+    ['eggs + bacon; !!!, cheese and ham', 'Eggs, Bacon, Cheese, Ham'],
+    ['  ', ''],
+  ];
+  for (const [typed = '', neat] of cases) {
+    expect(tidyIngredients(typed), typed).toBe(neat);
+    expect(ingredientsProblem(typed), typed).toBe('');
+    // Saving it again changes nothing.
+    expect(tidyIngredients(tidyIngredients(typed)), typed).toBe(neat);
+  }
+  for (const wrong of ['123', '!!!', 'huevos tomate '.repeat(6)])
+    expect(ingredientsProblem(wrong), wrong).not.toBe('');
 });

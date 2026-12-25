@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button } from '../components/Button';
 import { Chips, Field, Form } from '../components/Form';
+import { IngredientsField } from '../components/IngredientsField';
 import { Gone } from '../components/Gone';
 import { Actions, Band, Page, PageTitle } from '../components/Page';
 import { PriceField } from '../components/PriceField';
@@ -8,6 +9,7 @@ import { useMenu } from '../data/hooks';
 import { addDish } from '../data/menus';
 import { DISH_CATEGORIES } from '../lib/categories';
 import { goBack } from '../lib/navigation';
+import { ingredientsProblem, tidyIngredients } from '../lib/text';
 import { saveWithToast } from '../lib/toast';
 import { named, t } from '../lib/i18n';
 
@@ -20,17 +22,21 @@ export function AddDish({ id }: { id: string }) {
   const [ingredients, setIngredients] = useState('');
   const [kind, setKind] = useState<(typeof DISH_CATEGORIES)[number][0]>('savoury');
   const [error, setError] = useState('');
+  const [listError, setListError] = useState('');
   if (menu === null) return <Gone to="/menus" />;
   if (!menu) return null;
   const back = `/menu/${id}/edit`;
 
   const save = async () => {
-    if (!name.trim()) return setError(t('The dish needs a name.'));
+    const wrong = ingredientsProblem(ingredients);
+    setListError(wrong);
+    setError(name.trim() ? '' : t('The dish needs a name.'));
+    if (!name.trim() || wrong) return;
     const values = {
       name: name.trim(),
       price: price.trim(),
       section: section.trim(),
-      ingredients: ingredients.trim(),
+      ingredients: tidyIngredients(ingredients),
       kind,
     };
     if (await saveWithToast(() => addDish(menu, values), t('Dish added'))) goBack(back);
@@ -61,12 +67,11 @@ export function AddDish({ id }: { id: string }) {
             onValue={setSection}
             maxLength={80}
           />
-          <Field
+          <IngredientsField
             label={t('Made with')}
-            placeholder={t('Eggs, tomato, onion')}
             value={ingredients}
             onValue={setIngredients}
-            maxLength={400}
+            error={listError}
           />
           <Chips
             label={t('Category')}

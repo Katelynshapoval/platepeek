@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { cleanAmount, currencyOf, finishAmount, joinPrice, splitPrice } from '../lib/price';
 import { INPUT, LABEL } from './Form';
-import { t } from '../lib/i18n';
 
 type Props = {
   label: string;
@@ -38,7 +37,7 @@ export function PriceField({ label, value, onValue, className = '' }: Props) {
               <input
                 inputMode="decimal"
                 autoComplete="off"
-                placeholder={t('9.50')}
+                placeholder="12"
                 value={amount}
                 onChange={(event) => change(index, cleanAmount(event.target.value))}
                 className={`${INPUT} h-13.5 pr-9 tabular-nums`}

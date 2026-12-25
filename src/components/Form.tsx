@@ -17,7 +17,6 @@ type FieldProps = {
 // A text field with its name above and its error below.
 export function Field({ label, value, onValue, error, hint, className = '', ...rest }: FieldProps) {
   const id = useId();
-  const errorId = error ? id : undefined;
   return (
     <label className={`block min-w-0 ${className}`}>
       <span className={LABEL}>{label}</span>
@@ -27,17 +26,26 @@ export function Field({ label, value, onValue, error, hint, className = '', ...r
         {...rest}
         value={value}
         aria-invalid={error ? true : undefined}
-        aria-describedby={errorId}
+        aria-describedby={error ? id : undefined}
         onChange={(event) => onValue(event.target.value)}
         className={`${INPUT} h-13.5`}
       />
+      <Below id={id} hint={hint} error={error} />
+    </label>
+  );
+}
+
+// The explanation and the error below a field.
+function Below({ id, hint, error }: { id: string; hint?: string; error?: string }) {
+  return (
+    <>
       {hint && <span className="mt-1.5 block text-sm">{hint}</span>}
       {error && (
-        <span id={errorId} role="alert" className="mt-1.5 block font-extrabold text-brick">
+        <span id={id} role="alert" className="mt-1.5 block font-extrabold text-brick">
           {error}
         </span>
       )}
-    </label>
+    </>
   );
 }
 
@@ -45,22 +53,27 @@ type TextAreaProps = {
   label: string;
   value: string;
   onValue: (value: string) => void;
-  placeholder?: string;
+  error?: string;
+  hint?: string;
   small?: boolean;
-};
+} & Omit<ComponentProps<'textarea'>, 'value' | 'onChange' | 'className'>;
 
 // A larger field for several lines.
-export function TextArea({ label, value, onValue, placeholder, small }: TextAreaProps) {
+export function TextArea({ label, value, onValue, error, hint, small, ...rest }: TextAreaProps) {
+  const id = useId();
   return (
     <label className="block">
       <span className={LABEL}>{label}</span>
       <textarea
-        value={value}
-        placeholder={placeholder}
         maxLength={2000}
+        {...rest}
+        value={value}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? id : undefined}
         onChange={(event) => onValue(event.target.value)}
         className={`${INPUT} ${small ? 'h-24' : 'h-47'} resize-none py-3 leading-6`}
       />
+      <Below id={id} hint={hint} error={error} />
     </label>
   );
 }
@@ -143,7 +156,10 @@ export function Form({ onSubmit, className, children }: FormProps) {
       className={className}
       onSubmit={(event) => {
         event.preventDefault();
+        const form = event.currentTarget;
         onSubmit();
+        // A mistake may be out of sight, so the first wrong field gets the focus.
+        setTimeout(() => form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
       }}
     >
       {children}

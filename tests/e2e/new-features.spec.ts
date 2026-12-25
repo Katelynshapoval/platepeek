@@ -380,3 +380,21 @@ test('picks the name of a café from the saved ones', async ({ page }) => {
   await button(page, 'Open the menu').click();
   await expect(heading(page, 'Café Marlow')).toBeVisible();
 });
+
+test('checks and tidies the ingredients of an own meal', async ({ page }) => {
+  await useServer(page);
+  await openApp(page, '/add');
+  await page.getByLabel('Name').fill('Tortilla');
+  const field = page.getByLabel('Made with (optional)');
+  await field.fill('123');
+  await button(page, 'Save to Favourites').click();
+  await expect(page.getByText('Write it in words')).toBeVisible();
+  await expect(field).toBeFocused();
+  await field.fill('HUEVOS,patatas\n- cebolla y sal,,');
+  await page.getByLabel('Name').click();
+  await expect(field).toHaveValue('Huevos, Patatas, Cebolla, Sal');
+  await expect(page.getByText('Write it in words')).toHaveCount(0);
+  await button(page, 'Save to Favourites').click();
+  await button(page, 'Tortilla').click();
+  await expect(page.getByRole('listitem')).toHaveText(['Huevos', 'Patatas', 'Cebolla', 'Sal']);
+});
