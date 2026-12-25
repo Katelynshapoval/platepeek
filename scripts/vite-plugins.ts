@@ -55,10 +55,10 @@ export function offlineApp(): Plugin {
       );
       const list = ['/', ...files.map((file) => `/${file}`)];
       const page = readFileSync('index.html', 'utf8');
-      const version = createHash('sha256')
-        .update(list.join() + page)
-        .digest('hex')
-        .slice(0, 12);
+      // Icons keep their names, so their contents count too. Otherwise phones would keep old ones.
+      const hash = createHash('sha256').update(list.join() + page);
+      for (const file of readdirSync('public')) hash.update(readFileSync(`public/${file}`));
+      const version = hash.digest('hex').slice(0, 12);
       const source = readFileSync('src/service-worker.js', 'utf8')
         .replace('__VERSION__', version)
         .replace("'__FILES__'", list.map((file) => JSON.stringify(file)).join(', '));
