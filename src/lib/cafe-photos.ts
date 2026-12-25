@@ -39,7 +39,7 @@ async function look({ id, photoLink = '' }: Menu) {
   let website = photoLink;
   if (isMapsLink(photoLink)) {
     await attempt(async () => {
-      [place] = await findPlaces({ link: photoLink });
+      [place] = await findPlaces(photoLink);
       return 0;
     });
     website = place?.website && !isSocial(place.website) ? place.website : '';

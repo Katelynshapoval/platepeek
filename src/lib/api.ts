@@ -75,9 +75,9 @@ export async function copyPhoto({ url, thumb, sig }: FoundPhoto) {
   return (await post('photo', { url, thumb, sig })).blob();
 }
 
-// Finds the café on Google Maps.
-export async function findPlaces(search: { cafe: string; town: string } | { link: string }) {
-  return ((await (await post('place', search)).json()) as { places: Place[] }).places;
+// Finds the café behind a Google Maps link.
+export async function findPlaces(link: string) {
+  return ((await (await post('place', { link })).json()) as { places: Place[] }).places;
 }
 
 // Gets the photos its guests added there.

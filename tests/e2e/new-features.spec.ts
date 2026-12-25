@@ -188,7 +188,7 @@ test('takes photos of guests from Google Maps', async ({ page }) => {
   await openApp(page);
   await scan(page);
   await button(page, 'Find photos on Google Maps').click();
-  await page.getByLabel('Or a Google Maps link').fill('https://maps.app.goo.gl/AbC123');
+  await page.getByLabel(/^Google Maps link/).fill('https://maps.app.goo.gl/AbC123');
   const asked = page.waitForRequest('**/api/place');
   await button(page, 'Find this café').click();
   expect((await asked).postDataJSON()).toEqual({ link: 'https://maps.app.goo.gl/AbC123' });
@@ -340,13 +340,43 @@ test('opens the delete button with a quick flick', async ({ page }) => {
   await openApp(page);
   await scan(page);
   await expect(page.locator('html[data-move]')).toHaveCount(0);
-  const box = (await button(page, /^Shakshuka/).boundingBox())!;
-  await page.mouse.move(box.x + 200, box.y + 40);
-  await page.mouse.down();
-  await page.mouse.move(box.x + 165, box.y + 40);
-  await page.mouse.up();
+  // Sent from inside the page, so a busy computer cannot make the flick slow.
+  await button(page, /^Shakshuka/).evaluate((card) => {
+    Element.prototype.setPointerCapture = () => {};
+    const send = (type: string, clientX: number) =>
+      card.dispatchEvent(
+        new PointerEvent(type, { bubbles: true, isPrimary: true, clientX, clientY: 300 }),
+      );
+    send('pointerdown', 200);
+    send('pointermove', 175);
+    send('pointerup', 175);
+  });
   await button(page, 'Delete Shakshuka').click();
   await expect(button(page, /^Shakshuka/)).toHaveCount(0);
   await button(page, 'Undo').click();
   await expect(button(page, /^Shakshuka/)).toBeVisible();
+});
+
+test('picks the name of a café from the saved ones', async ({ page }) => {
+  await useServer(page);
+  await openApp(page);
+  await scan(page);
+  await page.goto('/delivery');
+  const field = page.getByLabel('Café name');
+  await field.click();
+  await button(page, 'Café Marlow').click();
+  await expect(field).toHaveValue('Café Marlow');
+  await expect(page.getByRole('group', { name: 'Saved cafés' })).toHaveCount(0);
+  // Typing narrows the list, and a new name is fine too.
+  await field.fill('marl');
+  await page.screenshot({ path: 'test-results/cafes.png' });
+  await expect(button(page, 'Café Marlow')).toBeVisible();
+  await field.fill('Bar Pepe');
+  await expect(button(page, 'Café Marlow')).toHaveCount(0);
+  await page.getByLabel('Choose screenshots').setInputFiles(PICTURE);
+  await expect(heading(page, 'Your menu is ready')).toBeVisible();
+  await page.getByLabel('Name this café').click();
+  await button(page, 'Café Marlow').click();
+  await button(page, 'Open the menu').click();
+  await expect(heading(page, 'Café Marlow')).toBeVisible();
 });

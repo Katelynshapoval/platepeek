@@ -53,7 +53,14 @@ export function EditGroup({ id }: { id?: string }) {
         <Band tone="peach" next="cream" shape={1}>
           <PageTitle title={title} tone="peach" back="/favourites" />
           <div className="px-5">
-            <Field label={t('Name')} value={name} maxLength={40} onValue={setTyped} error={error} />
+            <Field
+              label={t('Name')}
+              placeholder={t('Breakfast')}
+              value={name}
+              maxLength={40}
+              onValue={setTyped}
+              error={error}
+            />
           </div>
         </Band>
         <div className="px-4 pt-4 pb-4">

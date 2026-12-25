@@ -38,7 +38,12 @@ export function Note({ dish }: { dish: Dish }) {
         </div>
       </Band>
       <div className="px-5 pt-5 pb-4">
-        <TextArea label={t('What did you think?')} value={note} onValue={setNote} />
+        <TextArea
+          label={t('What did you think?')}
+          placeholder={t('Very good, but a bit salty')}
+          value={note}
+          onValue={setNote}
+        />
         <p className="mt-3">{t('Only you can see this.')}</p>
       </div>
       <Actions tone="sage">

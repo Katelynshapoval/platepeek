@@ -44,6 +44,7 @@ export function AddDish({ id }: { id: string }) {
           <div className="flex flex-wrap gap-2.5 px-5">
             <Field
               label={t('Name')}
+              placeholder={t('Spanish omelette')}
               value={name}
               onValue={setName}
               error={error}
@@ -53,9 +54,16 @@ export function AddDish({ id }: { id: string }) {
           </div>
         </Band>
         <div className="flex flex-col gap-3.5 px-5 pt-4 pb-4">
-          <Field label={t('Section')} value={section} onValue={setSection} maxLength={80} />
+          <Field
+            label={t('Section')}
+            placeholder={t('Starters')}
+            value={section}
+            onValue={setSection}
+            maxLength={80}
+          />
           <Field
             label={t('Made with')}
+            placeholder={t('Eggs, tomato, onion')}
             value={ingredients}
             onValue={setIngredients}
             maxLength={400}

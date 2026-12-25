@@ -115,6 +115,7 @@ export function TypeDish() {
         >
           <Field
             label={t('Name on the menu')}
+            placeholder={t('Spanish omelette')}
             value={name}
             enterKeyHint="search"
             onValue={(value) => {

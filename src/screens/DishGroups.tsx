@@ -53,7 +53,7 @@ export function DishGroups({ dish }: { dish: Dish }) {
         <Form className="mt-2.5 flex flex-col gap-2.5" onSubmit={() => void create()}>
           <Field
             label={t('New section')}
-            hint={t('For example Breakfast, or Try again soon.')}
+            placeholder={t('Breakfast')}
             value={name}
             maxLength={40}
             onValue={setName}

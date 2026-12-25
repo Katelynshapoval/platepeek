@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { Button, FileButton, WebButton } from '../components/Button';
+import { CafeField } from '../components/CafeField';
 import { Confirm } from '../components/Confirm';
 import { Field, Switch } from '../components/Form';
 import { Gone } from '../components/Gone';
@@ -95,15 +96,16 @@ export function EditMenu({ id }: { id: string }) {
       <Band tone="sage" next="cream" shape={1}>
         <PageTitle title={t('Edit menu')} tone="sage" back={back} />
         <div className="px-5">
-          <Field
+          <CafeField
             label={t('Café name')}
+            menuId={id}
             value={name ?? menu.cafe}
-            maxLength={80}
             onValue={setName}
           />
           <Field
             label={t('What kind of food is it?')}
-            hint={t('For example crêpes or pizza. Changing it looks for new photos.')}
+            placeholder={t('Crêpes, pizza…')}
+            hint={t('Changing it looks for new photos.')}
             value={food ?? menu.food}
             maxLength={80}
             onValue={setFoodName}

@@ -40,6 +40,7 @@ export function Search() {
           <Field
             ref={field}
             label={t('Dish')}
+            placeholder={t('Spanish omelette')}
             enterKeyHint="search"
             value={words}
             onValue={(value) => {

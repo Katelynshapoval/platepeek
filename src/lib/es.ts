@@ -140,9 +140,10 @@ export const es = {
   '{dishes} found': 'Hay {dishes}',
   '{dishes} found so far': 'Hay {dishes} por ahora',
   'Name this café': 'Nombre del local',
+  'Saved cafés': 'Locales guardados',
   'What kind of food is it?': '¿Qué tipo de comida es?',
-  'For example crêpes or pizza. It helps to find the right photos.':
-    'Por ejemplo, crepes o pizza. Ayuda a encontrar las fotos correctas.',
+  'It helps to find the right photos.': 'Ayuda a encontrar las fotos correctas.',
+  'Crêpes, pizza…': 'Crepes, pizza…',
   'Page {n} couldn’t be read.': 'No se ha podido leer la página {n}.',
   'Reading stopped before the end.': 'La lectura se ha parado antes del final.',
   'Stop here': 'Parar aquí',
@@ -196,8 +197,7 @@ export const es = {
 
   // Changing a menu
   'Edit menu': 'Editar carta',
-  'For example crêpes or pizza. Changing it looks for new photos.':
-    'Por ejemplo, crepes o pizza. Si lo cambias, se buscan fotos nuevas.',
+  'Changing it looks for new photos.': 'Si lo cambias, se buscan fotos nuevas.',
   Pages: 'Páginas',
   'Page {n}': 'Página {n}',
   'Open page {n}': 'Abrir la página {n}',
@@ -285,21 +285,18 @@ export const es = {
   'More from guests': 'Más de clientes',
   'Guest photo {n}': 'Foto de cliente {n}',
   Match: 'Coincide',
-  Café: 'Local',
-  Town: 'Ciudad',
   'Guests often photograph their food. Finding the café uses 3 of your photo searches, and getting its photos 2 more.':
     'Los clientes suelen fotografiar su comida. Encontrar el local gasta 3 de tus búsquedas de fotos, y traer sus fotos, 2 más.',
   'Looking for the café': 'Buscando el local',
   'Getting photos from guests': 'Trayendo fotos de clientes',
-  'No café found with this name. Check the spelling, or add the town.':
-    'No hay ningún local con este nombre. Revisa cómo está escrito o añade la ciudad.',
-  'Or a Google Maps link': 'O un enlace de Google Maps',
+  'Google Maps link': 'Enlace de Google Maps',
+  'In Google Maps, open the café, tap Share and copy the link.':
+    'En Google Maps, abre el local, toca Compartir y copia el enlace.',
   'I can’t find a café in this link. Open the café in Google Maps, tap Share and copy the link.':
     'No encuentro ningún local en este enlace. Abre el local en Google Maps, toca Compartir y copia el enlace.',
   'Find this café': 'Buscar este local',
   'Yes, this one': 'Sí, es este',
   'Their page': 'Su página',
-  'Search again': 'Buscar otra vez',
   'Get newer photos': 'Traer fotos más nuevas',
   'Guests added no photos there': 'Los clientes no han subido fotos de allí',
   '{photos} found, {used} matched to a dish': '{photos}, {used} con su plato',
@@ -338,7 +335,6 @@ export const es = {
   'New section': 'Nueva sección',
   'Edit section': 'Editar sección',
   'Edit this section': 'Editar esta sección',
-  'For example Breakfast, or Try again soon.': 'Por ejemplo, Desayunos o Repetir pronto.',
   'Make this section': 'Crear esta sección',
   'The section needs a name.': 'La sección necesita un nombre.',
   'Section made': 'Sección creada',
@@ -443,4 +439,18 @@ export const es = {
   'That isn’t a complete PlatePeek link.': 'Ese no es un enlace completo de PlatePeek.',
   'Paste your link': 'Pega tu enlace',
   'Link this phone': 'Vincular este teléfono',
+  // Examples inside empty fields
+  '9.50': '9,50',
+  'Spanish omelette': 'Tortilla de patatas',
+  'Eggs, tomato, onion': 'Huevos, tomate, cebolla',
+  'Ham and cheese crêpe': 'Crepe de jamón y queso',
+  Starters: 'Entrantes',
+  Breakfast: 'Desayunos',
+  'Bread and a drink': 'Pan y bebida',
+  'Weekdays only': 'Solo entre semana',
+  'At home': 'En casa',
+  'Very good, but a bit salty': 'Muy rico, pero un poco salado',
+  'recipes.com/omelette': 'recetas.com/tortilla',
+  'restaurant.com/menu': 'restaurante.com/carta',
+  'restaurant.com or maps.app.goo.gl/…': 'restaurante.com o maps.app.goo.gl/…',
 };

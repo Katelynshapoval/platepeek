@@ -113,7 +113,7 @@ describe('what the AI sends', () => {
 describe('Google Maps', () => {
   it('refuses strangers', async () => {
     for (const handler of [findPlace, placePhotos])
-      expect((await handler(ask({ cafe: 'A', place: 'B' }, 'wrong'))).status).toBe(401);
+      expect((await handler(ask({ link: 'x', place: 'B' }, 'wrong'))).status).toBe(401);
     expect(outside).not.toHaveBeenCalled();
   });
 
@@ -124,7 +124,8 @@ describe('Google Maps', () => {
       website: 'javascript:x',
     });
     outside.mockResolvedValue(Response.json({ places: [{}, ...[1, 2, 3, 4].map(place)] }));
-    const { places } = await (await findPlace(ask({ cafe: 'Bar', town: 'Madrid' }))).json();
+    const link = 'https://www.google.com/maps/search/Bar+Madrid/';
+    const { places } = await (await findPlace(ask({ link }))).json();
     expect(places).toHaveLength(3);
     expect(places[0]).toEqual({ id: '1', name: 'Bar 1', address: '', website: '' });
   });

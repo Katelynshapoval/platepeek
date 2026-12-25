@@ -118,7 +118,13 @@ export function MealForm({ meal }: { meal?: Dish }) {
         </Band>
         <div className="flex flex-col gap-3.5 px-5 pt-3 pb-4">
           {/* Only the name is needed */}
-          <Field label={t('Name')} value={name} onValue={setName} error={errors.name} />
+          <Field
+            label={t('Name')}
+            placeholder={t('Spanish omelette')}
+            value={name}
+            onValue={setName}
+            error={errors.name}
+          />
           <Chips
             label={t('Category')}
             options={named(MEAL_CATEGORIES)}
@@ -129,6 +135,7 @@ export function MealForm({ meal }: { meal?: Dish }) {
           <div className="flex flex-wrap gap-2.5">
             <Field
               label={t('Where (optional)')}
+              placeholder={t('At home')}
               value={cafe}
               onValue={setCafe}
               className="flex-1"
@@ -142,12 +149,14 @@ export function MealForm({ meal }: { meal?: Dish }) {
           </div>
           <Field
             label={t('Made with (optional)')}
+            placeholder={t('Eggs, tomato, onion')}
             value={ingredients}
             maxLength={400}
             onValue={setIngredients}
           />
           <Field
             label={t('Recipe link (optional)')}
+            placeholder={t('recipes.com/omelette')}
             type="url"
             inputMode="url"
             maxLength={1000}

@@ -1,7 +1,8 @@
 import { useId, type ComponentProps, type ReactNode } from 'react';
 
 export const LABEL = 'mb-1.5 block font-extrabold';
-export const INPUT = 'border-green bg-milk rounded-field block w-full min-w-0 border-2 px-3.5';
+export const INPUT =
+  'placeholder:text-ink/70 border-green bg-milk rounded-field block w-full min-w-0 border-2 px-3.5';
 
 type FieldProps = {
   label: string;
@@ -44,16 +45,18 @@ type TextAreaProps = {
   label: string;
   value: string;
   onValue: (value: string) => void;
+  placeholder?: string;
   small?: boolean;
 };
 
 // A larger field for several lines.
-export function TextArea({ label, value, onValue, small }: TextAreaProps) {
+export function TextArea({ label, value, onValue, placeholder, small }: TextAreaProps) {
   return (
     <label className="block">
       <span className={LABEL}>{label}</span>
       <textarea
         value={value}
+        placeholder={placeholder}
         maxLength={2000}
         onChange={(event) => onValue(event.target.value)}
         className={`${INPUT} ${small ? 'h-24' : 'h-47'} resize-none py-3 leading-6`}

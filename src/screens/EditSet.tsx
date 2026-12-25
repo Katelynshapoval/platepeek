@@ -52,8 +52,20 @@ function SetForm({ set }: { set: SetMenu }) {
           </div>
         </Band>
         <div className="flex flex-col gap-3.5 px-5 pt-4 pb-4">
-          <Field label={t('Comes with')} value={includes} onValue={setIncludes} maxLength={200} />
-          <Field label={t('Good to know')} value={notes} onValue={setNotes} maxLength={300} />
+          <Field
+            label={t('Comes with')}
+            placeholder={t('Bread and a drink')}
+            value={includes}
+            onValue={setIncludes}
+            maxLength={200}
+          />
+          <Field
+            label={t('Good to know')}
+            placeholder={t('Weekdays only')}
+            value={notes}
+            onValue={setNotes}
+            maxLength={300}
+          />
         </div>
         <Actions tone="cream">
           <SideBySide>

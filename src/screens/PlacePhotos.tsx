@@ -26,8 +26,6 @@ export function PlacePhotos({ id }: { id: string }) {
 
 // Finds the café on Google Maps and takes over the photos of its guests.
 function PlaceSearch({ menu }: { menu: Menu }) {
-  const [cafe, setCafe] = useState(menu.place?.name ?? menu.cafe);
-  const [town, setTown] = useState(menu.town);
   const [link, setLink] = useState('');
   const [places, setPlaces] = useState<Place[] | null>(menu.place ? [menu.place] : null);
   const [busy, setBusy] = useState<'place' | 'photos' | null>(null);
@@ -38,11 +36,7 @@ function PlaceSearch({ menu }: { menu: Menu }) {
   const look = async () => {
     setBusy('place');
     try {
-      // A link says exactly which café it is, so it goes before the name.
-      const byLink = link.trim();
-      setPlaces(
-        await findPlaces(byLink ? { link: byLink } : { cafe: cafe.trim(), town: town.trim() }),
-      );
+      setPlaces(await findPlaces(link.trim()));
     } catch (error) {
       setProblem(problemOf(error));
     } finally {
@@ -76,25 +70,11 @@ function PlaceSearch({ menu }: { menu: Menu }) {
       <Form className="flex flex-1 flex-col" onSubmit={() => void look()}>
         <Band tone="sage" next="cream" shape={1}>
           <PageTitle title={t('Photos from Google Maps')} tone="sage" back={back} />
-          <div className="flex gap-2.5 px-5">
+          <div className="px-5">
             <Field
-              label={t('Café')}
-              value={cafe}
-              onValue={setCafe}
-              maxLength={80}
-              className="flex-1"
-            />
-            <Field
-              label={t('Town')}
-              value={town}
-              onValue={setTown}
-              maxLength={80}
-              className="w-2/5"
-            />
-          </div>
-          <div className="mt-3 px-5">
-            <Field
-              label={t('Or a Google Maps link')}
+              label={t('Google Maps link')}
+              placeholder="maps.app.goo.gl/…"
+              hint={t('In Google Maps, open the café, tap Share and copy the link.')}
               inputMode="url"
               autoCapitalize="none"
               autoCorrect="off"
@@ -118,14 +98,12 @@ function PlaceSearch({ menu }: { menu: Menu }) {
               {busy === 'place' ? t('Looking for the café') : t('Getting photos from guests')}
             </div>
           )}
-          {/* A name can belong to several cafés, so the person decides */}
+          {/* Some links only hold a name that several cafés share, so the person decides */}
           {!busy && places?.length === 0 && (
             <p>
-              {link.trim()
-                ? t(
-                    'I can’t find a café in this link. Open the café in Google Maps, tap Share and copy the link.',
-                  )
-                : t('No café found with this name. Check the spelling, or add the town.')}
+              {t(
+                'I can’t find a café in this link. Open the café in Google Maps, tap Share and copy the link.',
+              )}
             </p>
           )}
           {!busy &&
@@ -156,8 +134,8 @@ function PlaceSearch({ menu }: { menu: Menu }) {
             ))}
         </div>
         <Actions tone="cream">
-          <Button look="main" type="submit" disabled={!(cafe.trim() || link.trim()) || !!busy}>
-            {places ? t('Search again') : t('Find this café')}
+          <Button look="main" type="submit" disabled={!link.trim() || !!busy}>
+            {t('Find this café')}
           </Button>
         </Actions>
       </Form>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { FileButton } from '../components/Button';
-import { Chips, Field } from '../components/Form';
+import { CafeField } from '../components/CafeField';
+import { Chips } from '../components/Form';
 import { Actions, Band, Page, PageTitle } from '../components/Page';
 import { useNewMenu } from '../lib/use-new-menu';
 import { Problem } from './Problem';
@@ -43,13 +44,7 @@ export function Delivery() {
         <h2 className="mb-3 script text-section text-green">{t('Where is it from?')}</h2>
         {/* The app decides how prices are marked later */}
         <Chips label={t('App')} hideLabel options={APPS} value={app} onValue={setApp} />
-        <Field
-          label={t('Café name')}
-          value={cafe}
-          onValue={setCafe}
-          maxLength={80}
-          className="mt-5.5"
-        />
+        <CafeField label={t('Café name')} value={cafe} onValue={setCafe} className="mt-5.5" />
         <p className="mt-4">
           {t(
             'Prices will be marked with the app’s name, because they can be different at the café.',

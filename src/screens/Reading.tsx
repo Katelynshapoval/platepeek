@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useRef, useState } from 'react';
 import { Button, FileButton, CoverBackButton } from '../components/Button';
+import { CafeField } from '../components/CafeField';
 import { Flower, PeekingPlate } from '../components/Decoration';
 import { Field, Form, Switch, TextArea } from '../components/Form';
 import { Gone } from '../components/Gone';
@@ -150,10 +151,10 @@ export function Reading({ id }: { id: string }) {
               })
             : t('The first dishes appear in a few seconds')}
         </p>
-        <Field
+        <CafeField
           label={t('Name this café')}
+          menuId={id}
           value={name ?? menu.cafe}
-          maxLength={80}
           onValue={(value) => {
             setName(value);
             void renameMenu(id, value.trim());
@@ -183,6 +184,7 @@ export function Reading({ id }: { id: string }) {
               <Field
                 ref={linkField}
                 label={t('Their website or Google Maps link')}
+                placeholder={t('restaurant.com or maps.app.goo.gl/…')}
                 hint={t('I look there first, and search online for the rest.')}
                 inputMode="url"
                 autoCapitalize="none"
@@ -202,7 +204,8 @@ export function Reading({ id }: { id: string }) {
             {/* The AI works this out by itself. Correcting it finds better photos. */}
             <Field
               label={t('What kind of food is it?')}
-              hint={t('For example crêpes or pizza. It helps to find the right photos.')}
+              placeholder={t('Crêpes, pizza…')}
+              hint={t('It helps to find the right photos.')}
               value={food ?? menu.food}
               maxLength={80}
               enterKeyHint="done"
@@ -331,7 +334,13 @@ function DishFields({ dish, onDone }: { dish: Dish; onDone: () => void }) {
           <Field label={t('Name')} value={name} onValue={setName} className="flex-1" />
           <PriceField label={t('Price')} value={price} onValue={setPrice} className="w-3/10" />
         </div>
-        <TextArea label={t('Description')} small value={description} onValue={setDescription} />
+        <TextArea
+          label={t('Description')}
+          placeholder={t('Ham and cheese crêpe')}
+          small
+          value={description}
+          onValue={setDescription}
+        />
         <Button type="submit">{t('Done')}</Button>
       </div>
     </Form>

@@ -108,15 +108,28 @@ export function EditDish({ dish }: { dish: Dish }) {
             />
             <PriceField label={t('Price')} value={price} onValue={setPrice} className="w-3/10" />
           </div>
-          <TextArea label={t('Description')} small value={description} onValue={setDescription} />
+          <TextArea
+            label={t('Description')}
+            placeholder={t('Ham and cheese crêpe')}
+            small
+            value={description}
+            onValue={setDescription}
+          />
           <Field
             label={t('Made with')}
+            placeholder={t('Eggs, tomato, onion')}
             value={ingredients}
             maxLength={400}
             onValue={setIngredients}
           />
           {dish.menuId && (
-            <Field label={t('Section')} value={section} maxLength={80} onValue={setSection} />
+            <Field
+              label={t('Section')}
+              placeholder={t('Starters')}
+              value={section}
+              maxLength={80}
+              onValue={setSection}
+            />
           )}
           {!!sets?.length && (
             <Chips

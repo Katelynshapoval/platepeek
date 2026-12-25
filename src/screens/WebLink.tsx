@@ -28,6 +28,7 @@ export function WebLink() {
           <div className="px-5">
             <Field
               label={t('Link to the menu')}
+              placeholder={t('restaurant.com/menu')}
               type="url"
               inputMode="url"
               autoCapitalize="none"
