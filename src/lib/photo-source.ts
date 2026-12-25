@@ -16,25 +16,29 @@ async function guessFrom({ url }: Photo): Promise<Photo['from']> {
 type Source = {
   name: string;
   site: string;
-  // A warning for photos that may show something else.
-  doubt?: string;
+  // The same as a sentence, with a warning if the photo may show something else.
+  note: string;
 };
 
 // Says in a few words where a photo came from, on which website it was, and how sure it is.
 export async function photoSource(id: string): Promise<Source | null> {
   const photo = await db.photos.get(id);
   if (!photo) return null;
-  if (photo.own) return { name: t('My photo'), site: '' };
+  if (photo.own) return { name: t('My photo'), site: '', note: t('My photo') };
   const from = photo.from ?? (await guessFrom(photo));
   if (from === 'review')
-    return { name: t('Google review'), site: '', doubt: t('Might be another dish') };
+    return {
+      name: t('Google review'),
+      site: '',
+      note: t('Photo from a review, it might be another dish'),
+    };
   const site = siteOf(photo);
-  if (from === 'website') return { name: t('Their website'), site };
+  if (from === 'website')
+    return { name: t('Their website'), site, note: t('Photo from their website') };
   // The spare photo service is not Google.
-  const doubt = t('Least reliable, just an example');
   return site.endsWith('pexels.com')
-    ? { name: 'Pexels', site: '', doubt }
-    : { name: t('Google Images'), site, doubt };
+    ? { name: 'Pexels', site: '', note: t('Photo from Pexels, just an example') }
+    : { name: t('Google Images'), site, note: t('Photo from Google Images, the least reliable') };
 }
 
 export const usePhotoSource = (id?: string) =>

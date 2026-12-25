@@ -1,15 +1,13 @@
 import type { Dish } from '../data/db';
 import { go } from '../lib/navigation';
-import { chooseLayout, useLayout } from '../lib/layout';
-import { count, priceLabel } from '../lib/text';
+import { useLayout } from '../lib/layout';
+import { priceLabel } from '../lib/text';
 import { usePhotosInView } from '../lib/use-photos-in-view';
 import { DishPicture } from './DishPicture';
 import { DishRow } from './DishRow';
 import { ExtraCharge } from './ExtraCharge';
 import { HeartButton } from './HeartButton';
-import { Icon } from './Icon';
 import { StarLine } from './Reviews';
-import { t } from '../lib/i18n';
 
 // Dishes line by line or in a grid, whatever the person chose last.
 export function DishList({ dishes }: { dishes: Dish[] }) {
@@ -58,48 +56,6 @@ function DishTile({ dish }: { dish: Dish }) {
       <div className="absolute top-3 right-3 rounded-full bg-milk">
         <HeartButton dish={dish} />
       </div>
-    </div>
-  );
-}
-
-// How many dishes there are, and how to look at them.
-export const DishesHead = ({ amount }: { amount: number }) => (
-  <div className="mb-4 flex items-center justify-between gap-3">
-    <p className="font-extrabold">{count(amount, 'dish')}</p>
-    <LayoutSwitch />
-  </div>
-);
-
-const CHOICES = [
-  ['list', 'As a list'],
-  ['grid', 'As a grid'],
-] as const;
-
-// Switches between the list and the grid. The green dot slides to the choice.
-function LayoutSwitch() {
-  const layout = useLayout();
-  return (
-    <div
-      role="group"
-      aria-label={t('Show dishes')}
-      className="relative flex shrink-0 rounded-full bg-milk p-1"
-    >
-      <span
-        aria-hidden="true"
-        className={`absolute top-1 left-1 h-11 w-12 rounded-full bg-green transition-transform duration-200 ease-out motion-reduce:transition-none ${layout === 'grid' ? 'translate-x-12' : ''}`}
-      />
-      {CHOICES.map(([id, name]) => (
-        <button
-          key={id}
-          type="button"
-          aria-label={t(name)}
-          aria-pressed={layout === id}
-          onClick={() => chooseLayout(id)}
-          className={`relative flex h-11 w-12 items-center justify-center rounded-full transition-colors duration-200 ${layout === id ? 'text-milk' : ''}`}
-        >
-          <Icon name={id} />
-        </button>
-      ))}
     </div>
   );
 }

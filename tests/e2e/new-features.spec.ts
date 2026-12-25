@@ -155,14 +155,14 @@ test('opens photos on the full screen and closes them again', async ({ page }) =
   await openApp(page);
   await scan(page);
   await button(page, /^Shakshuka/).click();
-  await expect(page.getByText('Photo 1 of 3')).toBeVisible();
+  await expect(page.getByText('1 of 3', { exact: true })).toBeVisible();
   await button(page, 'Open photo 1').click();
   const viewer = page.getByRole('dialog');
   await expect(viewer.getByText('1 of 3')).toBeVisible();
   await page.keyboard.press('ArrowRight');
   await expect(viewer.getByText('2 of 3')).toBeVisible();
   await viewer.getByRole('button', { name: 'Delete photo' }).click();
-  await expect(page.getByText('Photo 1 of 2')).toBeVisible();
+  await expect(page.getByText('1 of 2', { exact: true })).toBeVisible();
   // Going back never leaves the picture lying over another page.
   await button(page, 'Open photo 1').click();
   await expect(viewer).toBeVisible();
@@ -217,8 +217,7 @@ test('takes photos and reviews of guests from Google Maps', async ({ page }) => 
   const found = 'Photos: 1 from Google reviews. Reviews on 1 dish';
   await expect(page.getByText(found)).toBeVisible();
   await button(page, /^Shakshuka.*4, 3 reviews/).click();
-  await expect(page.getByText('Google review', { exact: true }).first()).toBeVisible();
-  await expect(page.getByText('Might be another dish').first()).toBeVisible();
+  await expect(page.getByText('Photo from a review, it might be another dish')).toBeVisible();
   // The reviews lie next to each other, and long ones are cut.
   await expect(heading(page, 'What guests say')).toBeVisible();
   await expect(page.getByRole('article')).toHaveCount(3);
@@ -263,7 +262,7 @@ test('asks which café it is, and looks on its website before its reviews', asyn
   await expect(page.getByText(found)).toBeVisible();
   expect(asked.indexOf('/api/read-link')).toBeLessThan(asked.indexOf('/api/place-photos'));
   await button(page, /^Tortitas/).click();
-  await expect(page.getByText('Google review', { exact: true })).toBeVisible();
+  await expect(page.getByText('Photo from a review, it might be another dish')).toBeVisible();
 });
 
 test('leaves no empty menu behind on a phone without a private link', async ({ page }) => {
@@ -311,7 +310,7 @@ test('puts photos from a website on the dishes of a saved menu', async ({ page }
   await expect(page.locator('main img')).toHaveCount(1);
   await expect(button(page, /^Shakshuka.*€9\.00/)).toBeVisible();
   await button(page, /^Shakshuka/).click();
-  await expect(page.getByText('Their website')).toBeVisible();
+  await expect(page.getByText('Photo from their website')).toBeVisible();
   await button(page, 'Open photo 1').click();
   await expect(page.getByText('Their website, photos.test')).toBeVisible();
   expect(calls.search).toBe(0);
@@ -502,8 +501,8 @@ test('keeps several set menus and a normal menu apart, and edits all of them', a
   await scan(page);
   const menu = new URL(page.url()).pathname;
   await expect(heading(page, 'Set menus')).toBeVisible();
-  await expect(button(page, /^Menú del día.*14,50 €.*2 dishes/)).toBeVisible();
-  await expect(button(page, /^Menú fin de semana.*22 €.*2 dishes/)).toBeVisible();
+  await expect(button(page, /^Menú del día.*14,50 €/)).toBeVisible();
+  await expect(button(page, /^Menú fin de semana.*22 €/)).toBeVisible();
   await expect(button(page, /^Flan/)).toHaveCount(1);
 
   // A normal dish moves into one of the set menus and takes over the heading there.
@@ -516,7 +515,7 @@ test('keeps several set menus and a normal menu apart, and edits all of them', a
   await expect(heading(page, 'Bravas')).toBeVisible();
   await page.goto(menu);
   await expect(button(page, /^Bravas/)).toHaveCount(0);
-  await button(page, /^Menú fin de semana.*3 dishes/).click();
+  await button(page, /^Menú fin de semana/).click();
   await expect(button(page, /^Entrecot.*\+4 € extra/)).toBeVisible();
   // Its normal price is no extra charge.
   await expect(button(page, /^Bravas/)).not.toContainText('7,00');
@@ -539,12 +538,13 @@ test('keeps several set menus and a normal menu apart, and edits all of them', a
   await button(page, 'Save changes').click();
   await expect(page.getByText(/^15.*€|^€.*15/)).toBeVisible();
   await page.goto(menu);
-  await expect(button(page, /^Menú del día.*3 dishes/)).toBeVisible();
-  await expect(button(page, /^Menú fin de semana.*22 €.*3 dishes/)).toBeVisible();
+  await expect(button(page, /^Menú del día/)).toBeVisible();
+  await expect(button(page, /^Menú fin de semana.*22 €/)).toBeVisible();
 
   // Deleting one leaves the other and the normal menu alone.
-  await swipe(page, /^Menú del día/);
-  await button(page, 'Delete Menú del día').click();
+  await button(page, /^Menú del día/).click();
+  await button(page, 'Edit set menu').click();
+  await button(page, 'Delete set menu').click();
   await expect(button(page, /^Menú del día/)).toHaveCount(0);
   await expect(button(page, /^Menú fin de semana/)).toBeVisible();
   await expect(button(page, /^Flan/)).toHaveCount(1);
@@ -610,14 +610,13 @@ test('shows a menu as a list or as a grid, and remembers it', async ({ page }) =
   await useServer(page);
   await openApp(page);
   await scan(page);
-  await expect(button(page, 'As a list')).toHaveAttribute('aria-pressed', 'true');
   await button(page, 'As a grid').click();
   const [first, second] = [/^Tortitas/, /^Shakshuka/].map((name) => button(page, name));
   const top = async (card: typeof first) => (await card!.boundingBox())!.y;
   await expect.poll(async () => (await top(first)) - (await top(second))).toBe(0);
   await button(page, 'Save Shakshuka').click();
   await page.reload();
-  await expect(button(page, 'As a grid')).toHaveAttribute('aria-pressed', 'true');
+  await expect(button(page, 'As a list')).toBeVisible();
   await expect(button(page, 'Save Shakshuka')).toHaveAttribute('aria-pressed', 'true');
 });
 
@@ -630,9 +629,9 @@ test('keeps ten set menus short, and edits each of them from one place', async (
   await useServer(page, { menus: [[...sets.flat(), ...DISHES]] });
   await openApp(page);
   await scan(page);
-  await expect(button(page, /^Menú \d/)).toHaveCount(4);
-  await button(page, 'Show all 10').click();
+  // They share one line, so the first dish is on the screen right away.
   await expect(button(page, /^Menú \d/)).toHaveCount(10);
+  await expect(button(page, /^Tortitas/)).toBeInViewport();
   await button(page, 'Edit menu').click();
   await button(page, /^Menú 7/).click();
   await page.getByLabel('Name').fill('Menú corto');

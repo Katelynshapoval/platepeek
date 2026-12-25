@@ -49,9 +49,9 @@ test('looks at a dish, saves it, writes a note and edits it', async ({ page }) =
   await page.getByRole('button', { name: /^Tortitas/ }).click();
   await expect(page.getByText('€8.50 at Café Marlow')).toBeVisible();
   await expect(page.getByText('Usually made with')).toBeVisible();
-  await expect(page.getByText('Photo 1 of 3')).toBeVisible();
+  await expect(page.getByText('1 of 3', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Next photo' }).click();
-  await expect(page.getByText('Photo 2 of 3')).toBeInViewport();
+  await expect(page.getByText('2 of 3', { exact: true })).toBeInViewport();
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Saved' })).toBeVisible();
 
@@ -82,7 +82,7 @@ test('changes the photo of a dish, also to an own one', async ({ page }) => {
   await scan(page);
   await page.getByRole('button', { name: /^Shakshuka/ }).click();
   const first = page.getByRole('img', { name: 'Shakshuka, photo 1' });
-  await expect(page.getByText('Photo 1 of 3')).toBeVisible();
+  await expect(page.getByText('1 of 3', { exact: true })).toBeVisible();
   const before = await first.getAttribute('src');
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
   await page.getByRole('button', { name: 'Change photo' }).click();
@@ -94,7 +94,7 @@ test('changes the photo of a dish, also to an own one', async ({ page }) => {
   await page.getByRole('button', { name: 'Use this photo' }).click();
   await expect(page.getByRole('heading', { name: 'Edit this dish' })).toBeVisible();
   await page.getByRole('button', { name: 'Back' }).click();
-  await expect(page.getByText('Photo 1 of 4')).toBeVisible();
+  await expect(page.getByText('1 of 4', { exact: true })).toBeVisible();
   expect(await first.getAttribute('src')).not.toBe(before);
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
   // What was typed is still there after adding a photo.
@@ -103,7 +103,7 @@ test('changes the photo of a dish, also to an own one', async ({ page }) => {
   await expect(page.getByText('Photo added')).toBeVisible();
   await expect(page.getByLabel('Description')).toHaveValue('With feta');
   await page.getByRole('button', { name: 'Save changes' }).click();
-  await expect(page.getByText('Photo 1 of 5')).toBeVisible();
+  await expect(page.getByText('1 of 5', { exact: true })).toBeVisible();
 });
 
 test('adds, edits and deletes an own meal without any connection to the server', async ({

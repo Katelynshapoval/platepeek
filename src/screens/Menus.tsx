@@ -138,7 +138,7 @@ function MenuCard({ menu, dishes, sets, unfinished, tone }: CardProps) {
             ))}
           </span>
         )}
-        <span className="mx-1.5 mt-1 mb-0.5 block script text-card wrap-break-word">
+        <span className="mx-1.5 mt-1 mb-0.5 block text-[1.4375rem] leading-[1.15] sign wrap-break-word">
           {menuName(menu)}
         </span>
         <span className="mx-1.5 block">{facts.join(', ')}</span>

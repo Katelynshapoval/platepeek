@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Button, CoverBackButton } from '../components/Button';
 import { Flower, Wave } from '../components/Decoration';
 import { Ingredients } from '../components/Ingredients';
@@ -11,6 +11,7 @@ import { db, type Dish } from '../data/db';
 import { toggleFavourite } from '../lib/favourites';
 import { beat } from '../lib/motion';
 import { goBack, useOnline } from '../lib/navigation';
+import { usePhotoSource } from '../lib/photo-source';
 import { wantPhotos } from '../lib/photos';
 import { ExtraCharge } from '../components/ExtraCharge';
 import { priceLabel } from '../lib/text';
@@ -24,6 +25,10 @@ export function DishView({ dish }: { dish: Dish }) {
   useEffect(() => {
     if (waiting) wantPhotos(dish.id);
   }, [waiting, dish.id]);
+
+  // The line about the photo follows the one on the screen.
+  const [at, setAt] = useState(0);
+  const photo = usePhotoSource(dish.photoIds[Math.min(at, dish.photoIds.length - 1)]);
 
   const set = useLiveQuery(() => (dish.setId ? db.sets.get(dish.setId) : undefined), [dish.setId]);
 
@@ -43,7 +48,7 @@ export function DishView({ dish }: { dish: Dish }) {
   return (
     <Page title={dish.name} tone="cream" top="sage">
       <div className="relative">
-        <PhotoStrip dish={dish} waiting={waiting} />
+        <PhotoStrip dish={dish} waiting={waiting} at={at} onAt={setAt} />
         <Wave tone="sage" shape={1} />
         <CoverBackButton onClick={() => goBack(back)} />
         <Flower color="cream" className="absolute right-6 bottom-0" />
@@ -65,6 +70,7 @@ export function DishView({ dish }: { dish: Dish }) {
           title={dish.printed ? t('Made with') : t('Usually made with')}
           text={dish.ingredients}
         />
+        {photo && <p className="mt-5 text-sm">{photo.note}</p>}
       </Band>
       {!!reviews.length && (
         <Band tone="peach" next="cream" shape={1}>

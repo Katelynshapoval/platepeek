@@ -72,6 +72,13 @@
   text-wrap: balance;
 }
 
+/* Names of cafés, plain and strong like the sign above a door. The fancy titles are the app's own voice. */
+@utility sign {
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
 /* Feedback for everything that can be tapped. */
 @utility press {
   transition:

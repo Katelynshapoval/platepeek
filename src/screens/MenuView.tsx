@@ -1,22 +1,20 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useState } from 'react';
-import { EditPill, PILL, RoundButton } from '../components/Button';
+import { useEffect } from 'react';
+import { PILL } from '../components/Button';
 import { Flower } from '../components/Decoration';
-import { DishesHead, DishList } from '../components/DishList';
+import { DishList } from '../components/DishList';
 import { Gone } from '../components/Gone';
 import { Icon } from '../components/Icon';
+import { MenuHeader } from '../components/MenuHeader';
 import { Band, Page } from '../components/Page';
-import { Photo } from '../components/Photo';
 import { AddToSet, SetCourses, SetFacts } from '../components/SetCourses';
-import { SwipeToDelete } from '../components/SwipeToDelete';
 import type { Tone } from '../components/tones';
 import type { Dish, SetMenu } from '../data/db';
 import { useMenu } from '../data/hooks';
-import { deleteSet, menuDishes, menuPages, menuSets, setPhotos } from '../data/menus';
+import { menuDishes, menuPages, menuSets, setPhotos } from '../data/menus';
 import { findCafePhotos, useCafeStep } from '../lib/cafe-photos';
-import { go, goBack, useOnline } from '../lib/navigation';
-import { appName, count, longDate, menuName } from '../lib/text';
-import { deleteWithToast } from '../lib/toast';
+import { go, useOnline } from '../lib/navigation';
+import { appName, longDate, menuName } from '../lib/text';
 import { t, type Text } from '../lib/i18n';
 
 // The sections take turns in these colours.
@@ -62,22 +60,20 @@ export function MenuView({ id }: { id: string }) {
   // The header is part of the first section, so it shares its colour.
   const header = (
     <>
-      <header className="mb-2.5 -ml-2.5 flex items-center">
-        <RoundButton icon="back" label={t('Back')} plain onClick={() => goBack('/menus')} />
-        <h1 className="min-w-0 flex-1 script text-[2.375rem] leading-[1.08] wrap-break-word">
-          {menuName(menu)}
-        </h1>
-        <EditPill label={t('Edit menu')} onClick={() => go(`/menu/${id}/edit`)} />
-      </header>
+      <MenuHeader
+        title={menuName(menu)}
+        back="/menus"
+        edit={t('Edit menu')}
+        onEdit={() => go(`/menu/${id}/edit`)}
+        empty={!only && !sections.length}
+      />
       {appName(menu.source) && (
-        <div className="mb-3 rounded-2xl bg-milk px-3.5 py-3">
-          <div className="font-extrabold">
-            {t('Prices from {app}', { app: appName(menu.source) })}
-          </div>
-          {t('Saved on {date}. They can be different at the café.', {
+        <p className="-mt-2 mb-4 text-sm">
+          {t('Prices from {app}, saved on {date}', {
+            app: appName(menu.source),
             date: longDate(menu.createdAt),
           })}
-        </div>
+        </p>
       )}
       {/* A page that was added but never read would otherwise be forgotten */}
       {pages.some(({ status }) => status !== 'done') && (
@@ -91,8 +87,8 @@ export function MenuView({ id }: { id: string }) {
         </button>
       )}
       {menu.photoLink && online && (
-        <p className="mb-3 flex items-center gap-2.5 rounded-2xl bg-milk px-3.5 py-3" role="status">
-          <Flower color="peach" className="size-6! shrink-0 flower-turn" />
+        <p className="-mt-1.5 mb-4 flex items-center gap-2 text-sm" role="status">
+          <Flower color="peach" className="size-5! shrink-0 flower-turn" />
           {t(STEPS[step ?? 'start'])}
         </p>
       )}
@@ -101,10 +97,7 @@ export function MenuView({ id }: { id: string }) {
           {t('Find photos for all dishes')}
         </button>
       )}
-      {!only && sets.length > 0 && <SetList sets={sets} dishes={dishes} />}
-      {(only || sections.length > 0) && (
-        <DishesHead amount={only ? dishes.length : dishes.filter((dish) => !dish.setId).length} />
-      )}
+      {!only && sets.length > 0 && <SetRow sets={sets} />}
     </>
   );
 
@@ -187,95 +180,26 @@ export function MenuView({ id }: { id: string }) {
   );
 }
 
-// Up to this many set menus get a large card. More become short lines, and only some show at first.
-const LARGE = 2;
-const SHORT = 4;
-
-// All set menus of a menu, short enough that the normal dishes are never far away.
-function SetList({ sets, dishes }: { sets: SetMenu[]; dishes: Dish[] }) {
-  const [all, setAll] = useState(false);
-  // One hidden line would save no space.
-  const foldable = sets.length > SHORT + 1;
-  const shown = foldable && !all ? sets.slice(0, SHORT) : sets;
+// All set menus in one line to swipe through, so the dishes are never far away. One or two fill the line.
+function SetRow({ sets }: { sets: SetMenu[] }) {
   return (
-    <div className="mb-6">
-      <h2 className="mb-2.5 script text-section">
-        {sets.length > 1 ? t('Set menus') : t('Set menu')}
-      </h2>
-      <div className={`flex flex-col ${sets.length > LARGE ? 'gap-2' : 'gap-2.5'}`}>
-        {shown.map((set) => (
-          <SetCard
+    <section className="mb-5">
+      <h2 className="sr-only">{sets.length > 1 ? t('Set menus') : t('Set menu')}</h2>
+      <div className="-mx-4 no-scrollbar flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 py-1">
+        {sets.map((set) => (
+          <button
             key={set.id}
-            set={set}
-            dishes={dishes.filter((dish) => dish.setId === set.id)}
-            small={sets.length > LARGE}
-          />
+            type="button"
+            onClick={() => go(`/set/${set.id}`)}
+            className="flex min-h-16 flex-1 shrink-0 basis-34 press snap-start flex-col justify-between gap-0.5 rounded-2xl bg-milk px-3.5 py-2.5 text-left"
+          >
+            <span className="line-clamp-2 leading-5 font-extrabold wrap-break-word">
+              {set.name}
+            </span>
+            <span className="text-sm tabular-nums">{set.price}</span>
+          </button>
         ))}
       </div>
-      {foldable && (
-        <button
-          type="button"
-          aria-expanded={all}
-          className="mx-1 mt-1 min-h-11 press font-extrabold underline underline-offset-3"
-          onClick={() => setAll(!all)}
-        >
-          {all ? t('Show fewer') : t('Show all {n}', { n: sets.length })}
-        </button>
-      )}
-    </div>
-  );
-}
-
-type SetCardProps = { set: SetMenu; dishes: Dish[]; small: boolean };
-
-// A set menu in the list, with its price and its first photos.
-function SetCard({ set, dishes, small }: SetCardProps) {
-  const photos = dishes.flatMap(({ photoIds }) => photoIds.slice(0, 1)).slice(0, 3);
-  const saved = dishes.filter((dish) => dish.saved).length;
-  const facts = (
-    <>
-      <span className="flex items-baseline justify-between gap-3">
-        <span
-          className={`min-w-0 wrap-break-word ${small ? 'line-clamp-2 font-extrabold' : 'script text-card'}`}
-        >
-          {set.name}
-        </span>
-        <span className="shrink-0 font-extrabold tabular-nums">{set.price}</span>
-      </span>
-      <span className="block">{count(dishes.length, 'dish')}</span>
-    </>
-  );
-  return (
-    <SwipeToDelete
-      name={set.name}
-      className="rounded-card"
-      onDelete={() =>
-        void deleteWithToast(
-          () => deleteSet(set.id),
-          // Swiping asks nothing first, so the message says that favourites went too.
-          saved
-            ? t('Set menu and {favourites} deleted', { favourites: count(saved, 'favourite') })
-            : t('Set menu deleted'),
-        )
-      }
-    >
-      <button
-        type="button"
-        onClick={() => go(`/set/${set.id}`)}
-        className={`w-full press rounded-card bg-milk p-2 text-left ${small ? 'flex min-h-16 items-center gap-3 pr-3.5' : 'block pb-3'}`}
-      >
-        {small && photos[0] && (
-          <Photo id={photos[0]} alt="" className="size-13 shrink-0 rounded-button" />
-        )}
-        {!small && photos.length > 0 && (
-          <span className="mb-2 flex gap-1 overflow-hidden rounded-button">
-            {photos.map((id) => (
-              <Photo key={id} id={id} alt="" className="h-22 w-0 min-w-0 flex-1" />
-            ))}
-          </span>
-        )}
-        <span className="block min-w-0 flex-1 px-1.5">{facts}</span>
-      </button>
-    </SwipeToDelete>
+    </section>
   );
 }

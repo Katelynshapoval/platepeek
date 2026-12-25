@@ -313,6 +313,8 @@ React Bits was considered. Its free parts are mostly animated effects, which thi
 | Deleting | A page or set menu goes with all its dishes, also favourites. The message says so, and Undo brings everything back. |
 | Settings | No switch for photos, because every menu has one. Searches are listed for each service, with what uses them. |
 | Page of a dish | Three parts in three colours: the dish, what guests say as cards to swipe, and the own note and sections. An own photo is added in Edit. |
-| Doubt | The label on a photo says that one from a review might be another dish, and that one from Google Images is the least reliable. |
+| Doubt | A quiet line below the ingredients says that a photo from a review might show another dish, and that one from Google Images is the least reliable. It follows the photo on the screen. |
 | Choosing a photo | Nothing is searched until a tap on the search button, unless the dish has no photo yet. Photos of other guests are not offered there. |
 | Searches per menu | The server reports how many searches each answer used, and Settings adds them up for each menu. Menus from before stay without a number. |
+| Two voices | The fancy typeface is the app's own voice, for titles and sections. Names of cafés and set menus are plain and heavy, like a sign. |
+| Top of a menu | One line of buttons, the name, and all set menus in one row to swipe. A set menu is deleted on its edit page. |

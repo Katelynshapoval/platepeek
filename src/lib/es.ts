@@ -108,9 +108,6 @@ export const es = {
     'Los precios llevarán el nombre de la app, porque en el local pueden ser distintos.',
   'Opening your pictures': 'Abriendo tus fotos',
   'Choose screenshots': 'Elegir capturas',
-  'Prices from {app}': 'Precios de {app}',
-  'Saved on {date}. They can be different at the café.':
-    'Guardados el {date}. En el local pueden ser distintos.',
 
   // Website links
   'From a website': 'De una web',
@@ -201,6 +198,7 @@ export const es = {
   'Menu deleted': 'Carta borrada',
   'Menu and {favourites} deleted': 'Carta borrada con {favourites}',
   'Add a dish': 'Añadir un plato',
+  'Prices from {app}, saved on {date}': 'Precios de {app}, guardados el {date}',
   'Set menus': 'Menús cerrados',
   'More dishes': 'Más platos',
   'There are no dishes in this menu. You can add one with Edit.':
@@ -249,7 +247,6 @@ export const es = {
   'That includes: {things}.': 'Eso incluye: {things}.',
 
   // List or grid
-  'Show dishes': 'Ver los platos',
   'As a list': 'En lista',
   'As a grid': 'En cuadrícula',
 
@@ -257,8 +254,10 @@ export const es = {
   'What guests say': 'Qué dicen los clientes',
   'Google reviews that mention this dish': 'Reseñas de Google que mencionan este plato',
   'Next review': 'Siguiente reseña',
-  'Might be another dish': 'Puede que sea otro plato',
-  'Least reliable, just an example': 'La menos fiable, solo orientativa',
+  'Photo from a review, it might be another dish': 'Foto de una reseña, puede ser otro plato',
+  'Photo from their website': 'Foto de su web',
+  'Photo from Google Images, the least reliable': 'Foto de Google Imágenes, la menos fiable',
+  'Photo from Pexels, just an example': 'Foto de Pexels, solo orientativa',
   'Just for me': 'Solo para mí',
   '{n} of 5 stars': '{n} de 5 estrellas',
   'A guest': 'Un cliente',
@@ -305,7 +304,6 @@ export const es = {
   'Photos of this dish': 'Fotos de este plato',
   'Next photo': 'Foto siguiente',
   'Photo {n}': 'Foto {n}',
-  'Photo {n} of {total}': 'Foto {n} de {total}',
   '{name}, photo {n}': '{name}, foto {n}',
   'Open photo {n}': 'Abrir la foto {n}',
   'Open the photo': 'Abrir la foto',

@@ -1,7 +1,6 @@
 import { useRef } from 'react';
 import type { Dish } from '../data/db';
 import { go } from '../lib/navigation';
-import { usePhotoSource } from '../lib/photo-source';
 import { openDishPhotos } from '../lib/dish-photos';
 import { isCalm } from '../lib/motion';
 import { PILL, RoundButton } from './Button';
@@ -11,8 +10,16 @@ import { t } from '../lib/i18n';
 // Never higher than about half the screen, so the name stays visible.
 const HEIGHT = 'h-92 max-h-[55dvh] w-full';
 
+type Props = {
+  dish: Dish;
+  waiting: boolean;
+  // Which photo is on the screen.
+  at: number;
+  onAt: (index: number) => void;
+};
+
 // The photos, to swipe through or to step through with a button.
-export function PhotoStrip({ dish, waiting }: { dish: Dish; waiting: boolean }) {
+export function PhotoStrip({ dish, waiting, at, onAt }: Props) {
   const strip = useRef<HTMLDivElement>(null);
   const total = dish.photoIds.length;
 
@@ -47,6 +54,9 @@ export function PhotoStrip({ dish, waiting }: { dish: Dish; waiting: boolean }) 
         role="group"
         aria-label={t('Photos of this dish')}
         data-photo={dish.id}
+        onScroll={({ currentTarget }) =>
+          onAt(Math.round(currentTarget.scrollLeft / currentTarget.clientWidth))
+        }
         className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto"
       >
         {dish.photoIds.map((id, index) => (
@@ -63,13 +73,14 @@ export function PhotoStrip({ dish, waiting }: { dish: Dish; waiting: boolean }) 
                 className={HEIGHT}
               />
             </button>
-            <PhotoInfo
-              id={id}
-              place={total > 1 ? t('Photo {n} of {total}', { n: index + 1, total }) : ''}
-            />
           </div>
         ))}
       </div>
+      {total > 1 && (
+        <PhotoLabel className="absolute bottom-15 left-5 tabular-nums">
+          {t('{n} of {total}', { n: Math.min(at, total - 1) + 1, total })}
+        </PhotoLabel>
+      )}
       {total > 1 && (
         <RoundButton
           icon="next"
@@ -79,18 +90,5 @@ export function PhotoStrip({ dish, waiting }: { dish: Dish; waiting: boolean }) 
         />
       )}
     </>
-  );
-}
-
-// One small label with the number of the photo, where it came from, and a warning if it is not sure.
-function PhotoInfo({ id, place }: { id: string; place: string }) {
-  const source = usePhotoSource(id);
-  if (!place && !source) return null;
-  return (
-    <PhotoLabel className="absolute bottom-14 left-5 flex max-w-[calc(100%-6.5rem)] flex-wrap gap-x-2 rounded-2xl!">
-      {place && <span>{place}</span>}
-      {source && <span className="font-normal">{source.name}</span>}
-      {source?.doubt && <span className="w-full font-normal">{source.doubt}</span>}
-    </PhotoLabel>
   );
 }

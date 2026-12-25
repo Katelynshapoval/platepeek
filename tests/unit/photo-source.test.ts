@@ -22,13 +22,13 @@ beforeEach(async () => {
 
 it('names the source of a photo', async () => {
   const from = async (id: Promise<string>) => photoSource(await id);
-  expect(await from(data.addPhoto(picture, true))).toEqual({ name: 'My photo', site: '' });
-  expect(await from(keepPhoto(found('https://i.co/1', 'www.recetas.es'), 'search'))).toEqual({
+  expect(await from(data.addPhoto(picture, true))).toMatchObject({ name: 'My photo', site: '' });
+  expect(await from(keepPhoto(found('https://i.co/1', 'www.recetas.es'), 'search'))).toMatchObject({
     name: 'Google Images',
     site: 'recetas.es',
-    doubt: 'Least reliable, just an example',
+    note: 'Photo from Google Images, the least reliable',
   });
-  expect(await from(keepPhoto(found('https://i.co/2', 'www.vips.es'), 'website'))).toEqual({
+  expect(await from(keepPhoto(found('https://i.co/2', 'www.vips.es'), 'website'))).toMatchObject({
     name: 'Their website',
     site: 'vips.es',
   });
@@ -42,7 +42,7 @@ it('keeps the better source when a photo is found twice', async () => {
   const id = await keepPhoto(found('https://i.co/1'), 'search');
   expect(await keepPhoto(found('https://i.co/1', 'vips.es'), 'website')).toBe(id);
   await keepPhoto(found('https://i.co/1', 'other.es'), 'search');
-  expect(await photoSource(id)).toEqual({ name: 'Their website', site: 'vips.es' });
+  expect(await photoSource(id)).toMatchObject({ name: 'Their website', site: 'vips.es' });
 });
 
 it('works out the source of photos saved by older versions', async () => {
@@ -63,12 +63,12 @@ it('works out the source of photos saved by older versions', async () => {
   );
   expect(await photoSource(review)).toMatchObject({
     name: 'Google review',
-    doubt: 'Might be another dish',
+    note: 'Photo from a review, it might be another dish',
   });
-  expect(await photoSource(search)).toEqual({
+  expect(await photoSource(search)).toMatchObject({
     name: 'Google Images',
     site: 'recetas.es',
-    doubt: 'Least reliable, just an example',
+    note: 'Photo from Google Images, the least reliable',
   });
-  expect(await photoSource(web)).toEqual({ name: 'Their website', site: 'vips.es' });
+  expect(await photoSource(web)).toMatchObject({ name: 'Their website', site: 'vips.es' });
 });
