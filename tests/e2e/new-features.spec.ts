@@ -192,10 +192,50 @@ test('takes photos of guests from Google Maps', async ({ page }) => {
   const asked = page.waitForRequest('**/api/place');
   await button(page, 'Find this café').click();
   expect((await asked).postDataJSON()).toEqual({ link: 'https://maps.app.goo.gl/AbC123' });
-  await button(page, 'Yes, this one').click();
-  await expect(page.getByText('1 guest photo found, 1 matched to a dish')).toBeVisible();
+  // One café needs no question, and the app returns to the menu by itself.
+  await expect(page.getByText('Photos: 1 from Google reviews')).toBeVisible();
   await button(page, /^Shakshuka/).click();
-  await expect(page.getByText('Google review')).toBeVisible();
+  await expect(page.getByText('Google review', { exact: true })).toBeVisible();
+});
+
+test('looks on the website of a café before its reviews', async ({ page }) => {
+  await useServer(page);
+  const place = (id: string, website: string) => ({ id, name: `Bar ${id}`, address: 'x', website });
+  const photo = (name: string) => {
+    const url = `https://photos.test/${name}.jpg`;
+    return { url, thumb: url, sig: 's' };
+  };
+  await openApp(page);
+  await scan(page);
+  await expect(page.getByText('Finding a photo')).toHaveCount(0);
+  const asked: string[] = [];
+  await page.route('**/api/place', (route) =>
+    route.fulfill({ json: { places: [place('One', ''), place('Two', 'https://bar.test')] } }),
+  );
+  await page.route('**/api/read-link', (route) => {
+    asked.push('website');
+    const match = { type: 'photo', dish: 1, photo: photo('web') };
+    return route.fulfill({ body: `${JSON.stringify(match)}\n{"type":"done","cost":0}\n` });
+  });
+  await page.route('**/api/place-photos', (route) => {
+    const { dishes } = route.request().postDataJSON() as { dishes: string[] };
+    asked.push(...dishes);
+    // The guest wrote another name, which only the AI understands.
+    const photos = [{ photo: photo('guest'), caption: 'Pancakes', text: '' }];
+    return route.fulfill({ json: { photos, matches: [{ dish: 0, photo: 0 }], cost: 0.001 } });
+  });
+  await button(page, 'Find photos on Google Maps').click();
+  await page.getByLabel(/^Google Maps link/).fill('https://maps.app.goo.gl/AbC123');
+  await button(page, 'Find this café').click();
+  await button(page, 'Yes, this one').nth(1).click();
+  const found = 'Photos: 1 from their website, 1 from Google reviews';
+  await expect(page.getByText(found)).toBeVisible();
+  // The dish with a photo from the website is no longer looked for in the reviews.
+  expect(asked[0]).toBe('website');
+  expect(asked).toContain('Tortitas con frutos rojos');
+  expect(asked).not.toContain('Shakshuka');
+  await button(page, /^Tortitas/).click();
+  await expect(page.getByText('Google review', { exact: true })).toBeVisible();
 });
 
 test('leaves no empty menu behind on a phone without a private link', async ({ page }) => {
@@ -397,4 +437,88 @@ test('checks and tidies the ingredients of an own meal', async ({ page }) => {
   await button(page, 'Save to Favourites').click();
   await button(page, 'Tortilla').click();
   await expect(page.getByRole('listitem')).toHaveText(['Huevos', 'Patatas', 'Cebolla', 'Sal']);
+});
+
+test('keeps several set menus and a normal menu apart, and edits all of them', async ({ page }) => {
+  const set = (menu: string, price: string) => ({ type: 'set', set: { menu, price } });
+  const item = (name: string, menu?: string, course?: number, section: string | null = null) => ({
+    ...DISHES[1]!,
+    name,
+    section,
+    price: menu ? null : '7,00 €',
+    ...(menu && { menu, course }),
+  });
+  const [day, weekend] = ['Menú del día', 'Menú fin de semana'];
+  await useServer(page, {
+    menus: [
+      [
+        set(day, '14,50 €'),
+        item('Lentejas', day, 1, 'Primeros'),
+        item('Flan', day, 2, 'Postres'),
+        set(weekend, '22 €'),
+        { ...item('Entrecot', weekend, 1, 'Primeros'), price: 'Supl. 4 €' },
+        item('Flan', weekend, 2, 'Postres'),
+        item('Bravas', undefined, undefined, 'Raciones'),
+        item('Flan', undefined, undefined, 'Raciones'),
+      ],
+    ],
+  });
+  await openApp(page);
+  await scan(page);
+  const menu = new URL(page.url()).pathname;
+  await expect(heading(page, 'Set menus')).toBeVisible();
+  await expect(button(page, /^Menú del día.*14,50 €.*2 dishes/)).toBeVisible();
+  await expect(button(page, /^Menú fin de semana.*22 €.*2 dishes/)).toBeVisible();
+  await expect(button(page, /^Flan/)).toHaveCount(1);
+
+  // A normal dish moves into one of the set menus and takes over the heading there.
+  await button(page, /^Bravas/).click();
+  await button(page, 'Edit').click();
+  await button(page, 'Menú fin de semana · 22 €').click();
+  await expect(page.getByLabel('Section')).toHaveValue('Primeros');
+  await button(page, 'Save changes').click();
+  await page.goto(menu);
+  await expect(button(page, /^Bravas/)).toHaveCount(0);
+  await button(page, /^Menú fin de semana.*3 dishes/).click();
+  await expect(button(page, /^Entrecot.*\+4 € extra/)).toBeVisible();
+  // Its normal price is no extra charge.
+  await expect(button(page, /^Bravas/)).not.toContainText('7,00');
+  await page.screenshot({ path: 'test-results/extra.png' });
+  await button(page, /^Entrecot/).click();
+  await expect(page.getByText('+4 € extra')).toBeVisible();
+  await page.screenshot({ path: 'test-results/extra-dish.png' });
+  await page.goto(menu);
+
+  // The other set menu gets a new price and a new dish, and nothing else changes.
+  await button(page, /^Menú del día/).click();
+  await button(page, 'Add a dish').click();
+  await page.getByLabel('Name').fill('Merluza');
+  await expect(button(page, 'Menú del día · 14,50 €')).toHaveAttribute('aria-pressed', 'true');
+  await button(page, '3').click();
+  await button(page, 'Add to the menu').click();
+  await expect(heading(page, 'Third course')).toBeVisible();
+  await button(page, 'Edit set menu').click();
+  await page.getByLabel('Price').fill('15');
+  await button(page, 'Save changes').click();
+  await expect(page.getByText(/^15.*€|^€.*15/)).toBeVisible();
+  await page.goto(menu);
+  await expect(button(page, /^Menú del día.*3 dishes/)).toBeVisible();
+  await expect(button(page, /^Menú fin de semana.*22 €.*3 dishes/)).toBeVisible();
+
+  // Deleting one leaves the other and the normal menu alone.
+  await swipe(page, /^Menú del día/);
+  await button(page, 'Delete Menú del día').click();
+  await expect(button(page, /^Menú del día/)).toHaveCount(0);
+  await expect(button(page, /^Menú fin de semana/)).toBeVisible();
+  await expect(button(page, /^Flan/)).toHaveCount(1);
+});
+
+test('sends links to delivery apps to the screenshots', async ({ page }) => {
+  await useServer(page);
+  await openApp(page);
+  await page.goto('/link');
+  await page.getByLabel(/^Link to the menu/).fill('https://glovoapp.com/es/es/madrid/stores/bar');
+  await button(page, 'Read this menu').click();
+  await button(page, 'Use screenshots').click();
+  await expect(heading(page, 'From Uber Eats or Glovo')).toBeVisible();
 });

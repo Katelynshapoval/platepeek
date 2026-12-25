@@ -180,6 +180,26 @@ describe('set menus', () => {
 });
 
 describe('reading a menu again', () => {
+  it('leaves the heart with the right one of several set menus', async () => {
+    const menu = await newMenu();
+    const readAll = async () => {
+      for (const name of ['Día', 'Finde'])
+        await read(menu, 'p1', { ...dish('Flan', null), menu: name, course: 1 });
+      await read(menu, 'p1', dish('Flan', '€4'));
+    };
+    await readAll();
+    const [, weekend] = await data.menuDishes(menu);
+    await data.saveDish(weekend!.id, true);
+    await data.markOld(menu);
+    // This time, the normal menu is read first.
+    await read(menu, 'p1', dish('Flan', '€4'));
+    await readAll();
+    await data.finishOld(menu, true);
+    const after = await data.menuDishes(menu);
+    expect(after).toHaveLength(3);
+    expect(after.find(({ saved }) => saved)?.setId).toBe(weekend!.setId);
+  });
+
   it('keeps hearts and own photos, and drops what is no longer there', async () => {
     const menu = await newMenu();
     for (const name of ['Sopa', 'Error', 'Paella']) await read(menu, 'p1', dish(name));

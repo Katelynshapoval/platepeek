@@ -7,7 +7,7 @@ import { Gone } from '../components/Gone';
 import { Icon } from '../components/Icon';
 import { Band, Page } from '../components/Page';
 import { Photo } from '../components/Photo';
-import { SetCourses, SetFacts } from '../components/SetCourses';
+import { AddToSet, SetCourses, SetFacts } from '../components/SetCourses';
 import { SwipeToDelete } from '../components/SwipeToDelete';
 import type { Tone } from '../components/tones';
 import type { Dish, SetMenu } from '../data/db';
@@ -128,6 +128,7 @@ export function MenuView({ id }: { id: string }) {
           </div>
           <SetFacts set={only} />
           <SetCourses dishes={dishes} />
+          <AddToSet set={only} />
           {morePhotos}
         </div>
       </Page>

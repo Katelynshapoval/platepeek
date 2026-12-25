@@ -1,6 +1,6 @@
 import { db, type Dish, type PageProblem, type Photo } from '../data/db';
-import { addPhoto, setMainPhoto } from '../data/menus';
-import type { FoundPhoto, GuestPhoto } from '../../shared/types';
+import { addPhoto, menuDishes, setMainPhoto } from '../data/menus';
+import type { FoundPhoto, GuestMatch, GuestPhoto } from '../../shared/types';
 import { copyPhoto, findPhotos, problemOf } from './api';
 import { preparePhoto } from './image';
 import { searchKey, toKey } from './text';
@@ -171,15 +171,29 @@ export function sortGuestPhotos(photos: GuestPhoto[], key: string) {
     .sort((a, b) => b.points - a.points);
 }
 
-// Gives dishes the photos guests took of them. Only a caption, or a review with a single photo, is
-// clear enough to do this without asking.
-export async function giveGuestPhotos(menuId: string, photos: GuestPhoto[], onlyMissing = false) {
+// A photo from the café itself, or an own one, is better than one from a guest.
+async function hasBetterPhoto({ photoIds: [first] }: Dish) {
+  const photo = first ? await db.photos.get(first) : undefined;
+  return !!photo && (photo.own || photo.from === 'website');
+}
+
+// The dishes that a photo from a guest could still improve.
+export async function dishesForGuests(menuId: string) {
+  const dishes = await menuDishes(menuId);
+  const better = await Promise.all(dishes.map(hasBetterPhoto));
+  return dishes.filter((dish, index) => !better[index] && dish.photoState !== 'off');
+}
+
+// Gives dishes the photos guests took of them. The AI matched the captions already. Apart from
+// that, only the same words, or a review with a single photo, are clear enough.
+export async function giveGuestPhotos(dishes: Dish[], photos: GuestPhoto[], matches: GuestMatch[]) {
   const alone = (guest: GuestPhoto) =>
     guest.text !== '' && photos.filter(({ text }) => text === guest.text).length === 1;
   let used = 0;
-  for (const dish of await db.dishes.where({ menuId }).toArray()) {
-    if (onlyMissing && dish.photoIds.length) continue;
+  for (const [index, dish] of dishes.entries()) {
+    const matched = matches.find((match) => match.dish === index);
     const match =
+      (matched && photos[matched.photo]) ??
       photos.find(({ caption }) => mentions(caption, dish.key)) ??
       photos.find((guest) => alone(guest) && mentions(guest.text, dish.key));
     if (!match) continue;

@@ -50,3 +50,13 @@ export const finishAmount = (amount: string) => amount.replace(/[.,]$/, '');
 
 // The sign to show in the field. Menus from other countries keep theirs.
 export const currencyOf = (price: string) => /[$£¥₴]|zł|CHF/.exec(price)?.[0] ?? '€';
+
+// The extra charge of a dish in a set menu, always written the same way: "Supl. 4 €" becomes "+4 €".
+export function extraCharge(price: string) {
+  const { amounts } = splitPrice(price);
+  const amount = amounts[0];
+  if (!amount || amounts.length > 1) return price;
+  const sign = currencyOf(price);
+  const before = price.includes(sign) && price.indexOf(sign) < price.indexOf(amount);
+  return before ? `+${sign}${amount}` : `+${amount} ${sign}`;
+}

@@ -7,7 +7,7 @@ import { useNewMenu } from '../lib/use-new-menu';
 import { Problem } from './Problem';
 import { t, type Text } from '../lib/i18n';
 
-// Delivery apps share no menus, so screenshots are the way in.
+// Uber Eats asks for proof of a human, and Glovo sends no dishes without an address.
 const STEPS: Text[] = [
   'Open the café in Uber Eats or Glovo',
   'Take screenshots of its menu',
@@ -39,6 +39,11 @@ export function Delivery() {
             </li>
           ))}
         </ol>
+        <p className="px-5 pt-3">
+          {t(
+            'These apps don’t let others read their menus from a link, so screenshots are the way in.',
+          )}
+        </p>
       </Band>
       <div className="px-5 pt-5 pb-4">
         <h2 className="mb-3 script text-section text-green">{t('Where is it from?')}</h2>

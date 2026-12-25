@@ -76,6 +76,10 @@ export function lookFor(food: string, dish: Pick<Dish, 'name' | 'ingredients' | 
 // Dishes with the same words share one photo search.
 export const searchKey = (dish: Pick<Dish, 'name' | 'look'>) => toKey(dish.look || dish.name);
 
+// Delivery apps keep their menus away from other apps, so a link to them is of no use.
+export const isDelivery = (link: string) =>
+  /(^|\.)(glovoapp\.com|glovo\.go\.link|ubereats\.com)$/i.test(new URL(link).hostname);
+
 const APP_NAMES: Record<Source, string> = {
   photo: '',
   web: '',
@@ -115,7 +119,6 @@ const COUNTED = {
   page: ['{n} page', '{n} pages'],
   note: ['{n} note', '{n} notes'],
   favourite: ['{n} favourite', '{n} favourites'],
-  'guest photo': ['{n} guest photo', '{n} guest photos'],
 } as const satisfies Record<string, readonly [Text, Text]>;
 
 // Writes an amount with the right word, such as "1 dish" or "3 dishes".

@@ -1,4 +1,3 @@
-import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { Button, PILL } from '../components/Button';
 import { Confirm } from '../components/Confirm';
@@ -8,8 +7,9 @@ import { Icon } from '../components/Icon';
 import { IngredientsField } from '../components/IngredientsField';
 import { Actions, Band, Page, PageTitle, SideBySide } from '../components/Page';
 import { PriceField } from '../components/PriceField';
+import { SetChoice, type SetPlace } from '../components/SetChoice';
 import type { Dish } from '../data/db';
-import { deleteDish, editDish, menuDishes, menuSets } from '../data/menus';
+import { deleteDish, editDish } from '../data/menus';
 import { DISH_CATEGORIES } from '../lib/categories';
 import { go, goBack, replaceWith } from '../lib/navigation';
 import { openDishPhotos } from '../lib/dish-photos';
@@ -24,28 +24,18 @@ export function EditDish({ dish }: { dish: Dish }) {
   const neatIngredients = ingredientList(dish.ingredients).join(', ');
   const [ingredients, setIngredients] = useState(neatIngredients);
   const [description, setDescription] = useState(dish.description);
-  const [section, setSection] = useState(dish.section);
-  const [setId, setSetId] = useState(dish.setId);
-  const [course, setCourse] = useState(String(dish.course || 1));
-  // Only a menu with set menus asks where the dish belongs.
-  const sets = useLiveQuery(() => (dish.menuId ? menuSets(dish.menuId) : []), [dish.menuId]);
-  const mates = useLiveQuery(
-    async () =>
-      setId ? (await menuDishes(dish.menuId)).filter((other) => other.setId === setId) : [],
-    [dish.menuId, setId],
-  );
+  const [place, setPlace] = useState<SetPlace>(dish);
   const [kind, setKind] = useState(dish.kind);
   const [error, setError] = useState('');
   const [listError, setListError] = useState('');
   const [asking, setAsking] = useState(false);
   const back = `/dish/${dish.id}`;
 
-  // The courses that exist already, and one more.
-  const last = Math.max(0, ...(mates ?? []).map((mate) => mate.course));
-  const courses = Array.from({ length: last + 1 }, (_, index) => {
-    const number = String(index + 1);
-    return [number, number] as const;
-  });
+  // The price of a dish is not the extra charge it has in a set menu, so it is not taken along.
+  const movePlace = (next: SetPlace) => {
+    if (!next.setId !== !place.setId) setPrice(!next.setId === !dish.setId ? dish.price : '');
+    setPlace(next);
+  };
 
   // Everything in the form, with the old name if the field is empty.
   const changes = () => ({
@@ -53,9 +43,9 @@ export function EditDish({ dish }: { dish: Dish }) {
     price: price.trim(),
     ingredients: ingredients === neatIngredients ? ingredients : tidyIngredients(ingredients),
     description: description.trim(),
-    section: section.trim(),
-    setId,
-    course: setId ? Number(course) : 0,
+    section: place.section.trim(),
+    setId: place.setId,
+    course: place.course,
     kind,
     // Ingredients typed by hand are no longer a guess.
     printed: dish.printed || ingredients !== neatIngredients,
@@ -108,7 +98,13 @@ export function EditDish({ dish }: { dish: Dish }) {
               error={error}
               className="flex-1"
             />
-            <PriceField label={t('Price')} value={price} onValue={setPrice} className="w-3/10" />
+            <PriceField
+              key={place.setId ? 'extra' : 'price'}
+              label={place.setId ? t('Extra charge') : t('Price')}
+              value={price}
+              onValue={setPrice}
+              className="w-3/10"
+            />
           </div>
           <TextArea
             label={t('Description')}
@@ -127,25 +123,12 @@ export function EditDish({ dish }: { dish: Dish }) {
             <Field
               label={t('Section')}
               placeholder={t('Starters')}
-              value={section}
+              value={place.section}
               maxLength={80}
-              onValue={setSection}
+              onValue={(section) => setPlace({ ...place, section })}
             />
           )}
-          {!!sets?.length && (
-            <Chips
-              label={t('Belongs to')}
-              options={[
-                ['', t('Normal menu')] as const,
-                ...sets.map((set) => [set.id, set.name] as const),
-              ]}
-              value={setId}
-              onValue={setSetId}
-            />
-          )}
-          {setId && (
-            <Chips label={t('Course')} options={courses} value={course} onValue={setCourse} />
-          )}
+          <SetChoice menuId={dish.menuId} dish={dish} place={place} onPlace={movePlace} />
           <Chips
             label={t('Category')}
             options={named(DISH_CATEGORIES)}

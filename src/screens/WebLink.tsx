@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button } from '../components/Button';
 import { Field, Form } from '../components/Form';
 import { Actions, Band, Page, PageTitle } from '../components/Page';
-import { safeLink } from '../lib/text';
+import { isDelivery, safeLink } from '../lib/text';
 import { useNewMenu } from '../lib/use-new-menu';
 import { Problem } from './Problem';
 import { t } from '../lib/i18n';
@@ -12,6 +12,7 @@ export function WebLink() {
   const { startWeb, busy, problem, clear } = useNewMenu();
   const [link, setLink] = useState(() => new URLSearchParams(location.search).get('url') ?? '');
   const [error, setError] = useState('');
+  const [screenshots, setScreenshots] = useState(false);
   if (problem) return <Problem problem={problem} back="/link" onRetry={clear} />;
   return (
     <Page title={t('From a website')} tone="cream" top="sage">
@@ -19,7 +20,13 @@ export function WebLink() {
         className="flex flex-1 flex-col"
         onSubmit={() => {
           const address = safeLink(link);
-          if (address) void startWeb(address);
+          const delivery = !!address && isDelivery(address);
+          setScreenshots(delivery);
+          if (delivery)
+            setError(
+              t('Glovo and Uber Eats don’t let apps read their links. Use screenshots instead.'),
+            );
+          else if (address) void startWeb(address);
           else setError(t('That isn’t a web address. It looks like restaurant.com/menu'));
         }}
       >
@@ -37,6 +44,11 @@ export function WebLink() {
               onValue={setLink}
               error={error}
             />
+            {screenshots && (
+              <div className="mt-3 flex">
+                <Button to="/delivery">{t('Use screenshots')}</Button>
+              </div>
+            )}
           </div>
         </Band>
         <div className="flex flex-col gap-3 px-5 pt-5 pb-4">

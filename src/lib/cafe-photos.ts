@@ -1,9 +1,9 @@
 import type { Place } from '../../shared/types';
 import { db, type Menu } from '../data/db';
-import { menuDishes, setPlace } from '../data/menus';
+import { addCost, setPlace } from '../data/menus';
 import { findPlaces, getGuestPhotos } from './api';
 import { t } from './i18n';
-import { giveGuestPhotos, releasePhotos } from './photos';
+import { dishesForGuests, giveGuestPhotos, releasePhotos } from './photos';
 import { safeLink } from './text';
 import { toast } from './toast';
 import { takeWebsitePhotos } from './web-photos';
@@ -18,10 +18,6 @@ export const isMapsLink = (link: string) => URL.canParse(link) && MAPS.test(new 
 // Takes the link out of a pasted text. The Maps app puts the name of the café in front of it.
 export const linkIn = (text: string) => safeLink(/https?:\/\/\S+/i.exec(text)?.[0] ?? text);
 
-// The dishes that still have no photo and want one.
-const missing = async (menuId: string) =>
-  (await menuDishes(menuId)).filter((dish) => !dish.photoIds.length && dish.photoState !== 'none');
-
 // Goes on with the next place if this one fails, unless the phone is offline.
 async function attempt(work: () => Promise<number>) {
   try {
@@ -33,34 +29,68 @@ async function attempt(work: () => Promise<number>) {
   }
 }
 
-// Looks for photos where the person said: first the café's website, then the reviews of its guests.
-async function look({ id, photoLink = '' }: Menu) {
-  let place: Place | undefined;
-  let website = photoLink;
-  if (isMapsLink(photoLink)) {
-    await attempt(async () => {
-      [place] = await findPlaces(photoLink);
-      return 0;
-    });
-    website = place?.website && !isSocial(place.website) ? place.website : '';
+// The server takes this many names at once.
+const MAX_DISHES = 300;
+
+// Takes photos of the dishes from the café's website.
+const fromWebsite = (menuId: string, link: string) =>
+  attempt(async () => {
+    const result = await takeWebsitePhotos(menuId, link, new AbortController().signal);
+    return result.used ?? 0;
+  });
+
+// Takes photos that guests added to their reviews, for the dishes that need one.
+async function fromGuests(menuId: string, place: Place) {
+  const dishes = (await dishesForGuests(menuId)).slice(0, MAX_DISHES);
+  // Reviews cost searches, so they are only read if something is still missing.
+  if (!dishes.length) return 0;
+  const names = dishes.map(({ name }) => name);
+  const { photos, matches = [], cost = 0 } = await getGuestPhotos(place.id, names);
+  await setPlace(menuId, place, photos);
+  if (cost) await addCost(menuId, cost, 0);
+  return giveGuestPhotos(dishes, photos, matches);
+}
+
+export type Step = 'website' | 'guests';
+type Result = Record<Step, number>;
+
+// Takes the photos of a café on Google Maps: its own website first, then its guests.
+export async function takePlacePhotos(menuId: string, place: Place, onStep?: (step: Step) => void) {
+  const result: Result = { website: 0, guests: 0 };
+  if (place.website && !isSocial(place.website)) {
+    onStep?.('website');
+    result.website = await fromWebsite(menuId, place.website);
   }
-  const fromWebsite = website
-    ? await attempt(async () => {
-        const result = await takeWebsitePhotos(id, website, new AbortController().signal);
-        return result.used ?? 0;
-      })
-    : 0;
-  // Reviews cost two searches, so they are only read if something is still missing.
-  const cafe = place;
-  const fromGuests =
-    cafe && (await missing(id)).length
-      ? await attempt(async () => {
-          const photos = await getGuestPhotos(cafe.id);
-          await setPlace(id, cafe, photos);
-          return giveGuestPhotos(id, photos, true);
-        })
-      : 0;
-  return { fromWebsite, fromGuests };
+  onStep?.('guests');
+  try {
+    result.guests = await fromGuests(menuId, place);
+  } catch (error) {
+    // What the website gave is still a good result.
+    if (!result.website) throw error;
+    console.error(error);
+  }
+  return result;
+}
+
+// Looks where the person said, which is either the café on Google Maps or a website.
+async function look({ id, photoLink = '' }: Menu): Promise<Result> {
+  if (!isMapsLink(photoLink)) return { website: await fromWebsite(id, photoLink), guests: 0 };
+  const result: Result = { website: 0, guests: 0 };
+  await attempt(async () => {
+    const [place] = await findPlaces(photoLink);
+    if (place) Object.assign(result, await takePlacePhotos(id, place));
+    return 0;
+  });
+  return result;
+}
+
+// Says in one line where photos were found, or nothing if there were none.
+export function foundText({ website, guests }: Result) {
+  const list = [
+    website > 0 && t('{n} from their website', { n: website }),
+    guests > 0 && t('{n} from Google reviews', { n: guests }),
+  ].filter(Boolean);
+  return list.length ? t('Photos: {list}', { list: list.join(', ') }) : '';
 }
 
 const running = new Set<string>();
@@ -70,18 +100,10 @@ export async function findCafePhotos(menu: Menu) {
   if (!menu.photoLink || running.has(menu.id)) return;
   running.add(menu.id);
   try {
-    const { fromWebsite, fromGuests } = await look(menu);
+    const result = await look(menu);
     if (!navigator.onLine) return;
     await db.menus.update(menu.id, { photoLink: '' });
-    const found = [
-      fromWebsite > 0 && t('{n} from their website', { n: fromWebsite }),
-      fromGuests > 0 && t('{n} from Google reviews', { n: fromGuests }),
-    ].filter(Boolean);
-    toast(
-      found.length
-        ? t('Photos: {list}', { list: found.join(', ') })
-        : t('No photos behind that link, so I’m searching online.'),
-    );
+    toast(foundText(result) || t('No photos behind that link, so I’m searching online.'));
     releasePhotos(menu.id);
   } catch (error) {
     // Offline: the link stays, and the menu tries again once there is a connection.

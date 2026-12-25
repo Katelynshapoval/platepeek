@@ -5,7 +5,7 @@
     "api/read-menu.ts": { "maxDuration": 120 },
     "api/read-link.ts": { "maxDuration": 120 },
     "api/place.ts": { "maxDuration": 30 },
-    "api/place-photos.ts": { "maxDuration": 30 },
+    "api/place-photos.ts": { "maxDuration": 60 },
     "api/photos.ts": { "maxDuration": 30 },
     "api/photo.ts": { "maxDuration": 30 },
     "api/usage.ts": { "maxDuration": 15 }

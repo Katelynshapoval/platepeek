@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { RoundButton } from '../components/Button';
 import { Gone } from '../components/Gone';
 import { Page } from '../components/Page';
-import { SetCourses, SetFacts } from '../components/SetCourses';
+import { AddToSet, SetCourses, SetFacts } from '../components/SetCourses';
 import { useSet } from '../data/hooks';
 import { menuDishes } from '../data/menus';
 import { go, goBack } from '../lib/navigation';
@@ -38,12 +38,9 @@ export function SetView({ id }: { id: string }) {
         {dishes.length ? (
           <SetCourses dishes={dishes} />
         ) : (
-          <p>
-            {t(
-              'There are no dishes in this set menu yet. Open a dish and choose Edit to move it here.',
-            )}
-          </p>
+          <p>{t('There are no dishes in this set menu yet.')}</p>
         )}
+        <AddToSet set={set} />
       </div>
     </Page>
   );

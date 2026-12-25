@@ -1,5 +1,8 @@
 import type { Dish, SetMenu } from '../data/db';
+import { PILL } from './Button';
 import { DishRow } from './DishRow';
+import { Icon } from './Icon';
+import { go } from '../lib/navigation';
 import { t, type Text } from '../lib/i18n';
 
 // Puts the dishes of a set menu into their courses.
@@ -19,7 +22,8 @@ const ORDER: Text[] = [
 
 // The printed heading, or the number of the course if the menu has no headings.
 export const courseName = (dishes: Dish[], index: number) =>
-  dishes[0]?.section || (ORDER[index] ? t(ORDER[index]) : t('Course {n}', { n: index + 1 }));
+  dishes.find(({ section }) => section)?.section ||
+  (ORDER[index] ? t(ORDER[index]) : t('Course {n}', { n: index + 1 }));
 
 // The dishes of a set menu, course by course.
 export function SetCourses({ dishes }: { dishes: Dish[] }) {
@@ -38,6 +42,18 @@ export function SetCourses({ dishes }: { dishes: Dish[] }) {
     </div>
   );
 }
+
+// Adds a dish straight to a set menu.
+export const AddToSet = ({ set }: { set: SetMenu }) => (
+  <button
+    type="button"
+    className={`${PILL} mt-5`}
+    onClick={() => go(`/menu/${set.menuId}/add?set=${set.id}`)}
+  >
+    <Icon name="plus" className="size-5" />
+    {t('Add a dish')}
+  </button>
+);
 
 // The fixed price with everything that belongs to it.
 export function SetFacts({ set }: { set: SetMenu }) {

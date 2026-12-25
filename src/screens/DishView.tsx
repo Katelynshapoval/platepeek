@@ -12,6 +12,7 @@ import { db, type Dish } from '../data/db';
 import { toggleFavourite } from '../lib/favourites';
 import { goBack, useOnline } from '../lib/navigation';
 import { addOwnPhoto, wantPhotos } from '../lib/photos';
+import { ExtraCharge } from '../components/ExtraCharge';
 import { priceLabel } from '../lib/text';
 import { fileProblem, type AnyProblem } from '../lib/problems';
 import { toast } from '../lib/toast';
@@ -48,7 +49,8 @@ export function DishView({ dish }: { dish: Dish }) {
   if (problem)
     return <Problem problem={problem} back={`/dish/${dish.id}`} onRetry={() => setProblem(null)} />;
 
-  const price = priceLabel(dish);
+  // In a set menu, the price is only an extra charge, which stands next to the fixed price.
+  const price = dish.setId ? '' : priceLabel(dish);
   // For example "€8.50 at Café Marlow", or only the part that is known.
   const where = [price, dish.cafe && t(price ? 'at {cafe}' : 'At {cafe}', { cafe: dish.cafe })]
     .filter(Boolean)
@@ -77,6 +79,7 @@ export function DishView({ dish }: { dish: Dish }) {
             {set.price && `, ${set.price}`}
           </p>
         )}
+        {dish.setId && dish.price && <ExtraCharge price={dish.price} />}
         {dish.description && <p className="mt-3 wrap-break-word">{dish.description}</p>}
         {/* Ingredients that are not on the menu are marked as a guess */}
         <Ingredients

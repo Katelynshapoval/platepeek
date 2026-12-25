@@ -6,6 +6,7 @@ import { ingredientList, priceLabel } from '../lib/text';
 import { deleteWithToast } from '../lib/toast';
 import { usePhotosInView } from '../lib/use-photos-in-view';
 import { DishPicture } from './DishPicture';
+import { ExtraCharge } from './ExtraCharge';
 import { HeartButton } from './HeartButton';
 import { SwipeToDelete } from './SwipeToDelete';
 import { t } from '../lib/i18n';
@@ -47,7 +48,11 @@ export function DishRow({ dish, detail }: Props) {
             <span className="block font-extrabold wrap-break-word">{dish.name}</span>
             {detail && <span className="block">{detail}</span>}
             {!detail && about && <span className="line-clamp-2 text-sm">{about}</span>}
-            <span className="block tabular-nums">{priceLabel(dish)}</span>
+            {dish.setId && dish.price ? (
+              <ExtraCharge price={dish.price} />
+            ) : (
+              <span className="block tabular-nums">{priceLabel(dish)}</span>
+            )}
             {/* The turning flower shows it, and an extra line would make the list jump later */}
             {!hasPhoto && searching && <span className="sr-only">{t('Finding a photo')}</span>}
             {missing && (

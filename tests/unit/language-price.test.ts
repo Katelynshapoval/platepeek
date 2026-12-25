@@ -1,6 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { setLanguage, t } from '../../src/lib/i18n';
-import { cleanAmount, currencyOf, finishAmount, joinPrice, splitPrice } from '../../src/lib/price';
+import {
+  cleanAmount,
+  currencyOf,
+  extraCharge,
+  finishAmount,
+  joinPrice,
+  splitPrice,
+} from '../../src/lib/price';
 import { count, longDate, menuName } from '../../src/lib/text';
 import { useBrowser } from './browser';
 
@@ -83,5 +90,15 @@ describe('languages', () => {
 
   it('leaves names with special signs as they are', () => {
     expect(t('Save {name}', { name: '$& {name} $1' })).toBe('Save $& {name} $1');
+  });
+});
+
+describe('extra charges in set menus', () => {
+  it('writes all of them the same way', () => {
+    for (const price of ['+4 €', '(+4€)', 'Supl. 4 €', 'suplemento +4 €', '4 €', '4'])
+      expect(extraCharge(price)).toBe('+4 €');
+    expect(extraCharge('+€2.50')).toBe('+€2.50');
+    expect(extraCharge('+3,50 €')).toBe('+3,50 €');
+    expect(extraCharge('según peso')).toBe('según peso');
   });
 });

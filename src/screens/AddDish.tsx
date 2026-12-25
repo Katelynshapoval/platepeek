@@ -5,6 +5,7 @@ import { IngredientsField } from '../components/IngredientsField';
 import { Gone } from '../components/Gone';
 import { Actions, Band, Page, PageTitle } from '../components/Page';
 import { PriceField } from '../components/PriceField';
+import { SetChoice, type SetPlace } from '../components/SetChoice';
 import { useMenu } from '../data/hooks';
 import { addDish } from '../data/menus';
 import { DISH_CATEGORIES } from '../lib/categories';
@@ -18,7 +19,11 @@ export function AddDish({ id }: { id: string }) {
   const menu = useMenu(id);
   const [name, setName] = useState('');
   const [price, setPrice] = useState('');
-  const [section, setSection] = useState('');
+  // A set menu can ask for a dish of its own.
+  const [place, setPlace] = useState<SetPlace>(() => {
+    const setId = new URLSearchParams(location.search).get('set') ?? '';
+    return { setId, course: setId ? 1 : 0, section: '' };
+  });
   const [ingredients, setIngredients] = useState('');
   const [kind, setKind] = useState<(typeof DISH_CATEGORIES)[number][0]>('savoury');
   const [error, setError] = useState('');
@@ -35,7 +40,8 @@ export function AddDish({ id }: { id: string }) {
     const values = {
       name: name.trim(),
       price: price.trim(),
-      section: section.trim(),
+      ...place,
+      section: place.section.trim(),
       ingredients: tidyIngredients(ingredients),
       kind,
     };
@@ -56,17 +62,23 @@ export function AddDish({ id }: { id: string }) {
               error={error}
               className="flex-1"
             />
-            <PriceField label={t('Price')} value={price} onValue={setPrice} className="w-3/10" />
+            <PriceField
+              label={place.setId ? t('Extra charge') : t('Price')}
+              value={price}
+              onValue={setPrice}
+              className="w-3/10"
+            />
           </div>
         </Band>
         <div className="flex flex-col gap-3.5 px-5 pt-4 pb-4">
           <Field
             label={t('Section')}
             placeholder={t('Starters')}
-            value={section}
-            onValue={setSection}
+            value={place.section}
+            onValue={(section) => setPlace({ ...place, section })}
             maxLength={80}
           />
+          <SetChoice menuId={id} place={place} onPlace={setPlace} />
           <IngredientsField
             label={t('Made with')}
             value={ingredients}

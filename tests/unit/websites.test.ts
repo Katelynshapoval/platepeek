@@ -131,6 +131,47 @@ describe('Google Maps', () => {
   });
 });
 
+describe('photos of guests', () => {
+  it('keeps the ones with a name, and lets the AI match them', async () => {
+    const media = (name: string, caption?: string) => ({
+      imageUrl: `https://g.com/${name}.jpg`,
+      caption,
+    });
+    let pages = 0;
+    outside.mockImplementation(async (address) => {
+      if (String(address).includes('serper')) {
+        const plain = Array.from({ length: 70 }, (_, index) => media(`${pages}-${index}`));
+        const last = ++pages === 3 ? [media('oreja', 'Crispy pig ears')] : [];
+        return Response.json({ reviews: [{ media: [...plain, ...last] }], nextPageToken: 'n' });
+      }
+      const content = '{"dish":2,"site":"Crispy pig ears","img":1}';
+      const data = { choices: [{ delta: { content } }], usage: { cost: 0.001 } };
+      return new Response(`data: ${JSON.stringify(data)}\n`);
+    });
+    const body = { id: 'x'.repeat(20), dishes: ['Flan', 'Oreja a la plancha'] };
+    const { photos, matches, cost } = await (await placePhotos(ask(body))).json();
+    expect(pages).toBe(3);
+    expect(photos).toHaveLength(120);
+    expect(photos[0].caption).toBe('Crispy pig ears');
+    expect(matches).toEqual([{ dish: 1, photo: 0 }]);
+    expect(cost).toBe(0.001);
+  });
+
+  it('still gives the photos when the AI does not answer', async () => {
+    outside.mockImplementation(async (address) =>
+      String(address).includes('serper')
+        ? Response.json({
+            reviews: [{ media: [{ imageUrl: 'https://g.com/a.jpg', caption: 'A' }] }],
+          })
+        : new Response('{}', { status: 500 }),
+    );
+    const body = { id: 'x'.repeat(20), dishes: ['Flan'] };
+    const answer = await (await placePhotos(ask(body))).json();
+    expect(answer).toMatchObject({ matches: [], cost: 0 });
+    expect(answer.photos).toHaveLength(1);
+  });
+});
+
 describe('menus split over several pages', () => {
   const page = 'https://bar.es/es/carta';
   const link = (href: string, text = 'x') => `<a href="${href}">${text}</a>`;
@@ -231,6 +272,11 @@ describe('the answers of the AI', () => {
     const text = ['[img 1: Sopa] Sopa'];
     await matchMenuPhotos(text, photos, ['Flan', 'Sopa'], 'key', (e) => events.push(e), signal);
     expect(events).toEqual([{ type: 'photo', dish: 1, photo: photos[0] }]);
+    // The same dish in two set menus gets the photo twice.
+    events.length = 0;
+    const twice = ['Sopa', 'Flan', 'Pan', 'flan'];
+    await matchMenuPhotos(text, photos, twice, 'key', (e) => events.push(e), signal);
+    expect(events.map((event) => event.type === 'photo' && event.dish)).toEqual([1, 3]);
   });
 
   it('never takes a comment for a dish', () => {

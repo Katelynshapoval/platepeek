@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Place } from '../../shared/types';
 import { Button, WebButton } from '../components/Button';
 import { Field, Form } from '../components/Form';
@@ -7,13 +7,10 @@ import { Actions, Band, Page, PageTitle } from '../components/Page';
 import { Waiting } from '../components/Photo';
 import type { Menu } from '../data/db';
 import { useMenu } from '../data/hooks';
-import { setPlace } from '../data/menus';
-import { findPlaces, getGuestPhotos, problemOf } from '../lib/api';
-import { isSocial } from '../lib/cafe-photos';
+import { findPlaces, problemOf } from '../lib/api';
+import { foundText, isSocial, takePlacePhotos, type Step } from '../lib/cafe-photos';
 import { goBack } from '../lib/navigation';
-import { giveGuestPhotos } from '../lib/photos';
 import type { AnyProblem } from '../lib/problems';
-import { count } from '../lib/text';
 import { toast } from '../lib/toast';
 import { Problem } from './Problem';
 import { t } from '../lib/i18n';
@@ -28,41 +25,40 @@ export function PlacePhotos({ id }: { id: string }) {
 function PlaceSearch({ menu }: { menu: Menu }) {
   const [link, setLink] = useState('');
   const [places, setPlaces] = useState<Place[] | null>(menu.place ? [menu.place] : null);
-  const [busy, setBusy] = useState<'place' | 'photos' | null>(null);
+  const [busy, setBusy] = useState<'place' | Step | null>(null);
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => void (here.current = false);
+  }, []);
   const [problem, setProblem] = useState<AnyProblem | null>(null);
   const back = `/menu/${menu.id}`;
   if (problem) return <Problem problem={problem} back={back} onRetry={() => setProblem(null)} />;
 
-  const look = async () => {
-    setBusy('place');
+  const take = async (place: Place) => {
+    setPlaces([place]);
     try {
-      setPlaces(await findPlaces(link.trim()));
+      const result = await takePlacePhotos(menu.id, place, setBusy);
+      toast(foundText(result) || t('No photos of these dishes there'));
+      // This can take a while, and the person may be somewhere else by now.
+      if (here.current) goBack(back);
     } catch (error) {
       setProblem(problemOf(error));
-    } finally {
       setBusy(null);
     }
   };
 
-  const take = async (place: Place) => {
-    setBusy('photos');
+  const look = async () => {
+    setBusy('place');
     try {
-      const photos = await getGuestPhotos(place.id);
-      await setPlace(menu.id, place, photos);
-      const used = await giveGuestPhotos(menu.id, photos);
-      toast(
-        photos.length
-          ? t('{photos} found, {used} matched to a dish', {
-              photos: count(photos.length, 'guest photo'),
-              used,
-            })
-          : t('Guests added no photos there'),
-      );
-      goBack(back);
+      const found = await findPlaces(link.trim());
+      // Most links lead to exactly one café, so there is nothing to ask.
+      if (found.length === 1) return void take(found[0]!);
+      setPlaces(found);
     } catch (error) {
       setProblem(problemOf(error));
-      setBusy(null);
     }
+    setBusy(null);
   };
 
   return (
@@ -88,14 +84,17 @@ function PlaceSearch({ menu }: { menu: Menu }) {
           {!places && !busy && (
             <p>
               {t(
-                'Guests often photograph their food. Finding the café uses 3 of your photo searches, and getting its photos 2 more.',
+                'I look on their website first, and then at the photos in Google reviews. This uses up to 6 of your photo searches.',
               )}
             </p>
           )}
           {busy && (
             <div role="status">
               <Waiting className="mb-3 h-24 rounded-card" />
-              {busy === 'place' ? t('Looking for the café') : t('Getting photos from guests')}
+              {places?.[0] && <p className="font-extrabold">{places[0].name}</p>}
+              {busy === 'place' && t('Looking for the café')}
+              {busy === 'website' && t('Looking on their website')}
+              {busy === 'guests' && t('Getting photos from guests')}
             </div>
           )}
           {/* Some links only hold a name that several cafés share, so the person decides */}
@@ -121,13 +120,6 @@ function PlaceSearch({ menu }: { menu: Menu }) {
                     <WebButton icon="link" href={place.website}>
                       {t('Their page')}
                     </WebButton>
-                  )}
-                  {place.website && !isSocial(place.website) && (
-                    <Button
-                      to={`/menu/${menu.id}/website?url=${encodeURIComponent(place.website)}`}
-                    >
-                      {t('Use photos from their website')}
-                    </Button>
                   )}
                 </div>
               </div>

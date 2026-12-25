@@ -20,7 +20,7 @@ Written 24 December 2026. Reviewed and changed the same day, see section 8. Chan
 |---|---|
 | Photograph a menu | Opens the phone camera. One or several pages. |
 | Upload | Pick one or several pictures from the gallery. |
-| Uber Eats or Glovo | Inside "Add a meal". Choose the app, pick screenshots. Every price is marked "on Glovo" or "on Uber Eats", with the date saved. |
+| Uber Eats or Glovo | Inside "Add a meal". Choose the app, pick screenshots. Links do not work: Uber Eats asks for proof of a human, and Glovo shows no dishes without a delivery address. Every price is marked "on Glovo" or "on Uber Eats", with the date saved. |
 | Type a dish | Shows photos without a menu, and can be saved. Uses no AI. |
 | Add a meal | Own photo, name and a category: Home made, Savoury, Sweet or Drinks. Where, price, ingredients and a recipe link are optional. Goes to Favourites, marked "My photo". |
 
@@ -284,12 +284,12 @@ React Bits was considered. Its free parts are mostly animated effects, which thi
 | Not keeping a menu | "Don't keep this menu" on the reading screen, with a few seconds to undo it. |
 | Easy deleting | Menus, dishes, set menus and favourites show a delete button when they are swiped to the left or held. Every deletion can be undone for six seconds, and pictures are only cleaned up after that. |
 | Empty menus | Nothing is saved before the phone has its private link. The two old empty ones are removed once. |
-| Menú del día | A set menu has its own page with price, what comes with it, and its courses. Its dishes are not in the normal list. There is nothing to pick, because the app is for seeing the food. |
+| Menú del día | A set menu has its own page with price, what comes with it, and its courses. Its dishes are not in the normal list. A café can have several, next to its normal menu. Dishes can be added to each and moved between them, and an extra charge is marked as "+4 € extra". There is nothing to pick, because the app is for seeing the food. |
 | Names and descriptions | The AI sends them apart. "Name: long description" is also split by the server. |
 | Better photo searches | The AI sends the words to search for, based on the kind of food. The person can correct the kind of food for a whole menu, or the words for one dish. Wine, water and bread are never searched automatically. |
 | Menus without photos | Photos are on for new menus, which can be changed in Settings. The reading screen and Edit menu have a switch for one menu. No searches are used until photos are wanted. |
-| Google Maps | Only on request, because it uses about five searches: three to find the café and one for every 20 reviews. A photo is given to a dish by itself only if its caption names the dish, or if it is the only photo of a review that does. |
-| Where photos come from | The reading screen takes one optional link. A website is read for photos. A Google Maps link gives the café's website first and the photos of its guests after that. The online search waits, and then only fills the gaps. Finding the café and its guest photos uses about 5 searches. |
+| Google Maps | Only with a link, because it uses up to six searches: three to find the café and one for every 20 reviews. The café's website goes first. The AI then matches what guests wrote below their photos to the dishes, in any language, and never sees the photos. Own photos and those from the website are never replaced. |
+| Where photos come from | The reading screen takes one optional link. A website is read for photos. A Google Maps link gives the café's website first and the photos of its guests after that. The online search waits, and then only fills the gaps. Finding the café and its guest photos uses up to 6 searches. |
 | Websites | A link to a page, PDF or picture. From a front page, the app follows one link to the menu. Photos on the page are used first, because they cost nothing. Pages that only fill themselves in a browser can't be read. |
 | Website photos for a saved menu | A button below the menu takes any link. The AI only gets the dish names and the website's text, and says which photo belongs to which dish. An own photo stays first, and names, prices and notes never change. |
 | Menus over several pages | The server opens up to 30 parts of a menu, takes out what repeats, and reads the text in pieces at the same time. A big chain costs about $0.02. |

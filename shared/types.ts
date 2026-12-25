@@ -79,6 +79,8 @@ export type Place = { id: string; name: string; address: string; website: string
 
 // A photo from a guest, with what they wrote about it.
 export type GuestPhoto = { photo: FoundPhoto; caption: string; text: string };
+// Which dish of a menu a guest photo shows. Both are places in their lists.
+export type GuestMatch = { dish: number; photo: number };
 
 // Numbers for Settings. Null means unknown.
 export type Usage = {

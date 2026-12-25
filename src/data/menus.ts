@@ -257,9 +257,14 @@ export async function addReadDish({ menuId, pageId, continues }: FromPage, read:
         : 'waiting';
 
     // Read again: the dish keeps its heart, note and photos. Its name may have been too long before.
-    const before = all.find(
+    // The same dish can be in several set menus and on the normal menu, so its own place comes first.
+    const earlier = all.filter(
       (dish) => dish.old && (dish.key === key || dish.key.startsWith(`${key} `)),
     );
+    const before =
+      earlier.find((dish) => dish.setId === setId) ??
+      earlier.find((dish) => !dish.setId === !setId) ??
+      earlier[0];
     if (before) {
       const photos = (await db.photos.bulkGet(before.photoIds)).filter((photo) => !!photo);
       const keep =

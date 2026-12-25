@@ -50,8 +50,6 @@ export const es = {
   '{n} notes': '{n} notas',
   '{n} favourite': '{n} favorito',
   '{n} favourites': '{n} favoritos',
-  '{n} guest photo': '{n} foto de clientes',
-  '{n} guest photos': '{n} fotos de clientes',
   '{n} of {total}': '{n} de {total}',
   '{price} on {app}': '{price} en {app}',
 
@@ -93,6 +91,11 @@ export const es = {
 
   // Delivery apps
   'From Uber Eats or Glovo': 'De Uber Eats o Glovo',
+  'These apps don’t let others read their menus from a link, so screenshots are the way in.':
+    'Estas apps no dejan leer sus cartas desde un enlace, así que hacen falta capturas.',
+  'Glovo and Uber Eats don’t let apps read their links. Use screenshots instead.':
+    'Glovo y Uber Eats no dejan leer sus enlaces. Usa capturas de pantalla.',
+  'Use screenshots': 'Usar capturas',
   'Open the café in Uber Eats or Glovo': 'Abre el local en Uber Eats o Glovo',
   'Take screenshots of its menu': 'Haz capturas de su carta',
   'Come back and choose them here': 'Vuelve y elígelas aquí',
@@ -192,8 +195,9 @@ export const es = {
   'Edit set menu': 'Editar menú cerrado',
   'Delete set menu': 'Borrar menú',
   'Set menu deleted': 'Menú cerrado borrado',
-  'There are no dishes in this set menu yet. Open a dish and choose Edit to move it here.':
-    'Este menú aún no tiene platos. Abre un plato y elige Editar para moverlo aquí.',
+  '{price} extra': '{price} de suplemento',
+  'Extra charge': 'Extra',
+  'There are no dishes in this set menu yet.': 'Este menú aún no tiene platos.',
 
   // Changing a menu
   'Edit menu': 'Editar carta',
@@ -285,8 +289,9 @@ export const es = {
   'More from guests': 'Más de clientes',
   'Guest photo {n}': 'Foto de cliente {n}',
   Match: 'Coincide',
-  'Guests often photograph their food. Finding the café uses 3 of your photo searches, and getting its photos 2 more.':
-    'Los clientes suelen fotografiar su comida. Encontrar el local gasta 3 de tus búsquedas de fotos, y traer sus fotos, 2 más.',
+  'I look on their website first, and then at the photos in Google reviews. This uses up to 6 of your photo searches.':
+    'Miro primero en su web y después en las fotos de las reseñas de Google. Gasta hasta 6 de tus búsquedas de fotos.',
+  'Looking on their website': 'Mirando en su web',
   'Looking for the café': 'Buscando el local',
   'Getting photos from guests': 'Trayendo fotos de clientes',
   'Google Maps link': 'Enlace de Google Maps',
@@ -298,8 +303,7 @@ export const es = {
   'Yes, this one': 'Sí, es este',
   'Their page': 'Su página',
   'Get newer photos': 'Traer fotos más nuevas',
-  'Guests added no photos there': 'Los clientes no han subido fotos de allí',
-  '{photos} found, {used} matched to a dish': '{photos}, {used} con su plato',
+  'No photos of these dishes there': 'Allí no hay fotos de estos platos',
 
   // Where a photo came from
   'Google review': 'Reseña de Google',

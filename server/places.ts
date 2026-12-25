@@ -4,8 +4,8 @@ import type { PlaceQuery } from './maps-link.js';
 import { sign } from './sign.js';
 
 // Reviews come in pages of 20, and every page costs one search.
-const REVIEW_PAGES = 2;
-const MAX_PHOTOS = 60;
+const REVIEW_PAGES = 3;
+const MAX_PHOTOS = 120;
 
 type Data = Record<string, unknown>;
 const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
@@ -68,5 +68,8 @@ export async function guestPhotos(placeId: string, signal: AbortSignal) {
     next = text(data.nextPageToken);
     if (!next) break;
   }
-  return photos.slice(0, MAX_PHOTOS);
+  // Those with a dish name below them are the useful ones, so they stay when there are too many.
+  return photos
+    .sort((a, b) => Number(b.caption !== '') - Number(a.caption !== ''))
+    .slice(0, MAX_PHOTOS);
 }

@@ -1,4 +1,11 @@
-import type { FoundPhoto, GuestPhoto, Place, ReadEvent, Usage } from '../../shared/types';
+import type {
+  FoundPhoto,
+  GuestMatch,
+  GuestPhoto,
+  Place,
+  ReadEvent,
+  Usage,
+} from '../../shared/types';
 import type { MenuPage, PageProblem } from '../data/db';
 import { accessCode } from './access';
 
@@ -80,9 +87,10 @@ export async function findPlaces(link: string) {
   return ((await (await post('place', { link })).json()) as { places: Place[] }).places;
 }
 
-// Gets the photos its guests added there.
-export async function getGuestPhotos(id: string) {
-  return ((await (await post('place-photos', { id })).json()) as { photos: GuestPhoto[] }).photos;
+// Gets the photos its guests added there, and which dishes they show.
+export async function getGuestPhotos(id: string, dishes: string[]) {
+  const answer = await post('place-photos', { id, dishes });
+  return (await answer.json()) as { photos: GuestPhoto[]; matches?: GuestMatch[]; cost?: number };
 }
 
 // Gets the numbers for Settings.
