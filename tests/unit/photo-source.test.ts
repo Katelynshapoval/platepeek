@@ -22,18 +22,26 @@ beforeEach(async () => {
 
 it('names the source of a photo', async () => {
   const from = async (id: Promise<string>) => photoSource(await id);
-  expect(await from(data.addPhoto(picture, true))).toMatchObject({ name: 'My photo', site: '' });
+  expect(await from(data.addPhoto(picture, true))).toMatchObject({
+    name: 'My photo',
+    label: 'My photo',
+    note: '',
+  });
   expect(await from(keepPhoto(found('https://i.co/1', 'www.recetas.es'), 'search'))).toMatchObject({
     name: 'Google Images',
     site: 'recetas.es',
+    label: 'Online search',
     note: 'Photo from Google Images, the least reliable',
   });
   expect(await from(keepPhoto(found('https://i.co/2', 'www.vips.es'), 'website'))).toMatchObject({
     name: 'Their website',
     site: 'vips.es',
+    label: 'Website',
+    note: '',
   });
   expect(await from(keepPhoto(found('https://i.co/3'), 'review'))).toMatchObject({
     name: 'Google review',
+    label: 'Review',
   });
   expect(await photoSource('gone')).toBeNull();
 });
@@ -68,6 +76,7 @@ it('works out the source of photos saved by older versions', async () => {
   expect(await photoSource(search)).toMatchObject({
     name: 'Google Images',
     site: 'recetas.es',
+    label: 'Online search',
     note: 'Photo from Google Images, the least reliable',
   });
   expect(await photoSource(web)).toMatchObject({ name: 'Their website', site: 'vips.es' });

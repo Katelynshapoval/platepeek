@@ -189,8 +189,8 @@ There is no passcode. Anyone may open the public address, but only a phone with 
 | | Free amount | Enough for |
 |---|---|---|
 | Reading menus | €5 already there | Roughly half a cent per menu, so several hundred menus. To be measured in step 1. |
-| Serper photos | 2,500 searches, once | About 80 menus of 30 dishes, more with remembered dishes. The free searches may expire. |
-| SerpApi photos | 250 searches a month | About 8 menus a month. Used first, because they come back. |
+| Serper | 2,500 searches, once | About 80 menus of 30 dishes, more with remembered dishes. The free searches may expire. |
+| SerpApi | 250 searches a month | About 8 menus a month. Used first for photos, cafés and reviews, because they come back. |
 | Pexels photos | Free, limited per hour | Common dishes only, so it is the last automatic choice. |
 | Google Images link | Unlimited | Always there as a button. |
 | LangSmith | 5,000 AI calls a month, details kept for 14 days | Far more than needed. Settings keeps its own totals for longer. |
@@ -288,8 +288,8 @@ React Bits was considered. Its free parts are mostly animated effects, which thi
 | Names and descriptions | The AI sends them apart. "Name: long description" is also split by the server. |
 | Better photo searches | The AI sends the words to search for, based on the kind of food. The person can correct the kind of food for a whole menu, or the words for one dish. Wine, water and bread are never searched automatically. |
 | Menus without photos | Photos are on for new menus, which can be changed in Settings. The reading screen and Edit menu have a switch for one menu. No searches are used until photos are wanted. |
-| Google Maps | Only with a link, because it uses up to six searches: three to find the café and one for every 20 reviews. The café's website goes first. The AI then matches what guests wrote below their photos to the dishes, in any language, and never sees the photos. Own photos and those from the website are never replaced. |
-| Where photos come from | The reading screen takes one optional link. A website is read for photos. A Google Maps link gives the café's website first and the photos of its guests after that. The online search waits, and then only fills the gaps. Finding the café and its guest photos uses up to 6 searches. |
+| Google Maps | Only with a link, because it uses up to four SerpApi searches: one to find the café and three for its reviews. Serper is only asked when SerpApi can't answer, and needs up to eight. The café's website goes first. The AI then matches what guests wrote below their photos to the dishes, in any language, and never sees the photos. Own photos and those from the website are never replaced. |
+| Where photos come from | The reading screen takes one optional link. A website is read for photos. A Google Maps link gives the café's website first and the photos of its guests after that. The online search waits, and then only fills the gaps. Finding the café and its guest photos uses up to 4 searches, or 8 with Serper. |
 | Websites | A link to a page, PDF or picture. From a front page, the app follows one link to the menu. Photos on the page are used first, because they cost nothing. Pages that only fill themselves in a browser can't be read. |
 | Website photos for a saved menu | A button below the menu takes any link. The AI only gets the dish names and the website's text, and says which photo belongs to which dish. An own photo stays first, and names, prices and notes never change. |
 | Menus over several pages | The server opens up to 30 parts of a menu, takes out what repeats, and reads the text in pieces at the same time. A big chain costs about $0.02. |
@@ -306,14 +306,14 @@ React Bits was considered. Its free parts are mostly animated effects, which thi
 
 | Topic | Now |
 | --- | --- |
-| Guest photos | Up to 100 reviews are read: four pages of the most relevant and one of the newest. The AI looks at small versions of the photos, not only at captions. It stops once every dish has three sure photos. One café costs about two cents of AI credit and up to eight searches. |
+| Guest photos | Up to 100 reviews are read: 80 of the most relevant and 20 of the newest. The AI looks at small versions of the photos, not only at captions. It stops once every dish has three sure photos. One café costs about two cents of AI credit and up to four searches, or eight with Serper. |
 | Reviews | Reviews that mention a dish are saved with it, with their stars. |
 | Searched photos | The AI leaves out photos that show something else, and tries better words once. Without AI credit the photos stay unchecked. |
 | Links | The link of a café stays with its menu. New dishes and pages use it again, and saved reviews are used for 60 days. |
 | Deleting | A page or set menu goes with all its dishes, also favourites. The message says so, and Undo brings everything back. |
 | Settings | No switch for photos, because every menu has one. Searches are listed for each service, with what uses them. |
 | Page of a dish | Three parts in three colours: the dish, what guests say as cards to swipe, and the own note and sections. An own photo is added in Edit. |
-| Doubt | A quiet line below the ingredients says that a photo from a review might show another dish, and that one from Google Images is the least reliable. It follows the photo on the screen. |
+| Doubt | The photo itself only says where it is from: a review, their website or an online search. A quiet line below the ingredients says that a photo from a review might show another dish, and that one from Google Images is the least reliable. Both follow the photo on the screen. |
 | Choosing a photo | Nothing is searched until a tap on the search button, unless the dish has no photo yet. Photos of other guests are not offered there. |
 | Searches per menu | The server reports how many searches each answer used, and Settings adds them up for each menu. Menus from before stay without a number. |
 | Two voices | The fancy typeface is the app's own voice, for titles and sections. Names of cafés and set menus are plain and heavy, like a sign. |

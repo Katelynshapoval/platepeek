@@ -3,6 +3,7 @@ import type { Review } from '../../shared/types';
 import { locale, t } from '../lib/i18n';
 import { isCalm } from '../lib/motion';
 import { averageStars } from '../lib/reviews';
+import { showNext } from '../lib/show-next';
 import { count, safeLink } from '../lib/text';
 import { RoundButton } from './Button';
 import { Icon } from './Icon';
@@ -67,24 +68,18 @@ export function Reviews({ reviews }: { reviews: Review[] }) {
   const strip = useRef<HTMLDivElement>(null);
   const several = reviews.length > 1;
 
-  // Moves one card on, and from the end back to the first.
-  const showNext = () => {
-    const element = strip.current;
-    const [first, second] = element?.children ?? [];
-    if (!element || !first || !second) return;
+  const next = () => {
+    const [first, second] = strip.current?.children ?? [];
+    if (!strip.current || !first || !second) return;
     const step = second.getBoundingClientRect().left - first.getBoundingClientRect().left;
-    const atEnd = element.scrollLeft + element.clientWidth >= element.scrollWidth - 2;
-    element.scrollTo({
-      left: atEnd ? 0 : (Math.round(element.scrollLeft / step) + 1) * step,
-      behavior: isCalm() ? 'auto' : 'smooth',
-    });
+    showNext(strip.current, step, reviews.length);
   };
 
   return (
     <section id="reviews" className="pt-3">
       <div className="flex items-center justify-between gap-3 px-5">
         <h2 className="min-w-0 script text-section">{t('What guests say')}</h2>
-        {several && <RoundButton icon="next" label={t('Next review')} onClick={showNext} />}
+        {several && <RoundButton icon="next" label={t('Next review')} onClick={next} />}
       </div>
       <p className="mt-1 px-5 text-sm">{t('Google reviews that mention this dish')}</p>
       <div

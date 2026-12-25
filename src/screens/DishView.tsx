@@ -48,7 +48,7 @@ export function DishView({ dish }: { dish: Dish }) {
   return (
     <Page title={dish.name} tone="cream" top="sage">
       <div className="relative">
-        <PhotoStrip dish={dish} waiting={waiting} at={at} onAt={setAt} />
+        <PhotoStrip dish={dish} waiting={waiting} at={at} onAt={setAt} source={photo?.label} />
         <Wave tone="sage" shape={1} />
         <CoverBackButton onClick={() => goBack(back)} />
         <Flower color="cream" className="absolute right-6 bottom-0" />
@@ -70,7 +70,7 @@ export function DishView({ dish }: { dish: Dish }) {
           title={dish.printed ? t('Made with') : t('Usually made with')}
           text={dish.ingredients}
         />
-        {photo && <p className="mt-5 text-sm">{photo.note}</p>}
+        {photo?.note && <p className="mt-5 text-sm">{photo.note}</p>}
       </Band>
       {!!reviews.length && (
         <Band tone="peach" next="cream" shape={1}>

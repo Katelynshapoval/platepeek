@@ -217,6 +217,7 @@ test('takes photos and reviews of guests from Google Maps', async ({ page }) => 
   const found = 'Photos: 1 from Google reviews. Reviews on 1 dish';
   await expect(page.getByText(found)).toBeVisible();
   await button(page, /^Shakshuka.*4, 3 reviews/).click();
+  await expect(page.getByText('Review', { exact: true })).toBeVisible();
   await expect(page.getByText('Photo from a review, it might be another dish')).toBeVisible();
   // The reviews lie next to each other, and long ones are cut.
   await expect(heading(page, 'What guests say')).toBeVisible();
@@ -262,6 +263,7 @@ test('asks which café it is, and looks on its website before its reviews', asyn
   await expect(page.getByText(found)).toBeVisible();
   expect(asked.indexOf('/api/read-link')).toBeLessThan(asked.indexOf('/api/place-photos'));
   await button(page, /^Tortitas/).click();
+  await expect(page.getByText('Review', { exact: true })).toBeVisible();
   await expect(page.getByText('Photo from a review, it might be another dish')).toBeVisible();
 });
 
@@ -310,7 +312,7 @@ test('puts photos from a website on the dishes of a saved menu', async ({ page }
   await expect(page.locator('main img')).toHaveCount(1);
   await expect(button(page, /^Shakshuka.*€9\.00/)).toBeVisible();
   await button(page, /^Shakshuka/).click();
-  await expect(page.getByText('Photo from their website')).toBeVisible();
+  await expect(page.getByText('Website', { exact: true })).toBeVisible();
   await button(page, 'Open photo 1').click();
   await expect(page.getByText('Their website, photos.test')).toBeVisible();
   expect(calls.search).toBe(0);

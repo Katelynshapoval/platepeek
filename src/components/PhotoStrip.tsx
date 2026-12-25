@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import type { Dish } from '../data/db';
 import { go } from '../lib/navigation';
 import { openDishPhotos } from '../lib/dish-photos';
-import { isCalm } from '../lib/motion';
+import { showNext } from '../lib/show-next';
 import { PILL, RoundButton } from './Button';
 import { Photo, PhotoLabel, Waiting } from './Photo';
 import { t } from '../lib/i18n';
@@ -16,10 +16,12 @@ type Props = {
   // Which photo is on the screen.
   at: number;
   onAt: (index: number) => void;
+  // Where the photo on the screen came from, in one or two words.
+  source?: string;
 };
 
 // The photos, to swipe through or to step through with a button.
-export function PhotoStrip({ dish, waiting, at, onAt }: Props) {
+export function PhotoStrip({ dish, waiting, at, onAt, source }: Props) {
   const strip = useRef<HTMLDivElement>(null);
   const total = dish.photoIds.length;
 
@@ -35,16 +37,7 @@ export function PhotoStrip({ dish, waiting, at, onAt }: Props) {
       </div>
     );
 
-  // Moves one photo on, and from the last one back to the first.
-  const showNext = () => {
-    const element = strip.current;
-    if (!element) return;
-    const next = Math.round(element.scrollLeft / element.clientWidth) + 1;
-    element.scrollTo({
-      left: next >= total ? 0 : next * element.clientWidth,
-      behavior: isCalm() ? 'auto' : 'smooth',
-    });
-  };
+  const next = () => strip.current && showNext(strip.current, strip.current.clientWidth, total);
 
   return (
     <>
@@ -76,9 +69,14 @@ export function PhotoStrip({ dish, waiting, at, onAt }: Props) {
           </div>
         ))}
       </div>
-      {total > 1 && (
-        <PhotoLabel className="absolute bottom-15 left-5 tabular-nums">
-          {t('{n} of {total}', { n: Math.min(at, total - 1) + 1, total })}
+      {(source || total > 1) && (
+        <PhotoLabel className="absolute bottom-15 left-5 flex gap-2 tabular-nums">
+          {source && <span>{source}</span>}
+          {total > 1 && (
+            <span className="font-normal">
+              {t('{n} of {total}', { n: Math.min(at, total - 1) + 1, total })}
+            </span>
+          )}
         </PhotoLabel>
       )}
       {total > 1 && (
@@ -86,7 +84,7 @@ export function PhotoStrip({ dish, waiting, at, onAt }: Props) {
           icon="next"
           label={t('Next photo')}
           className="absolute right-3.5 bottom-15 z-1"
-          onClick={showNext}
+          onClick={next}
         />
       )}
     </>

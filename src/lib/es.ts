@@ -255,7 +255,9 @@ export const es = {
   'Google reviews that mention this dish': 'Reseñas de Google que mencionan este plato',
   'Next review': 'Siguiente reseña',
   'Photo from a review, it might be another dish': 'Foto de una reseña, puede ser otro plato',
-  'Photo from their website': 'Foto de su web',
+  Review: 'Reseña',
+  Website: 'Su web',
+  'Online search': 'Búsqueda',
   'Photo from Google Images, the least reliable': 'Foto de Google Imágenes, la menos fiable',
   'Photo from Pexels, just an example': 'Foto de Pexels, solo orientativa',
   'Just for me': 'Solo para mí',
@@ -330,8 +332,8 @@ export const es = {
   // Photos from guests on Google Maps
   'Photos from Google Maps': 'Fotos de Google Maps',
   'Find photos on Google Maps': 'Buscar fotos en Google Maps',
-  'I look on their website first, and then at the reviews on Google and their photos. This uses up to 8 of your searches.':
-    'Miro primero en su web y después en las reseñas de Google y sus fotos. Gasta hasta 8 de tus búsquedas.',
+  'I look on their website first, and then at the reviews on Google and their photos. This uses up to 4 of your searches, or 8 once SerpApi runs out.':
+    'Miro primero en su web y después en las reseñas de Google y sus fotos. Gasta hasta 4 de tus búsquedas, u 8 cuando se acaba SerpApi.',
   'Looking on their website': 'Mirando en su web',
   'Looking for the café': 'Buscando el local',
   'Reading the reviews on Google': 'Leyendo las reseñas de Google',
@@ -475,17 +477,17 @@ export const es = {
   'AI limit left today': 'Límite de IA para hoy',
   'Search credits': 'Créditos de búsqueda',
   '{n} left': 'Quedan {n}',
-  'Photos of dishes': 'Fotos de platos',
-  'Google Maps and reviews': 'Google Maps y reseñas',
+  'Always used first': 'Siempre se usa primero',
+  'Only when SerpApi runs out': 'Solo si se acaba SerpApi',
   'What uses searches': 'Qué gasta búsquedas',
   'Photo of a dish': 'Foto de un plato',
   'Café details and website': 'Datos y web del local',
   'Its reviews': 'Sus reseñas',
-  'Their website and anything searched before are free. Serper also finds dish photos once SerpApi is used up.':
-    'Su web y lo ya buscado son gratis. Serper también busca fotos de platos cuando se acaba SerpApi.',
+  'Their website and anything searched before are free. With Serper, a café takes 3 and its reviews up to 5.':
+    'Su web y lo ya buscado son gratis. Con Serper, un local gasta 3 y sus reseñas hasta 5.',
   '1 or 2': '1 o 2',
-  '3': '3',
-  'up to 5': 'hasta 5',
+  '1': '1',
+  'up to 3': 'hasta 3',
   'Show more': 'Ver más',
   'Show fewer': 'Ver menos',
   'This phone needs your private link to scan menus.':
