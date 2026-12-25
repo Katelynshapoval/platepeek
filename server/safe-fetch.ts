@@ -37,17 +37,22 @@ async function checkAddress(url: URL) {
 }
 
 // Opens a web address, checking it again after every redirect.
-export async function safeFetch(address: string, signal: AbortSignal) {
+export async function safeFetch(
+  address: string,
+  signal: AbortSignal,
+  accept = 'image/webp,image/jpeg,image/png',
+) {
   let url = new URL(address);
   for (let hop = 0; hop < 4; hop++) {
     await checkAddress(url);
     const response = await fetch(url, {
       redirect: 'manual',
       signal,
-      headers: { accept: 'image/webp,image/jpeg,image/png', 'user-agent': 'Mozilla/5.0' },
+      headers: { accept, 'user-agent': 'Mozilla/5.0' },
     });
     const next = response.headers.get('location');
-    if (response.status < 300 || response.status >= 400 || !next) return response;
+    if (response.status < 300 || response.status >= 400 || !next)
+      return Object.assign(response, { address: url.href });
     await response.body?.cancel();
     url = new URL(next, url);
   }

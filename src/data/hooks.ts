@@ -7,3 +7,6 @@ export const useDish = (id: string) =>
 
 export const useMenu = (id: string) =>
   useLiveQuery(async () => (await db.menus.get(id)) ?? null, [id]);
+
+export const useSet = (id: string) =>
+  useLiveQuery(async () => (await db.sets.get(id)) ?? null, [id]);

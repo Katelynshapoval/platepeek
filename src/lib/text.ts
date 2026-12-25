@@ -1,4 +1,5 @@
-import type { Menu, Source } from '../data/db';
+import type { Dish, Menu, Source } from '../data/db';
+import { locale, t, type Text } from './i18n';
 
 // Removes accents, capitals and punctuation, so "Té Verde!" and "te verde" are the same.
 export function toKey(text: string) {
@@ -10,37 +11,61 @@ export function toKey(text: string) {
     .trim();
 }
 
-const APP_NAMES: Record<Source, string> = { photo: '', glovo: 'Glovo', ubereats: 'Uber Eats' };
+// The words that find a photo of a dish. "Duo" means nothing without "crêpe" in front of it.
+export function lookFor(food: string, dish: Pick<Dish, 'name' | 'ingredients' | 'printed'>) {
+  if (!food) return '';
+  const main = dish.printed ? dish.ingredients.split(', ').slice(0, 2).join(' ') : '';
+  const name = toKey(dish.name).includes(toKey(food)) ? dish.name : `${food} ${dish.name}`;
+  return `${name} ${main}`.trim().slice(0, 120);
+}
+
+// Dishes with the same words share one photo search.
+export const searchKey = (dish: Pick<Dish, 'name' | 'look'>) => toKey(dish.look || dish.name);
+
+const APP_NAMES: Record<Source, string> = {
+  photo: '',
+  web: '',
+  glovo: 'Glovo',
+  ubereats: 'Uber Eats',
+};
 
 export const appName = (source: Source) => APP_NAMES[source];
 
 // Prices from a delivery app always say so, because the café can charge less.
 export function priceLabel(dish: { price: string; source: Source }) {
   if (!dish.price) return '';
-  return dish.source === 'photo' ? dish.price : `${dish.price} on ${appName(dish.source)}`;
+  return appName(dish.source)
+    ? t('{price} on {app}', { price: dish.price, app: appName(dish.source) })
+    : dish.price;
 }
 
 export const longDate = (time: number) =>
-  new Date(time).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+  new Date(time).toLocaleDateString(locale(), { day: 'numeric', month: 'long' });
 
 // Says "Today" or "Yesterday" where possible.
 export function dayName(time: number) {
   const day = (value: number) => new Date(value).toDateString();
-  if (day(time) === day(Date.now())) return 'Today';
-  if (day(time) === day(Date.now() - 86_400_000)) return 'Yesterday';
+  if (day(time) === day(Date.now())) return t('Today');
+  if (day(time) === day(Date.now() - 86_400_000)) return t('Yesterday');
   return longDate(time);
 }
 
 // A menu without a café name is named after its day.
 export const menuName = (menu: Pick<Menu, 'cafe' | 'createdAt'>) =>
-  menu.cafe || `Menu from ${longDate(menu.createdAt)}`;
+  menu.cafe || t('Menu from {date}', { date: longDate(menu.createdAt) });
+
+const COUNTED = {
+  dish: ['{n} dish', '{n} dishes'],
+  menu: ['{n} menu', '{n} menus'],
+  'set menu': ['{n} set menu', '{n} set menus'],
+  page: ['{n} page', '{n} pages'],
+  note: ['{n} note', '{n} notes'],
+  'guest photo': ['{n} guest photo', '{n} guest photos'],
+} as const satisfies Record<string, readonly [Text, Text]>;
 
 // Writes an amount with the right word, such as "1 dish" or "3 dishes".
-export const count = (
-  amount: number,
-  one: string,
-  many = `${one}${one.endsWith('sh') ? 'es' : 's'}`,
-) => `${amount} ${amount === 1 ? one : many}`;
+export const count = (n: number, thing: keyof typeof COUNTED) =>
+  t(COUNTED[thing][n === 1 ? 0 : 1], { n });
 
 // Accepts only normal web addresses. Anything else, such as "javascript:", is refused.
 export function safeLink(text: string) {

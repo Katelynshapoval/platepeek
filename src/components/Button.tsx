@@ -1,6 +1,7 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { go } from '../lib/navigation';
 import { Icon, type IconName } from './Icon';
+import { t } from '../lib/i18n';
 
 type Look = 'main' | 'soft' | 'milk' | 'danger';
 
@@ -110,7 +111,7 @@ export function CoverBackButton({ onClick }: { onClick: () => void }) {
   return (
     <RoundButton
       icon="back"
-      label="Back"
+      label={t('Back')}
       plain
       className="absolute top-4 left-3.5 bg-cream"
       onClick={onClick}

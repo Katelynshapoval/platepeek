@@ -1,6 +1,14 @@
 import { useSyncExternalStore } from 'react';
+import { t } from './i18n';
 
-type ToastMessage = { id: number; text: string; failed: boolean; undo?: () => unknown };
+type ToastAction = { name: string; run: () => unknown };
+type ToastMessage = {
+  id: number;
+  text: string;
+  failed: boolean;
+  action?: ToastAction;
+  leaving?: boolean;
+};
 
 const SHORT = 3000;
 // Longer when there is something to read or to tap.
@@ -16,19 +24,28 @@ function set(message: ToastMessage | null) {
   listeners.forEach((update) => update());
 }
 
+// The message moves out first, and is removed after that.
+const LEAVING = 160;
 export function hideToast() {
   clearTimeout(timer);
-  set(null);
+  if (!current) return;
+  set({ ...current, action: undefined, leaving: true });
+  timer = setTimeout(() => set(null), LEAVING);
 }
 
-function show(text: string, failed: boolean, undo?: () => unknown) {
+function show(text: string, failed: boolean, action?: ToastAction) {
   clearTimeout(timer);
-  set({ id: ++nextId, text, failed, undo });
-  timer = setTimeout(hideToast, failed || undo ? LONG : SHORT);
+  set({ id: ++nextId, text, failed, action });
+  timer = setTimeout(hideToast, failed || action ? LONG : SHORT);
 }
 
 // Shows a short message at the bottom. A new one replaces the old one, so they never pile up.
-export const toast = (text: string, undo?: () => unknown) => show(text, false, undo);
+export const toast = (text: string, undo?: () => unknown) =>
+  show(text, false, undo && { name: t('Undo'), run: undo });
+
+// Shows a message with a button of its own.
+export const askToast = (text: string, name: string, run: () => unknown) =>
+  show(text, false, { name, run });
 
 export const failToast = (text: string) => show(text, true);
 
@@ -42,7 +59,7 @@ export async function saveWithToast(work: () => Promise<unknown>, done: string) 
     await work();
   } catch (error) {
     console.error(error);
-    failToast('That couldn’t be saved. Your phone may be full.');
+    failToast(t('That couldn’t be saved. Your phone may be full.'));
     return false;
   } finally {
     running.delete(done);
@@ -57,3 +74,15 @@ function listen(update: () => void) {
 }
 
 export const useToast = () => useSyncExternalStore(listen, () => current);
+
+// Deletes something and offers to undo it. The work gives back the function that undoes it.
+export async function deleteWithToast(work: () => Promise<() => unknown>, done: string) {
+  try {
+    toast(done, await work());
+    return true;
+  } catch (error) {
+    console.error(error);
+    failToast(t('That couldn’t be deleted. Please try again.'));
+    return false;
+  }
+}

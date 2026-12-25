@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button, FileButton, PILL } from '../components/Button';
 import { Chips, Field, Form } from '../components/Form';
 import { Actions, Band, Page, PageTitle } from '../components/Page';
+import { PriceField } from '../components/PriceField';
 import { Photo } from '../components/Photo';
 import type { Dish, Kind } from '../data/db';
 import { addFavourite, addPhoto, editDish, setMainPhoto } from '../data/menus';
@@ -13,6 +14,7 @@ import { usePictureAddress } from '../lib/use-picture-address';
 import { fileProblem, type AnyProblem } from '../lib/problems';
 import { toast } from '../lib/toast';
 import { Problem } from './Problem';
+import { named, t } from '../lib/i18n';
 
 const PHOTO = 'rounded-photo h-40 w-full';
 
@@ -47,8 +49,9 @@ export function MealForm({ meal }: { meal?: Dish }) {
     // Null means that the link is not a normal web address.
     const link = safeLink(recipe);
     const found = {
-      name: name.trim() ? undefined : 'Give your meal a name.',
-      recipe: link === null ? 'This link doesn’t work. It should start with https://' : undefined,
+      name: name.trim() ? undefined : t('Give your meal a name.'),
+      recipe:
+        link === null ? t('This link doesn’t work. It should start with https://') : undefined,
     };
     setErrors(found);
     if (found.name || link === null) return;
@@ -66,12 +69,12 @@ export function MealForm({ meal }: { meal?: Dish }) {
       if (meal) {
         await editDish(meal.id, values);
         if (photo) await setMainPhoto(meal.id, photo);
-        toast('Changes saved');
+        toast(t('Changes saved'));
         goBack(back);
       } else {
         await addFavourite({ ...values, own: 1, photoIds: photo ? [photo] : [] });
-        toast('Saved to Favourites');
-        replaceWith('/favourites');
+        toast(t('Saved to Favourites'));
+        void replaceWith('/favourites');
       }
     } catch {
       setProblem('full');
@@ -80,7 +83,7 @@ export function MealForm({ meal }: { meal?: Dish }) {
   };
 
   // The same form is used for a new meal and for an old one.
-  const title = meal ? 'Edit my meal' : 'Add a meal';
+  const title = meal ? t('Edit my meal') : t('Add a meal');
   const [oldPhoto] = meal?.photoIds ?? [];
   const hasPhoto = preview || oldPhoto;
   return (
@@ -90,9 +93,9 @@ export function MealForm({ meal }: { meal?: Dish }) {
           <PageTitle title={title} tone="peach" back={back} />
           <div className="relative mx-5">
             {preview ? (
-              <img src={preview} alt="Your meal" className={`object-cover ${PHOTO}`} />
+              <img src={preview} alt={t('Your meal')} className={`object-cover ${PHOTO}`} />
             ) : oldPhoto ? (
-              <Photo id={oldPhoto} alt="Your meal" className={PHOTO} />
+              <Photo id={oldPhoto} alt={t('Your meal')} className={PHOTO} />
             ) : (
               <div className={`bg-leaf ${PHOTO}`} />
             )}
@@ -101,32 +104,42 @@ export function MealForm({ meal }: { meal?: Dish }) {
               onFiles={(files) => void choosePicture(files)}
               className={`${PILL} absolute! ${hasPhoto ? 'right-3 bottom-3' : 'top-1/2 left-1/2 w-max -translate-1/2'}`}
             >
-              {hasPhoto ? 'Change photo' : 'Add a photo'}
+              {hasPhoto ? t('Change photo') : t('Add a photo')}
             </FileButton>
           </div>
         </Band>
         <div className="flex flex-col gap-3.5 px-5 pt-3 pb-4">
           {/* Only the name is needed */}
-          <Field label="Name" value={name} onValue={setName} error={errors.name} />
-          <Chips label="Category" options={MEAL_CATEGORIES} value={kind} onValue={setKind} narrow />
-          <div className="flex gap-2.5">
-            <Field label="Where (optional)" value={cafe} onValue={setCafe} className="flex-1" />
+          <Field label={t('Name')} value={name} onValue={setName} error={errors.name} />
+          <Chips
+            label={t('Category')}
+            options={named(MEAL_CATEGORIES)}
+            value={kind}
+            onValue={setKind}
+            narrow
+          />
+          <div className="flex flex-wrap gap-2.5">
             <Field
-              label="Price (optional)"
+              label={t('Where (optional)')}
+              value={cafe}
+              onValue={setCafe}
+              className="flex-1"
+            />
+            <PriceField
+              label={t('Price (optional)')}
               value={price}
               onValue={setPrice}
-              maxLength={40}
               className="w-2/5"
             />
           </div>
           <Field
-            label="Made with (optional)"
+            label={t('Made with (optional)')}
             value={ingredients}
             maxLength={400}
             onValue={setIngredients}
           />
           <Field
-            label="Recipe link (optional)"
+            label={t('Recipe link (optional)')}
             type="url"
             inputMode="url"
             maxLength={1000}
@@ -138,7 +151,7 @@ export function MealForm({ meal }: { meal?: Dish }) {
         {/* The button is blocked while saving, so a double tap adds one meal */}
         <Actions tone="cream">
           <Button look="main" type="submit" icon={meal ? undefined : 'heart'} disabled={saving}>
-            {meal ? 'Save changes' : 'Save to Favourites'}
+            {meal ? t('Save changes') : t('Save to Favourites')}
           </Button>
         </Actions>
       </Form>

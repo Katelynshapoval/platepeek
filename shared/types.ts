@@ -19,23 +19,64 @@ export const dishSchema = z.object({
     .catch([]),
   printed: z.boolean().catch(false),
   kind: z.enum(KINDS).catch('savoury'),
+  // The printed text about the dish, when there is more than a name.
+  description: z.string().trim().max(500).nullish().catch(null),
+  // What to search photos with. Null means that nobody needs a photo of it, such as water.
+  look: z.string().trim().max(120).nullish().catch(undefined),
+  // Only for dishes of a set menu: its name, which course, and whether one dish is picked.
+  menu: z.string().trim().max(80).nullish().catch(null),
+  course: z.number().int().min(1).max(20).nullish().catch(null),
+  choose: z.boolean().nullish().catch(null),
 });
 
-export type ReadDish = z.infer<typeof dishSchema>;
+// A photo is only there when the dish was read from a website that shows one.
+export type ReadDish = z.infer<typeof dishSchema> & { photo?: FoundPhoto };
+
+// A menu with one fixed price, such as a "menú del día".
+export const setSchema = z.object({
+  menu: z.string().trim().min(1).max(80),
+  price: z.string().trim().max(60).nullish().catch(null),
+  includes: z.string().trim().max(200).nullish().catch(null),
+  notes: z.string().trim().max(300).nullish().catch(null),
+});
+
+export type ReadSet = z.infer<typeof setSchema>;
+
+// What is known about the whole menu.
+export const cafeSchema = z.object({
+  cafe: z.string().trim().max(80).nullish().catch(null),
+  town: z.string().trim().max(80).nullish().catch(null),
+  food: z.string().trim().max(80).nullish().catch(null),
+});
 
 // Problems the server can report. Each one has its own screen or message in the app.
 export type ProblemCode =
-  'no-access' | 'limit' | 'credit' | 'searches' | 'busy' | 'unreadable' | 'bad-file' | 'setup';
+  | 'no-access'
+  | 'limit'
+  | 'credit'
+  | 'searches'
+  | 'busy'
+  | 'no-menu'
+  | 'unreadable'
+  | 'bad-file'
+  | 'setup';
 
 // One line of the answer while a menu page is being read.
 export type ReadEvent =
-  | { type: 'cafe'; name: string }
+  | { type: 'cafe'; name: string; town?: string; food?: string }
+  | { type: 'set'; set: ReadSet }
   | { type: 'dish'; dish: ReadDish }
   | { type: 'done'; cost: number }
   | { type: 'problem'; code: ProblemCode };
 
 // A photo the server found. The signature proves that the address came from the server.
 export type FoundPhoto = { url: string; thumb: string; sig: string };
+
+// A café on Google Maps.
+export type Place = { id: string; name: string; address: string; website: string };
+
+// A photo from a guest, with what they wrote about it.
+export type GuestPhoto = { photo: FoundPhoto; caption: string; text: string };
 
 // Numbers for Settings. Null means unknown.
 export type Usage = {

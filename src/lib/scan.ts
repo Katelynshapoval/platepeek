@@ -3,9 +3,13 @@ import {
   addCost,
   addPages,
   addReadDish,
+  addReadSet,
   createMenu,
+  deleteMenu,
+  describeMenu,
+  finishOld,
+  markOld,
   menuPages,
-  renameMenu,
   type NewPage,
 } from '../data/menus';
 import { db, type MenuPage, type PageProblem, type Source } from '../data/db';
@@ -55,6 +59,13 @@ async function guardSpace<T>(work: () => Promise<T>) {
 export const startMenu = (files: File[], source: Source = 'photo', cafe = '') =>
   guardSpace(async () => createMenu(source, cafe, (await preparePages(files)).slice(0, MAX_PAGES)));
 
+// Saves a web address as a new menu, ready for reading.
+export const startLink = (link: string) =>
+  guardSpace(async () => {
+    await checkSpace();
+    return createMenu('web', '', [{ link, continues: false }]);
+  });
+
 // Adds pictures to a menu, up to the limit.
 export const addToMenu = (menuId: string, files: File[]) =>
   guardSpace(async () => {
@@ -72,17 +83,20 @@ async function readPage(page: MenuPage, signal: AbortSignal): Promise<PageProble
   let finished = false;
   let problem: PageProblem | null = null;
   try {
-    for await (const event of readMenu(page.picture, signal)) {
+    // What is known about the café by now helps to understand the next page.
+    const hint = (await db.menus.get(page.menuId))?.food ?? '';
+    for await (const event of readMenu(page, hint, signal)) {
       if (event.type === 'dish') {
         found++;
         await addReadDish(
           { menuId: page.menuId, pageId: page.id, continues: page.continues },
           event.dish,
         );
+      } else if (event.type === 'set') {
+        await addReadSet(page.menuId, event.set);
       } else if (event.type === 'cafe') {
-        const menu = await db.menus.get(page.menuId);
-        // A name that was typed in always wins.
-        if (menu && !menu.cafe) await renameMenu(page.menuId, event.name);
+        const { name, town = '', food = '' } = event;
+        await describeMenu(page.menuId, { name, town, food });
       } else if (event.type === 'done') {
         finished = true;
         await addCost(page.menuId, event.cost);
@@ -109,7 +123,14 @@ export async function readWaitingPages(menuId: string) {
       .modify({ status: 'waiting' });
     for (;;) {
       const page = (await menuPages(menuId)).find(({ status }) => status === 'waiting');
-      if (!page || stop.signal.aborted) return;
+      if (stop.signal.aborted) return;
+      if (!page) {
+        const failed = await db.pages
+          .where({ menuId })
+          .filter(({ status }) => status === 'failed')
+          .count();
+        return await finishOld(menuId, !failed);
+      }
       await db.pages.update(page.id, { status: 'reading', problem: undefined });
       const problem = await readPage(page, stop.signal);
       if (stop.signal.aborted) return;
@@ -120,7 +141,7 @@ export async function readWaitingPages(menuId: string) {
           .where({ menuId })
           .filter(({ status }) => status === 'waiting')
           .modify({ status: 'failed', problem });
-        return;
+        return await finishOld(menuId, false);
       }
     }
   } finally {
@@ -137,10 +158,27 @@ export async function tryAgain(menuId: string) {
   await readWaitingPages(menuId);
 }
 
-// Ends reading and keeps the dishes found so far.
-export async function stopReading(menuId: string) {
+// Reads the whole menu once more, for example after the app has learned something new.
+export async function readAgain(menuId: string) {
+  await markOld(menuId);
+  await readWaitingPages(menuId);
+}
+
+function cancel(menuId: string) {
   running.get(menuId)?.abort();
   // Pages added right after stopping can be read at once.
   running.delete(menuId);
+}
+
+// Ends reading and keeps the dishes found so far.
+export async function stopReading(menuId: string) {
+  cancel(menuId);
   await db.pages.where({ menuId }).modify({ status: 'done' });
+  await finishOld(menuId, false);
+}
+
+// Stops reading and deletes the menu. Gives back a way to undo it.
+export async function discardMenu(menuId: string) {
+  cancel(menuId);
+  return deleteMenu(menuId);
 }

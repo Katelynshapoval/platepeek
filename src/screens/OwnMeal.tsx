@@ -3,13 +3,16 @@ import { Button, CoverBackButton, WebButton } from '../components/Button';
 import { Confirm } from '../components/Confirm';
 import { Flower, Wave } from '../components/Decoration';
 import { Actions, Page, SideBySide } from '../components/Page';
+import { GroupCard } from '../components/GroupCard';
 import { NoteCard } from '../components/NoteCard';
 import { Photo, PhotoLabel } from '../components/Photo';
 import type { Dish } from '../data/db';
 import { deleteDish } from '../data/menus';
 import { goBack, replaceWith } from '../lib/navigation';
 import { safeLink } from '../lib/text';
-import { saveWithToast } from '../lib/toast';
+import { openDishPhotos } from '../lib/dish-photos';
+import { deleteWithToast } from '../lib/toast';
+import { t } from '../lib/i18n';
 
 // A meal that was added by hand, with its recipe link.
 export function OwnMeal({ meal }: { meal: Dish }) {
@@ -22,11 +25,23 @@ export function OwnMeal({ meal }: { meal: Dish }) {
     <Page title={meal.name} tone="sage">
       <div className="relative">
         {photo ? (
-          <Photo id={photo} alt={meal.name} className="h-110 max-h-[50dvh] w-full" />
+          <button
+            type="button"
+            aria-label={t('Open the photo')}
+            className="block w-full"
+            onClick={() => openDishPhotos(meal)}
+          >
+            <Photo
+              id={photo}
+              alt={meal.name}
+              dish={meal.id}
+              className="h-110 max-h-[50dvh] w-full"
+            />
+          </button>
         ) : (
-          <div className="flex h-60 items-center justify-center bg-leaf">No photo yet</div>
+          <div className="flex h-60 items-center justify-center bg-leaf">{t('No photo yet')}</div>
         )}
-        {photo && <PhotoLabel className="bottom-14 left-5">My photo</PhotoLabel>}
+        {photo && <PhotoLabel className="bottom-14 left-5">{t('My photo')}</PhotoLabel>}
         <Wave tone="sage" shape={1} />
         <CoverBackButton onClick={() => goBack('/favourites')} />
         <Flower color="cream" className="absolute right-6 bottom-0" />
@@ -36,39 +51,40 @@ export function OwnMeal({ meal }: { meal: Dish }) {
         {where && <p className="mt-1.5 text-price font-extrabold wrap-break-word">{where}</p>}
         {meal.ingredients && (
           <div className="mt-3">
-            <h2 className="font-extrabold">Made with</h2>
+            <h2 className="font-extrabold">{t('Made with')}</h2>
             <p className="wrap-break-word">{meal.ingredients}</p>
           </div>
         )}
         {recipe && (
           <div className="mt-4 flex">
             <WebButton look="milk" icon="link" href={recipe}>
-              Open recipe
+              {t('Open recipe')}
             </WebButton>
           </div>
         )}
         {/* The same note card as on a dish from a menu */}
         <NoteCard dish={meal} />
+        <GroupCard dish={meal} />
       </div>
       {/* Deleting asks first, in the place of the buttons */}
       <Actions tone="cream" icing>
         {asking ? (
           <Confirm
-            question="Delete this meal?"
-            yes="Delete"
+            question={t('Delete this meal?')}
+            yes={t('Delete')}
             onNo={() => setAsking(false)}
-            onYes={() => {
-              replaceWith('/favourites');
-              void saveWithToast(() => deleteDish(meal.id), 'Meal deleted');
+            onYes={async () => {
+              await replaceWith('/favourites');
+              await deleteWithToast(() => deleteDish(meal.id), t('Meal deleted'));
             }}
           >
-            Your photo is deleted from PlatePeek too. You can’t undo this.
+            {t('Your photo is deleted from PlatePeek too.')}
           </Confirm>
         ) : (
           <SideBySide>
-            <Button onClick={() => setAsking(true)}>Delete</Button>
+            <Button onClick={() => setAsking(true)}>{t('Delete')}</Button>
             <Button look="main" icon="edit" to={`/dish/${meal.id}/edit`}>
-              Edit
+              {t('Edit')}
             </Button>
           </SideBySide>
         )}

@@ -1,20 +1,31 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
-import { Button, FileButton } from '../components/Button';
+import { Button, FileButton, WebButton } from '../components/Button';
 import { Confirm } from '../components/Confirm';
-import { Field } from '../components/Form';
+import { Field, Switch } from '../components/Form';
 import { Gone } from '../components/Gone';
-import { Actions, Band, Page, PageTitle } from '../components/Page';
+import { Actions, Band, Page, PageTitle, SideBySide } from '../components/Page';
 import type { MenuPage } from '../data/db';
 import { useMenu } from '../data/hooks';
-import { deleteMenu, menuDishes, menuPages, renameMenu } from '../data/menus';
+import {
+  addSet,
+  deletePage,
+  markOld,
+  menuDishes,
+  menuPages,
+  renameMenu,
+  setFood,
+  setPhotos,
+} from '../data/menus';
 import { go, goBack, replaceWith } from '../lib/navigation';
-import { addToMenu, MAX_PAGES, stopReading } from '../lib/scan';
+import { addToMenu, discardMenu, MAX_PAGES } from '../lib/scan';
 import { usePictureAddress } from '../lib/use-picture-address';
 import { count, menuName } from '../lib/text';
 import { fileProblem, type AnyProblem } from '../lib/problems';
-import { saveWithToast } from '../lib/toast';
+import { openViewer } from '../lib/viewer';
+import { deleteWithToast, saveWithToast } from '../lib/toast';
 import { Problem } from './Problem';
+import { t } from '../lib/i18n';
 
 // Renames a menu, adds pages to it, or deletes it.
 export function EditMenu({ id }: { id: string }) {
@@ -23,7 +34,8 @@ export function EditMenu({ id }: { id: string }) {
   const dishes = useLiveQuery(() => menuDishes(id), [id]);
   // Null means that the name was not touched yet.
   const [name, setName] = useState<string | null>(null);
-  const [asking, setAsking] = useState(false);
+  const [food, setFoodName] = useState<string | null>(null);
+  const [asking, setAsking] = useState<'delete' | 'again' | null>(null);
   const [adding, setAdding] = useState(false);
   const [problem, setProblem] = useState<AnyProblem | null>(null);
 
@@ -47,20 +59,75 @@ export function EditMenu({ id }: { id: string }) {
     }
   };
 
+  // Shows the photographed pages large, starting with this one.
+  const openPage = (page: MenuPage, index: number) => {
+    const pictures = pages.filter(({ picture }) => picture);
+    openViewer(
+      pictures.map(({ picture }, place) => ({ picture, alt: t('Page {n}', { n: place + 1 }) })),
+      pictures.indexOf(page),
+      [
+        {
+          name: t('Delete this page'),
+          danger: true,
+          run: (at) => {
+            const { id: pageId } = pictures[at] ?? pages[index]!;
+            const lost = dishes.filter((dish) => dish.pageId === pageId && !dish.saved).length;
+            const done = lost
+              ? t('Page and {dishes} deleted', { dishes: count(lost, 'dish') })
+              : t('Page deleted');
+            return deleteWithToast(() => deletePage(pageId), done);
+          },
+        },
+      ],
+    );
+  };
+
+  // Saves the two fields that were touched.
+  const save = async () => {
+    if (name !== null) await renameMenu(id, name.trim());
+    if (food !== null) await setFood(id, food);
+  };
+
   return (
-    <Page title="Edit menu" tone="cream" top="sage">
+    <Page title={t('Edit menu')} tone="cream" top="sage">
       <Band tone="sage" next="cream" shape={1}>
-        <PageTitle title="Edit menu" tone="sage" back={back} />
+        <PageTitle title={t('Edit menu')} tone="sage" back={back} />
         <div className="px-5">
-          <Field label="Café name" value={name ?? menu.cafe} maxLength={80} onValue={setName} />
+          <Field
+            label={t('Café name')}
+            value={name ?? menu.cafe}
+            maxLength={80}
+            onValue={setName}
+          />
+          <Field
+            label={t('What kind of food is it?')}
+            hint={t('For example crêpes or pizza. Changing it looks for new photos.')}
+            value={food ?? menu.food}
+            maxLength={80}
+            onValue={setFoodName}
+            className="mt-3.5"
+          />
+          <div className="mt-3.5">
+            <Switch
+              label={t('Suggest photos of dishes')}
+              hint={t('You can also add them later.')}
+              on={!menu.noPhotos}
+              onChange={(on) => void setPhotos(id, on)}
+            />
+          </div>
         </div>
       </Band>
       {/* The photographed pages */}
       <div className="px-5 pt-4 pb-4">
-        <h2 className="mb-3 script text-section text-green">Pages</h2>
+        <h2 className="mb-3 script text-section text-green">{t('Pages')}</h2>
         <div className="flex flex-wrap gap-2.5">
           {pages.map((page, index) => (
-            <PagePicture key={page.id} page={page} number={index + 1} />
+            <PagePicture
+              key={page.id}
+              page={page}
+              number={index + 1}
+              onOpen={() => openPage(page, index)}
+            />
           ))}
           {pages.length < MAX_PAGES && (
             <FileButton
@@ -70,39 +137,70 @@ export function EditMenu({ id }: { id: string }) {
               onFiles={(files) => void addFiles(files)}
               className="flex h-33.5 w-27.5 press flex-col items-center justify-center gap-2 rounded-field bg-leaf font-extrabold"
             >
-              Add a page
+              {t('Add a page')}
             </FileButton>
           )}
         </div>
       </div>
+      <div className="flex flex-col gap-2.5 px-5 pb-4">
+        <h2 className="mb-0.5 script text-section text-green">{t('Something missing?')}</h2>
+        <SideBySide>
+          <Button icon="plus" to={`/menu/${id}/add`}>
+            {t('Add a dish')}
+          </Button>
+          <Button icon="plus" onClick={async () => go(`/set/${await addSet(id)}/edit`)}>
+            {t('Add a set menu')}
+          </Button>
+        </SideBySide>
+        {pages.length > 0 && (
+          <SideBySide>
+            <Button onClick={() => setAsking('again')}>{t('Read the whole menu again')}</Button>
+          </SideBySide>
+        )}
+      </div>
       {/* Deleting asks first, in the place of the buttons */}
       <Actions tone="cream">
-        {asking ? (
+        {asking === 'again' ? (
           <Confirm
-            question={`Delete ${menuName(menu)}?`}
-            yes="Delete"
-            onNo={() => setAsking(false)}
+            question={t('Read it again?')}
+            yes={t('Read again')}
+            safe
+            onNo={() => setAsking(null)}
             onYes={async () => {
-              replaceWith('/menus');
-              await stopReading(id);
-              await saveWithToast(() => deleteMenu(id), 'Menu deleted');
+              await markOld(id);
+              go(`/scan/${id}`);
             }}
           >
-            You can’t undo this. Dishes you saved stay in Favourites.
-            {lostNotes > 0 && ` ${count(lostNotes, 'note')} on other dishes will be deleted.`}
+            {t(
+              'This costs as much as a new scan. Hearts, notes and your own photos stay, but other changes to dishes are replaced.',
+            )}
+          </Confirm>
+        ) : asking ? (
+          <Confirm
+            question={t('Delete {name}?', { name: menuName(menu) })}
+            yes={t('Delete')}
+            onNo={() => setAsking(null)}
+            onYes={async () => {
+              await replaceWith('/menus');
+              await deleteWithToast(() => discardMenu(id), t('Menu deleted'));
+            }}
+          >
+            {t('Dishes you saved stay in Favourites.')}
+            {lostNotes > 0 &&
+              ` ${t('{notes} on other dishes will be deleted.', { notes: count(lostNotes, 'note') })}`}
           </Confirm>
         ) : (
           <>
             <Button
               look="main"
               onClick={async () => {
-                const rename = () => renameMenu(id, (name ?? menu.cafe).trim());
-                if (name === null || (await saveWithToast(rename, 'Changes saved'))) goBack(back);
+                const untouched = name === null && food === null;
+                if (untouched || (await saveWithToast(save, t('Changes saved')))) goBack(back);
               }}
             >
-              Save changes
+              {t('Save changes')}
             </Button>
-            <Button onClick={() => setAsking(true)}>Delete this menu</Button>
+            <Button onClick={() => setAsking('delete')}>{t('Delete this menu')}</Button>
           </>
         )}
       </Actions>
@@ -110,15 +208,30 @@ export function EditMenu({ id }: { id: string }) {
   );
 }
 
-// A small picture of one photographed page.
-function PagePicture({ page, number }: { page: MenuPage; number: number }) {
-  const address = usePictureAddress(page.picture);
+type PageProps = { page: MenuPage; number: number; onOpen: () => void };
+
+// A small picture of one photographed page. A website has only its address.
+function PagePicture({ page, number, onOpen }: PageProps) {
+  const address = usePictureAddress(page.picture ?? null);
+  if (page.link)
+    return (
+      <div className="flex w-full">
+        <WebButton icon="link" href={page.link}>
+          {t('Open the website')}
+        </WebButton>
+      </div>
+    );
   return (
     <figure className="w-27.5">
-      <div className="h-33.5 overflow-hidden rounded-field bg-peach">
+      <button
+        type="button"
+        aria-label={t('Open page {n}', { n: number })}
+        onClick={onOpen}
+        className="block h-33.5 w-full press overflow-hidden rounded-field bg-peach"
+      >
         {address && <img src={address} alt="" className="size-full object-cover object-top" />}
-      </div>
-      <figcaption className="mt-1.5">Page {number}</figcaption>
+      </button>
+      <figcaption className="mt-1.5">{t('Page {n}', { n: number })}</figcaption>
     </figure>
   );
 }

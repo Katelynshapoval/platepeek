@@ -8,6 +8,7 @@ const STATUS: Record<ProblemCode, number> = {
   searches: 429,
   busy: 502,
   unreadable: 422,
+  'no-menu': 422,
   'bad-file': 400,
   setup: 500,
 };

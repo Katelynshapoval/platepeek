@@ -1,8 +1,9 @@
 import { db, type Dish, type PageProblem } from '../data/db';
 import { addPhoto, setMainPhoto } from '../data/menus';
-import type { FoundPhoto } from '../../shared/types';
+import type { FoundPhoto, GuestPhoto } from '../../shared/types';
 import { copyPhoto, findPhotos, problemOf } from './api';
 import { preparePhoto } from './image';
+import { searchKey, toKey } from './text';
 
 // Limits that keep searches few and the phone fast.
 const PHOTOS_PER_DISH = 3;
@@ -36,12 +37,13 @@ function addJob(job: () => Promise<void>) {
   void runJobs();
 }
 
-// Gives the photo addresses for a dish. Only a dish never seen before costs a search.
-export async function photosFor(dish: Pick<Dish, 'name' | 'key' | 'kind'>) {
-  const known = await db.searches.get(dish.key);
+// Gives the photo addresses for a dish. Only words never searched before cost a search.
+export async function photosFor(dish: Pick<Dish, 'name' | 'look' | 'kind'>) {
+  const key = searchKey(dish);
+  const known = await db.searches.get(key);
   if (known) return known.photos;
-  const photos = await findPhotos(dish.name, dish.kind === 'drink');
-  await db.searches.put({ key: dish.key, photos });
+  const photos = await findPhotos(dish.look || dish.name, dish.kind === 'drink', !!dish.look);
+  await db.searches.put({ key, photos });
   return photos;
 }
 
@@ -57,6 +59,7 @@ const attachPhoto = (dishId: string, photoId: string) =>
   db.transaction('rw', db.dishes, db.photos, async () => {
     if (!(await db.photos.get(photoId))) return false;
     await db.dishes.where({ id: dishId }).modify((dish) => {
+      if (dish.photoState === 'off') return;
       if (!dish.photoIds.includes(photoId)) dish.photoIds.push(photoId);
       dish.photoState = 'ready';
     });
@@ -67,7 +70,8 @@ const attachPhoto = (dishId: string, photoId: string) =>
 async function fill(dishId: string, found: FoundPhoto[], wanted: number) {
   for (const [index, photo] of found.entries()) {
     const dish = await db.dishes.get(dishId);
-    if (!dish) return;
+    // The photos can be switched off while they are still being copied.
+    if (!dish || dish.photoState === 'off') return;
     if (dish.photoIds.length >= wanted) {
       // The other photos wait until every dish on screen has its first one.
       if (wanted < PHOTOS_PER_DISH) addJob(() => fill(dishId, found.slice(index), PHOTOS_PER_DISH));
@@ -88,6 +92,9 @@ async function loadPhotos(dishId: string) {
   const dish = await db.dishes.get(dishId);
   if (!dish || dish.photoState !== 'waiting') return;
   try {
+    // The café's own photo is better than any search, and free.
+    if (dish.webPhoto) await fill(dishId, [dish.webPhoto], 1);
+    if ((await db.dishes.get(dishId))?.photoIds.length) return;
     if (Date.now() < pausedUntil) throw new Error('Paused');
     await fill(dishId, await photosFor(dish), 1);
     const after = await db.dishes.get(dishId);
@@ -96,7 +103,10 @@ async function loadPhotos(dishId: string) {
     const problem: PageProblem = problemOf(error);
     // Without searches or access, asking for every other dish would fail too.
     if (problem === 'searches' || problem === 'no-access') pausedUntil = Date.now() + PAUSE;
-    await db.dishes.update(dishId, { photoState: 'failed' });
+    await db.dishes
+      .where({ id: dishId })
+      .filter(({ photoState }) => photoState === 'waiting')
+      .modify({ photoState: 'failed' });
   }
 }
 
@@ -116,4 +126,43 @@ export async function retryFailedPhotos() {
 // Saves an own photo and shows it first.
 export async function addOwnPhoto(dishId: string, file: Blob) {
   await setMainPhoto(dishId, await addPhoto(await preparePhoto(file), true));
+}
+
+// Searches with other words, and uses them for this dish from now on.
+export async function searchAgain(dishId: string, words: string) {
+  await db.dishes.update(dishId, { look: words.trim().slice(0, 120) });
+}
+
+// True if all words of the dish stand together in the text.
+const mentions = (text: string, key: string) =>
+  key.length > 2 && ` ${toKey(text)} `.includes(` ${key} `);
+
+// Sorts guest photos for one dish. Those whose caption or review names the dish come first.
+export function sortGuestPhotos(photos: GuestPhoto[], key: string) {
+  const points = ({ caption, text }: GuestPhoto) =>
+    mentions(caption, key) ? 2 : mentions(text, key) ? 1 : 0;
+  return photos
+    .map((guest) => ({ guest, points: points(guest) }))
+    .sort((a, b) => b.points - a.points);
+}
+
+// Gives dishes the photos guests took of them. Only a caption, or a review with a single photo, is
+// clear enough to do this without asking.
+export async function giveGuestPhotos(menuId: string, photos: GuestPhoto[]) {
+  const alone = (guest: GuestPhoto) =>
+    guest.text !== '' && photos.filter(({ text }) => text === guest.text).length === 1;
+  let used = 0;
+  for (const dish of await db.dishes.where({ menuId }).toArray()) {
+    const match =
+      photos.find(({ caption }) => mentions(caption, dish.key)) ??
+      photos.find((guest) => alone(guest) && mentions(guest.text, dish.key));
+    if (!match) continue;
+    try {
+      await setMainPhoto(dish.id, await keepPhoto(match.photo));
+      used++;
+    } catch {
+      continue;
+    }
+  }
+  return used;
 }

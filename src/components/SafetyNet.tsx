@@ -1,6 +1,7 @@
 import { Component, type ReactNode } from 'react';
 import { Button } from './Button';
 import { Message } from './Message';
+import { t } from '../lib/i18n';
 
 // Shows a normal screen instead of an empty page if something unexpected breaks.
 export class SafetyNet extends Component<{ children: ReactNode }, { broken: boolean }> {
@@ -16,14 +17,14 @@ export class SafetyNet extends Component<{ children: ReactNode }, { broken: bool
       <Message
         tone="peach"
         art="cover"
-        title="Something went wrong"
+        title={t('Something went wrong')}
         actions={
           <Button look="main" onClick={() => location.assign('/')}>
-            Open PlatePeek again
+            {t('Open PlatePeek again')}
           </Button>
         }
       >
-        <p>Your saved menus are still on this phone.</p>
+        <p>{t('Your saved menus are still on this phone.')}</p>
       </Message>
     );
   }

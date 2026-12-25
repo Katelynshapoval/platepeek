@@ -1,0 +1,78 @@
+import { useState } from 'react';
+import { Button } from '../components/Button';
+import { Chips, Field, Form } from '../components/Form';
+import { Gone } from '../components/Gone';
+import { Actions, Band, Page, PageTitle } from '../components/Page';
+import { PriceField } from '../components/PriceField';
+import { useMenu } from '../data/hooks';
+import { addDish } from '../data/menus';
+import { DISH_CATEGORIES } from '../lib/categories';
+import { goBack } from '../lib/navigation';
+import { saveWithToast } from '../lib/toast';
+import { named, t } from '../lib/i18n';
+
+// Adds a dish that the AI missed. Its photo is found like any other.
+export function AddDish({ id }: { id: string }) {
+  const menu = useMenu(id);
+  const [name, setName] = useState('');
+  const [price, setPrice] = useState('');
+  const [section, setSection] = useState('');
+  const [ingredients, setIngredients] = useState('');
+  const [kind, setKind] = useState<(typeof DISH_CATEGORIES)[number][0]>('savoury');
+  const [error, setError] = useState('');
+  if (menu === null) return <Gone to="/menus" />;
+  if (!menu) return null;
+  const back = `/menu/${id}/edit`;
+
+  const save = async () => {
+    if (!name.trim()) return setError(t('The dish needs a name.'));
+    const values = {
+      name: name.trim(),
+      price: price.trim(),
+      section: section.trim(),
+      ingredients: ingredients.trim(),
+      kind,
+    };
+    if (await saveWithToast(() => addDish(menu, values), t('Dish added'))) goBack(back);
+  };
+
+  return (
+    <Page title={t('Add a dish')} tone="cream" top="peach">
+      <Form onSubmit={() => void save()} className="flex flex-1 flex-col">
+        <Band tone="peach" next="cream" shape={1}>
+          <PageTitle title={t('Add a dish')} tone="peach" back={back} />
+          <div className="flex flex-wrap gap-2.5 px-5">
+            <Field
+              label={t('Name')}
+              value={name}
+              onValue={setName}
+              error={error}
+              className="flex-1"
+            />
+            <PriceField label={t('Price')} value={price} onValue={setPrice} className="w-3/10" />
+          </div>
+        </Band>
+        <div className="flex flex-col gap-3.5 px-5 pt-4 pb-4">
+          <Field label={t('Section')} value={section} onValue={setSection} maxLength={80} />
+          <Field
+            label={t('Made with')}
+            value={ingredients}
+            onValue={setIngredients}
+            maxLength={400}
+          />
+          <Chips
+            label={t('Category')}
+            options={named(DISH_CATEGORIES)}
+            value={kind}
+            onValue={setKind}
+          />
+        </div>
+        <Actions tone="cream">
+          <Button look="main" type="submit">
+            {t('Add to the menu')}
+          </Button>
+        </Actions>
+      </Form>
+    </Page>
+  );
+}

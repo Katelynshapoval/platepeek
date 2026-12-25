@@ -10,7 +10,9 @@ import { keepPhoto, photosFor } from '../lib/photos';
 import { googleImages, toKey } from '../lib/text';
 import type { AnyProblem } from '../lib/problems';
 import { saveWithToast } from '../lib/toast';
+import { openViewer } from '../lib/viewer';
 import { Problem } from './Problem';
+import { t } from '../lib/i18n';
 
 // One large photo and two small ones.
 const PHOTOS = 3;
@@ -34,7 +36,7 @@ export function TypeDish() {
     const ids: string[] = [];
     setResult({ name: wanted, ids, done: false });
     try {
-      for (const found of await photosFor({ name: wanted, key: toKey(wanted), kind: '' })) {
+      for (const found of await photosFor({ name: wanted, look: '', kind: '' })) {
         if (turn !== latest.current) return;
         if (ids.length === PHOTOS) break;
         const id = await keepPhoto(found).catch(() => null);
@@ -75,14 +77,35 @@ export function TypeDish() {
   const picture = (index: number, className: string) => {
     const id = result?.ids[index];
     if (id)
-      return <Photo id={id} alt={`${result.name}, photo ${index + 1}`} className={className} />;
+      return (
+        <button
+          type="button"
+          aria-label={t('Open photo {n}', { n: index + 1 })}
+          className="block w-full press"
+          onClick={() =>
+            openViewer(
+              result.ids.map((photo, place) => ({
+                id: photo,
+                alt: t('{name}, photo {n}', { name: result.name, n: place + 1 }),
+              })),
+              index,
+            )
+          }
+        >
+          <Photo
+            id={id}
+            alt={t('{name}, photo {n}', { name: result.name, n: index + 1 })}
+            className={className}
+          />
+        </button>
+      );
     return result?.done ? null : <Waiting className={className} />;
   };
 
   return (
-    <Page title="What’s the dish?" tone={result ? 'sage' : 'cream'} top="cream">
+    <Page title={t('What’s the dish?')} tone={result ? 'sage' : 'cream'} top="cream">
       <Band tone="cream" next={result ? 'sage' : undefined}>
-        <PageTitle title="What’s the dish?" tone="cream" back="/" />
+        <PageTitle title={t('What’s the dish?')} tone="cream" back="/" />
         <Form
           className="flex flex-col gap-2.5 px-5"
           onSubmit={() => {
@@ -91,7 +114,7 @@ export function TypeDish() {
           }}
         >
           <Field
-            label="Name on the menu"
+            label={t('Name on the menu')}
             value={name}
             enterKeyHint="search"
             onValue={(value) => {
@@ -101,7 +124,7 @@ export function TypeDish() {
             }}
           />
           <Button look="main" type="submit" disabled={!toKey(name)}>
-            Show me
+            {t('Show me')}
           </Button>
         </Form>
       </Band>
@@ -109,7 +132,7 @@ export function TypeDish() {
         <>
           <div className="px-4 pt-3 pb-4">
             <h2 className="mb-3 script text-section" role="status">
-              {nothing ? 'No photos found' : 'It looks like this'}
+              {nothing ? t('No photos found') : t('It looks like this')}
             </h2>
             {!nothing && (
               <>
@@ -124,7 +147,7 @@ export function TypeDish() {
           </div>
           <Actions tone="sage">
             {nothing ? (
-              <WebButton href={googleImages(result.name)}>Search on Google</WebButton>
+              <WebButton href={googleImages(result.name)}>{t('Search on Google')}</WebButton>
             ) : (
               <Button
                 look="main"
@@ -134,11 +157,12 @@ export function TypeDish() {
                   setSaving(true);
                   latest.current++;
                   const add = () => addFavourite({ name: result.name, photoIds: result.ids });
-                  if (await saveWithToast(add, 'Saved to Favourites')) replaceWith('/favourites');
+                  if (await saveWithToast(add, t('Saved to Favourites')))
+                    replaceWith('/favourites');
                   else setSaving(false);
                 }}
               >
-                Save to Favourites
+                {t('Save to Favourites')}
               </Button>
             )}
           </Actions>

@@ -1,10 +1,13 @@
+import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
 import { Button, FileButton, PILL, CoverBackButton } from '../components/Button';
 import { Flower, Wave } from '../components/Decoration';
+import { GroupCard } from '../components/GroupCard';
+import { beat } from '../components/HeartButton';
 import { NoteCard } from '../components/NoteCard';
 import { Actions, Page, SideBySide } from '../components/Page';
 import { PhotoStrip } from '../components/PhotoStrip';
-import type { Dish } from '../data/db';
+import { db, type Dish } from '../data/db';
 import { toggleFavourite } from '../lib/favourites';
 import { goBack, useOnline } from '../lib/navigation';
 import { addOwnPhoto, wantPhotos } from '../lib/photos';
@@ -12,6 +15,7 @@ import { priceLabel } from '../lib/text';
 import { fileProblem, type AnyProblem } from '../lib/problems';
 import { toast } from '../lib/toast';
 import { Problem } from './Problem';
+import { t } from '../lib/i18n';
 
 // One dish from a menu, with its photos, price and note.
 export function DishView({ dish }: { dish: Dish }) {
@@ -27,19 +31,25 @@ export function DishView({ dish }: { dish: Dish }) {
     try {
       if (!file) return;
       await addOwnPhoto(dish.id, file);
-      toast('Photo added');
+      toast(t('Photo added'));
     } catch (error) {
       setProblem(fileProblem(error));
     }
   };
 
-  const back = dish.menuId ? `/menu/${dish.menuId}` : '/favourites';
+  const set = useLiveQuery(() => (dish.setId ? db.sets.get(dish.setId) : undefined), [dish.setId]);
+
+  const back = dish.setId
+    ? `/set/${dish.setId}`
+    : dish.menuId
+      ? `/menu/${dish.menuId}`
+      : '/favourites';
   if (problem)
     return <Problem problem={problem} back={`/dish/${dish.id}`} onRetry={() => setProblem(null)} />;
 
   const price = priceLabel(dish);
   // For example "€8.50 at Café Marlow", or only the part that is known.
-  const where = [price, dish.cafe && `${price ? 'at' : 'At'} ${dish.cafe}`]
+  const where = [price, dish.cafe && t(price ? 'at {cafe}' : 'At {cafe}', { cafe: dish.cafe })]
     .filter(Boolean)
     .join(' ');
   return (
@@ -53,36 +63,49 @@ export function DishView({ dish }: { dish: Dish }) {
           className={`${PILL} absolute! top-4 right-3.5`}
           onFiles={(files) => void addPhoto(files)}
         >
-          Add my photo
+          {t('Add my photo')}
         </FileButton>
         <Flower color="cream" className="absolute right-6 bottom-0" />
       </div>
       <div className="px-5 pt-2 pb-16">
         <h1 className="script text-title wrap-break-word">{dish.name}</h1>
         {where && <p className="mt-1.5 text-price font-extrabold tabular-nums">{where}</p>}
+        {set && (
+          <p className="mt-1.5">
+            {t('Part of')} <strong>{set.name}</strong>
+            {set.price && `, ${set.price}`}
+          </p>
+        )}
+        {dish.description && <p className="mt-3 wrap-break-word">{dish.description}</p>}
         {/* Ingredients that are not on the menu are marked as a guess */}
         {dish.ingredients && (
           <div className="mt-6">
-            <h2 className="font-extrabold">{dish.printed ? 'Made with' : 'Usually made with'}</h2>
+            <h2 className="font-extrabold">
+              {dish.printed ? t('Made with') : t('Usually made with')}
+            </h2>
             <p className="wrap-break-word">{dish.ingredients}</p>
           </div>
         )}
         <NoteCard dish={dish} />
+        <GroupCard dish={dish} />
       </div>
       {/* Edit and heart always stay in reach of the thumb */}
       <Actions tone="cream" icing>
         <SideBySide>
           <Button icon="edit" to={`/dish/${dish.id}/edit`}>
-            Edit
+            {t('Edit')}
           </Button>
           <Button
             look="main"
             icon="heart"
             iconFilled={dish.saved === 1}
             aria-pressed={dish.saved === 1}
-            onClick={() => void toggleFavourite(dish)}
+            onClick={(event) => {
+              if (!dish.saved) beat(event.currentTarget);
+              void toggleFavourite(dish);
+            }}
           >
-            {dish.saved ? 'Saved' : 'Save'}
+            {dish.saved ? t('Saved') : t('Save')}
           </Button>
         </SideBySide>
       </Actions>

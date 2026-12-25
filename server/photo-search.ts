@@ -72,7 +72,7 @@ const services = (): Service[] => [
         method: 'POST',
         signal,
         headers: { 'x-api-key': key, 'content-type': 'application/json' },
-        body: JSON.stringify({ q: `${dish} ${hint}`, num: 10 }),
+        body: JSON.stringify({ q: `${dish} ${hint}`.trim(), num: 10 }),
       });
       return (data.images ?? []).map((image) => ({
         url: text(image.imageUrl),
@@ -89,7 +89,7 @@ const services = (): Service[] => [
     search: async (dish, hint, key, signal) => {
       const query = new URLSearchParams({
         engine: 'google_images',
-        q: `${dish} ${hint}`,
+        q: `${dish} ${hint}`.trim(),
         api_key: key,
       });
       const data = await ask(`https://serpapi.com/search.json?${query}`, { signal });
@@ -120,9 +120,15 @@ const services = (): Service[] => [
 ];
 
 // Tries each service until one finds photos. Fails only if none of them could answer.
-export async function searchPhotos(dish: string, drink: boolean, signal: AbortSignal) {
-  // One extra word keeps names like "Corona" from finding something that is not on a plate.
-  const hint = drink ? 'drink' : 'food';
+export async function searchPhotos(
+  dish: string,
+  drink: boolean,
+  signal: AbortSignal,
+  exact = false,
+) {
+  // Words that already say what it is are used as they are. Otherwise one extra word
+  // keeps names like "Corona" from finding something that is not on a plate.
+  const hint = exact ? '' : drink ? 'drink' : 'food';
   let answered = false;
   for (const { key, search } of services()) {
     if (!key) continue;

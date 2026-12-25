@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { t } from '../lib/i18n';
 
 // The drawing on the first screen: soft colour shapes with thin lines that sit a little beside them.
 export function BreakfastArt({ className }: { className: string }) {
@@ -6,7 +7,7 @@ export function BreakfastArt({ className }: { className: string }) {
     <svg
       viewBox="0 0 390 300"
       role="img"
-      aria-label="Drawing of pancakes with a strawberry, orange juice and a cup of coffee"
+      aria-label={t('Drawing of pancakes with a strawberry, orange juice and a cup of coffee')}
       className={className}
     >
       <circle cx="195" cy="158" r="124" className="fill-leaf" />
@@ -54,7 +55,8 @@ export function BreakfastArt({ className }: { className: string }) {
       <Lines>
         <path d={CUP} />
         <path d="M356 214h6a12 12 0 0 1 0 24h-9M292 268h70" />
-        <path d="M318 188c-7-8 7-14 0-24M335 188c-7-8 7-14 0-24" />
+        <path className="steam" d="M318 188c-7-8 7-14 0-24" />
+        <path className="steam steam-late" d="M335 188c-7-8 7-14 0-24" />
       </Lines>
     </svg>
   );

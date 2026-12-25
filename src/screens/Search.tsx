@@ -7,6 +7,7 @@ import { Field } from '../components/Form';
 import { Actions, Band, Page, PageTitle } from '../components/Page';
 import { db } from '../data/db';
 import { count, toKey } from '../lib/text';
+import { t } from '../lib/i18n';
 
 // Remembers the words, so they are still there after looking at a dish.
 let lastWords = '';
@@ -27,12 +28,12 @@ export function Search() {
   const tone = nothing ? 'sage' : 'peach';
 
   return (
-    <Page title="Search my menus" tone={tone} top="cream">
+    <Page title={t('Search my menus')} tone={tone} top="cream">
       <Band tone="cream" next={tone}>
-        <PageTitle title="Search my menus" tone="cream" back="/menus" />
+        <PageTitle title={t('Search my menus')} tone="cream" back="/menus" />
         <div className="px-5">
           <Field
-            label="Dish"
+            label={t('Dish')}
             enterKeyHint="search"
             value={words}
             onValue={(value) => {
@@ -48,13 +49,13 @@ export function Search() {
           <Art name="bowl" />
           <div className="px-5 pb-4">
             <h2 className="mb-2 script text-[2rem] leading-[1.08] wrap-break-word">
-              No {words.trim()} in your menus
+              {t('No {words} in your menus', { words: words.trim() })}
             </h2>
-            <p>Use the words printed on the menu, or see what the dish looks like.</p>
+            <p>{t('Use the words printed on the menu, or see what the dish looks like.')}</p>
           </div>
           <Actions tone="sage">
             <Button look="main" to={`/type?dish=${encodeURIComponent(words.trim())}`}>
-              Show me photos of {words.trim()}
+              {t('Show me photos of {words}', { words: words.trim() })}
             </Button>
           </Actions>
         </>
@@ -62,8 +63,11 @@ export function Search() {
         <div className="px-4 pt-3 pb-7">
           <p role="status" className="mx-1 mb-3 font-extrabold">
             {found?.length
-              ? `${count(found.length, 'dish')} in ${count(menus, 'menu')}`
-              : 'Type a word from a menu'}
+              ? t('{dishes} in {menus}', {
+                  dishes: count(found.length, 'dish'),
+                  menus: count(menus, 'menu'),
+                })
+              : t('Type a word from a menu')}
           </p>
           <div className="flex flex-col gap-2.5">
             {found?.map((dish) => (

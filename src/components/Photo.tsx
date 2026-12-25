@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { db } from '../data/db';
 import { Flower } from './Decoration';
 
@@ -14,22 +14,37 @@ function addressOf(id: string, picture: Blob) {
   return address;
 }
 
-type Props = { id?: string; alt: string; className: string };
-
-// A saved photo. The space is always reserved, so nothing jumps when it appears.
-export function Photo({ id, alt, className }: Props) {
+// The address of a saved photo, as soon as it is loaded.
+export function usePhotoAddress(id?: string) {
   const known = id ? addresses.get(id) : undefined;
   const photo = useLiveQuery(() => (id && !known ? db.photos.get(id) : undefined), [id, known]);
-  const address = known ?? (id && photo?.id === id ? addressOf(id, photo.picture) : undefined);
-  if (!address) return <Waiting className={className} />;
-  return <img src={address} alt={alt} className={`block bg-leaf object-cover ${className}`} />;
+  return known ?? (id && photo?.id === id ? addressOf(id, photo.picture) : undefined);
 }
 
-// Keeps the place of a photo that is still loading.
-export function Waiting({ className }: { className: string }) {
+// "dish" lets the photo glide to the next page when that dish is opened.
+type Props = { id?: string; alt: string; className: string; dish?: string };
+
+// A saved photo. The space is always reserved, so nothing jumps when it appears.
+export function Photo({ id, alt, className, dish }: Props) {
+  // A photo that is already known shows at once. A new one fades in.
+  const [isNew] = useState(() => !id || !addresses.has(id));
+  const address = usePhotoAddress(id);
+  if (!address) return <Waiting className={className} dish={dish} />;
   return (
-    <span className={`flex items-center justify-center bg-leaf ${className}`}>
-      <Flower color="milk" />
+    <img
+      src={address}
+      alt={alt}
+      data-photo={dish}
+      className={`block bg-leaf object-cover ${isNew ? 'fade-in' : ''} ${className}`}
+    />
+  );
+}
+
+// Keeps the place of a photo that is still loading. The flower turns slowly meanwhile.
+export function Waiting({ className, dish }: { className: string; dish?: string }) {
+  return (
+    <span data-photo={dish} className={`flex items-center justify-center bg-leaf ${className}`}>
+      <Flower color="milk" className="flower-turn" />
     </span>
   );
 }

@@ -1,6 +1,7 @@
 import { Button } from '../components/Button';
 import { Message } from '../components/Message';
 import { markInstallSeen, openInstallWindow } from '../lib/install';
+import { t } from '../lib/i18n';
 
 // iPhones have no install window, so they get a written explanation.
 const isApple = /iPhone|iPad|Macintosh/.test(navigator.userAgent);
@@ -15,23 +16,23 @@ export function Install({ onDone }: { onDone: () => void }) {
     <Message
       tone="sage"
       art="phone"
-      title="Put it on your phone"
+      title={t('Put it on your phone')}
       actions={
         <>
           {!isApple && (
             <Button look="main" onClick={async () => (await openInstallWindow()) && finish()}>
-              Add to my phone
+              {t('Add to my phone')}
             </Button>
           )}
-          <Button onClick={finish}>Not now</Button>
+          <Button onClick={finish}>{t('Not now')}</Button>
         </>
       }
     >
       <p>
-        It opens like an app there, and your phone is less likely to clear your saved menus.{' '}
+        {t('It opens like an app there, and your phone is less likely to clear your saved menus.')}{' '}
         {isApple
-          ? 'Tap Share, then Add to Home Screen.'
-          : 'If nothing happens, open the browser’s menu and choose Add to Home screen.'}
+          ? t('Tap Share, then Add to Home Screen.')
+          : t('If nothing happens, open the browser’s menu and choose Add to Home screen.')}
       </p>
     </Message>
   );

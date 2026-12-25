@@ -1,7 +1,7 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { FoundPhoto, ProblemCode, ReadDish } from '../../shared/types';
+import type { FoundPhoto, GuestPhoto, Place, ProblemCode, ReadDish } from '../../shared/types';
 
-export type Source = 'photo' | 'glovo' | 'ubereats';
+export type Source = 'photo' | 'glovo' | 'ubereats' | 'web';
 export type Kind = ReadDish['kind'] | 'home';
 
 // A scanned menu.
@@ -10,14 +10,41 @@ export type Menu = {
   cafe: string;
   source: Source;
   createdAt: number;
+  // What the café serves, such as "crêpes". It decides which photos are searched.
+  food: string;
+  // True once the person typed it, so the AI no longer changes it.
+  foodByHand: boolean;
+  town: string;
+  // True if the person wants the menu without suggested photos.
+  noPhotos?: boolean;
+  // The café on Google Maps, and the photos its guests took.
+  place?: Place & { photos: GuestPhoto[] };
 };
 
-// One picture of a menu. It is saved before reading, so nothing is lost if reading stops.
+// A menu with one fixed price, such as a "menú del día". Its dishes point to it.
+export type SetMenu = {
+  id: string;
+  menuId: string;
+  order: number;
+  name: string;
+  price: string;
+  includes: string;
+  notes: string;
+  // The dish the person wants from each course.
+  picks: Record<number, string>;
+  old: 0 | 1;
+};
+
+// A section of Favourites that the person made.
+export type Group = { id: string; name: string; order: number };
+
+// One picture or web address of a menu. It is saved before reading, so nothing is lost if reading stops.
 export type MenuPage = {
   id: string;
   menuId: string;
   order: number;
-  picture: Blob;
+  picture?: Blob;
+  link?: string;
   // True for the next piece of a long screenshot, which can start in the middle of a section.
   continues: boolean;
   status: 'waiting' | 'reading' | 'done' | 'failed';
@@ -40,17 +67,32 @@ export type Dish = {
   key: string;
   price: string;
   section: string;
+  // The printed text about the dish.
+  description: string;
   ingredients: string;
   printed: boolean;
   kind: Kind | '';
   note: string;
   recipe: string;
+  // The words that find its photos. Empty means that the name is enough.
+  look: string;
+  // A photo from the café's own website, which needs no search.
+  webPhoto?: FoundPhoto;
+  // Only for dishes of a set menu: which one, which course, and whether one dish is picked.
+  setId: string;
+  course: number;
+  choose: boolean;
+  // The own sections of Favourites it belongs to.
+  groupIds: string[];
+  // 1 while the menu is read again and this dish was not found again yet.
+  old: 0 | 1;
   // Dexie cannot search by true or false, so these are 1 or 0.
   saved: 0 | 1;
   own: 0 | 1;
   savedAt: number;
   photoIds: string[];
-  photoState: 'waiting' | 'ready' | 'none' | 'failed';
+  // Off means that no photo is wanted until the person asks for one.
+  photoState: 'waiting' | 'ready' | 'none' | 'failed' | 'off';
 };
 
 // A photo of a dish, shared by all dishes with the same name.
@@ -72,7 +114,9 @@ export type Cost = { menuId: string; cafe: string; at: number; pages: number; co
 export const db = new Dexie('platepeek') as Dexie & {
   menus: EntityTable<Menu, 'id'>;
   pages: EntityTable<MenuPage, 'id'>;
+  sets: EntityTable<SetMenu, 'id'>;
   dishes: EntityTable<Dish, 'id'>;
+  groups: EntityTable<Group, 'id'>;
   photos: EntityTable<Photo, 'id'>;
   searches: EntityTable<Search, 'key'>;
   costs: EntityTable<Cost, 'menuId'>;
@@ -87,3 +131,27 @@ db.version(1).stores({
   searches: 'key',
   costs: 'menuId, at',
 });
+
+// Version 2 adds set menus and own sections, and gives everything saved before the new fields.
+db.version(2)
+  .stores({ sets: 'id, menuId', groups: 'id, order' })
+  .upgrade(async (saved) => {
+    await saved.table('menus').toCollection().modify({ food: '', foodByHand: false, town: '' });
+    await saved.table('dishes').toCollection().modify({
+      description: '',
+      look: '',
+      setId: '',
+      course: 0,
+      choose: false,
+      groupIds: [],
+      old: 0,
+    });
+    // Uploads from before the phone had its private link left empty menus behind.
+    for (const id of (await saved.table('menus').toCollection().primaryKeys()) as string[]) {
+      const pages = (await saved.table('pages').where({ menuId: id }).toArray()) as MenuPage[];
+      const refused = pages.every(({ problem }) => problem === 'no-access');
+      if (!refused || (await saved.table('dishes').where({ menuId: id }).count())) continue;
+      await saved.table('pages').where({ menuId: id }).delete();
+      await saved.table('menus').delete(id);
+    }
+  });

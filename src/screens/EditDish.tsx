@@ -1,31 +1,62 @@
+import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { Button, PILL } from '../components/Button';
 import { Confirm } from '../components/Confirm';
 import { DishPicture } from '../components/DishPicture';
-import { Chips, Field, Form } from '../components/Form';
+import { Chips, Field, Form, TextArea } from '../components/Form';
 import { Icon } from '../components/Icon';
 import { Actions, Band, Page, PageTitle, SideBySide } from '../components/Page';
+import { PriceField } from '../components/PriceField';
 import type { Dish } from '../data/db';
-import { deleteDish, editDish } from '../data/menus';
+import { deleteDish, editDish, menuDishes, menuSets } from '../data/menus';
 import { DISH_CATEGORIES } from '../lib/categories';
 import { go, goBack, replaceWith } from '../lib/navigation';
-import { saveWithToast } from '../lib/toast';
+import { openDishPhotos } from '../lib/dish-photos';
+import { deleteWithToast, saveWithToast } from '../lib/toast';
+import { named, t } from '../lib/i18n';
 
 // Corrects what the AI read, or removes the dish.
 export function EditDish({ dish }: { dish: Dish }) {
   const [name, setName] = useState(dish.name);
   const [price, setPrice] = useState(dish.price);
   const [ingredients, setIngredients] = useState(dish.ingredients);
+  const [description, setDescription] = useState(dish.description);
+  const [section, setSection] = useState(dish.section);
+  const [setId, setSetId] = useState(dish.setId);
+  const [course, setCourse] = useState(String(dish.course || 1));
+  // Only a menu with set menus asks where the dish belongs.
+  const sets = useLiveQuery(() => (dish.menuId ? menuSets(dish.menuId) : []), [dish.menuId]);
+  const mates = useLiveQuery(
+    async () =>
+      setId ? (await menuDishes(dish.menuId)).filter((other) => other.setId === setId) : [],
+    [dish.menuId, setId],
+  );
   const [kind, setKind] = useState(dish.kind);
   const [error, setError] = useState('');
   const [asking, setAsking] = useState(false);
   const back = `/dish/${dish.id}`;
+
+  // The courses that exist already, and one more.
+  const last = Math.max(0, ...(mates ?? []).map((mate) => mate.course));
+  const courses = Array.from({ length: last + 1 }, (_, index) => {
+    const number = String(index + 1);
+    return [number, number] as const;
+  });
 
   // Everything in the form, with the old name if the field is empty.
   const changes = () => ({
     name: name.trim() || dish.name,
     price: price.trim(),
     ingredients: ingredients.trim(),
+    description: description.trim(),
+    section: section.trim(),
+    setId,
+    course: setId ? Number(course) : 0,
+    // It follows the rule of the course it moves into.
+    choose:
+      setId === dish.setId && Number(course) === dish.course
+        ? dish.choose
+        : (mates ?? []).some((mate) => mate.course === Number(course) && mate.choose),
     kind,
     // Ingredients typed by hand are no longer a guess.
     printed: dish.printed || ingredients.trim() !== dish.ingredients,
@@ -33,19 +64,27 @@ export function EditDish({ dish }: { dish: Dish }) {
 
   const save = async () => {
     if (!name.trim()) {
-      setError('The dish needs a name.');
+      setError(t('The dish needs a name.'));
       return;
     }
-    if (await saveWithToast(() => editDish(dish.id, changes()), 'Changes saved')) goBack(back);
+    if (await saveWithToast(() => editDish(dish.id, changes()), t('Changes saved'))) goBack(back);
   };
 
   return (
-    <Page title="Edit this dish" tone="cream" top="peach">
+    <Page title={t('Edit this dish')} tone="cream" top="peach">
       <Form onSubmit={() => void save()} className="flex flex-1 flex-col">
         <Band tone="peach" next="cream" shape={1}>
-          <PageTitle title="Edit this dish" tone="peach" back={back} />
+          <PageTitle title={t('Edit this dish')} tone="peach" back={back} />
           <div className="relative mx-5">
-            <DishPicture dish={dish} className="h-47.5 w-full rounded-photo" />
+            <button
+              type="button"
+              aria-label={t('Open the photo')}
+              disabled={!dish.photoIds.length}
+              className="block w-full"
+              onClick={() => openDishPhotos(dish)}
+            >
+              <DishPicture dish={dish} className="h-47.5 w-full rounded-photo" />
+            </button>
             <button
               type="button"
               className={`${PILL} absolute right-3 bottom-3`}
@@ -56,26 +95,49 @@ export function EditDish({ dish }: { dish: Dish }) {
               }}
             >
               <Icon name="camera" />
-              {dish.photoIds.length ? 'Change photo' : 'Find a photo'}
+              {dish.photoIds.length ? t('Change photo') : t('Find a photo')}
             </button>
           </div>
         </Band>
         <div className="flex flex-col gap-3.5 px-5 pt-4 pb-4">
           {/* Name and price share a line */}
-          <div className="flex gap-2.5">
-            <Field label="Name" value={name} onValue={setName} error={error} className="flex-1" />
+          <div className="flex flex-wrap gap-2.5">
             <Field
-              label="Price"
-              value={price}
-              onValue={setPrice}
-              maxLength={40}
-              className="w-3/10"
+              label={t('Name')}
+              value={name}
+              onValue={setName}
+              error={error}
+              className="flex-1"
             />
+            <PriceField label={t('Price')} value={price} onValue={setPrice} className="w-3/10" />
           </div>
-          <Field label="Made with" value={ingredients} maxLength={400} onValue={setIngredients} />
+          <TextArea label={t('Description')} small value={description} onValue={setDescription} />
+          <Field
+            label={t('Made with')}
+            value={ingredients}
+            maxLength={400}
+            onValue={setIngredients}
+          />
+          {dish.menuId && (
+            <Field label={t('Section')} value={section} maxLength={80} onValue={setSection} />
+          )}
+          {!!sets?.length && (
+            <Chips
+              label={t('Belongs to')}
+              options={[
+                ['', t('Normal menu')] as const,
+                ...sets.map((set) => [set.id, set.name] as const),
+              ]}
+              value={setId}
+              onValue={setSetId}
+            />
+          )}
+          {setId && (
+            <Chips label={t('Course')} options={courses} value={course} onValue={setCourse} />
+          )}
           <Chips
-            label="Category"
-            options={DISH_CATEGORIES}
+            label={t('Category')}
+            options={named(DISH_CATEGORIES)}
             value={kind === 'home' ? '' : kind}
             onValue={setKind}
           />
@@ -84,21 +146,23 @@ export function EditDish({ dish }: { dish: Dish }) {
         <Actions tone="cream">
           {asking ? (
             <Confirm
-              question="Remove this dish?"
-              yes="Remove"
+              question={t('Remove this dish?')}
+              yes={t('Remove')}
               onNo={() => setAsking(false)}
-              onYes={() => {
-                replaceWith(dish.menuId ? `/menu/${dish.menuId}` : '/favourites');
-                void saveWithToast(() => deleteDish(dish.id), 'Dish removed');
+              onYes={async () => {
+                await replaceWith(dish.menuId ? `/menu/${dish.menuId}` : '/favourites');
+                await deleteWithToast(() => deleteDish(dish.id), t('Dish removed'));
               }}
             >
-              {dish.note && 'Your note about it is deleted too. '}You can’t undo this.
+              {dish.note
+                ? t('Your note about it is deleted too.')
+                : t('It disappears from this menu and from Favourites.')}
             </Confirm>
           ) : (
             <SideBySide>
-              <Button onClick={() => setAsking(true)}>Remove dish</Button>
+              <Button onClick={() => setAsking(true)}>{t('Remove dish')}</Button>
               <Button look="main" type="submit">
-                Save changes
+                {t('Save changes')}
               </Button>
             </SideBySide>
           )}

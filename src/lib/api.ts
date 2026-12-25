@@ -1,5 +1,5 @@
-import type { FoundPhoto, ReadEvent, Usage } from '../../shared/types';
-import type { PageProblem } from '../data/db';
+import type { FoundPhoto, GuestPhoto, Place, ReadEvent, Usage } from '../../shared/types';
+import type { MenuPage, PageProblem } from '../data/db';
 import { accessCode } from './access';
 
 // A failed request, with a code that says which screen explains it.
@@ -26,16 +26,29 @@ async function call(path: string, init: RequestInit = {}) {
 }
 
 // Sends a small request as JSON.
-const post = (path: string, data: unknown) =>
+const post = (path: string, data: unknown, signal?: AbortSignal) =>
   call(path, {
     method: 'POST',
+    signal,
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(data),
   });
 
-// Sends one menu page and gives back each dish as soon as it is read.
-export async function* readMenu(picture: Blob, signal: AbortSignal): AsyncGenerator<ReadEvent> {
-  const response = await call('read-menu', { method: 'POST', body: picture, signal });
+// Sends one menu page or its web address, and gives back each dish as soon as it is read.
+export async function* readMenu(
+  { picture, link }: Pick<MenuPage, 'picture' | 'link'>,
+  hint: string,
+  signal: AbortSignal,
+): AsyncGenerator<ReadEvent> {
+  const response = link
+    ? await post('read-link', { url: link, hint }, signal)
+    : await call('read-menu', {
+        method: 'POST',
+        body: picture,
+        signal,
+        // Headers only carry simple letters.
+        headers: { 'x-platepeek-hint': encodeURIComponent(hint) },
+      });
   const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
   let text = '';
   for (;;) {
@@ -50,14 +63,24 @@ export async function* readMenu(picture: Blob, signal: AbortSignal): AsyncGenera
 }
 
 // Finds photo addresses for a dish. This uses one search.
-export async function findPhotos(dish: string, drink: boolean) {
-  const response = await post('photos', { dish, drink });
+export async function findPhotos(dish: string, drink: boolean, exact: boolean) {
+  const response = await post('photos', { dish, drink, exact });
   return ((await response.json()) as { photos: FoundPhoto[] }).photos;
 }
 
 // Fetches one found photo through our server.
 export async function copyPhoto({ url, thumb, sig }: FoundPhoto) {
   return (await post('photo', { url, thumb, sig })).blob();
+}
+
+// Finds the café on Google Maps.
+export async function findPlaces(cafe: string, town: string) {
+  return ((await (await post('place', { cafe, town })).json()) as { places: Place[] }).places;
+}
+
+// Gets the photos its guests added there.
+export async function getGuestPhotos(id: string) {
+  return ((await (await post('place-photos', { id })).json()) as { photos: GuestPhoto[] }).photos;
 }
 
 // Gets the numbers for Settings.

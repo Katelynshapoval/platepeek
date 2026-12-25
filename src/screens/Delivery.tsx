@@ -4,9 +4,10 @@ import { Chips, Field } from '../components/Form';
 import { Actions, Band, Page, PageTitle } from '../components/Page';
 import { useNewMenu } from '../lib/use-new-menu';
 import { Problem } from './Problem';
+import { t, type Text } from '../lib/i18n';
 
 // Delivery apps share no menus, so screenshots are the way in.
-const STEPS = [
+const STEPS: Text[] = [
   'Open the café in Uber Eats or Glovo',
   'Take screenshots of its menu',
   'Come back and choose them here',
@@ -24,27 +25,35 @@ export function Delivery() {
   const [cafe, setCafe] = useState('');
   if (problem) return <Problem problem={problem} back="/delivery" onRetry={clear} />;
   return (
-    <Page title="From Uber Eats or Glovo" tone="cream" top="peach">
+    <Page title={t('From Uber Eats or Glovo')} tone="cream" top="peach">
       <Band tone="peach" next="cream">
-        <PageTitle title="From Uber Eats or Glovo" tone="peach" back="/" />
+        <PageTitle title={t('From Uber Eats or Glovo')} tone="peach" back="/" />
         <ol className="flex flex-col gap-3 px-5">
           {STEPS.map((step, index) => (
             <li key={step} className="flex items-center gap-3">
               <span className="flex size-8.5 shrink-0 items-center justify-center rounded-full bg-milk font-extrabold">
                 {index + 1}
               </span>
-              {step}
+              {t(step)}
             </li>
           ))}
         </ol>
       </Band>
       <div className="px-5 pt-5 pb-4">
-        <h2 className="mb-3 script text-section text-green">Where is it from?</h2>
+        <h2 className="mb-3 script text-section text-green">{t('Where is it from?')}</h2>
         {/* The app decides how prices are marked later */}
-        <Chips label="App" hideLabel options={APPS} value={app} onValue={setApp} />
-        <Field label="Café name" value={cafe} onValue={setCafe} maxLength={80} className="mt-5.5" />
+        <Chips label={t('App')} hideLabel options={APPS} value={app} onValue={setApp} />
+        <Field
+          label={t('Café name')}
+          value={cafe}
+          onValue={setCafe}
+          maxLength={80}
+          className="mt-5.5"
+        />
         <p className="mt-4">
-          Prices will be marked with the app’s name, because they can be different at the café.
+          {t(
+            'Prices will be marked with the app’s name, because they can be different at the café.',
+          )}
         </p>
       </div>
       {/* Choosing the screenshots starts reading right away */}
@@ -56,7 +65,7 @@ export function Delivery() {
           disabled={busy}
           onFiles={(files) => void start(files, app, cafe)}
         >
-          {busy ? 'Opening your pictures' : 'Choose screenshots'}
+          {busy ? t('Opening your pictures') : t('Choose screenshots')}
         </FileButton>
       </Actions>
     </Page>

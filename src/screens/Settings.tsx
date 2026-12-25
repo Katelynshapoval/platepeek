@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { Usage } from '../../shared/types';
 import { Button, WebButton } from '../components/Button';
-import { Field, Form } from '../components/Form';
+import { Chips, Field, Form } from '../components/Form';
 import { Actions, Band, Page, PageTitle } from '../components/Page';
 import { db } from '../data/db';
 import { accessCode, saveLink } from '../lib/access';
@@ -10,14 +10,16 @@ import { getUsage, problemOf } from '../lib/api';
 import { retryFailedPhotos } from '../lib/photos';
 import { count, dayName } from '../lib/text';
 import { toast } from '../lib/toast';
+import { LANGUAGES, locale, setLanguage, t, useLanguage } from '../lib/i18n';
 
 // Very small costs get a third digit, so they do not show as $0.00.
 const money = (amount: number) => `$${amount.toFixed(amount && amount < 0.01 ? 3 : 2)}`;
 
 // What scanning has cost, what is left, and the private link.
 export function Settings() {
+  const language = useLanguage();
   const [usage, setUsage] = useState<Usage | null>(null);
-  const [status, setStatus] = useState('Checking what is left');
+  const [status, setStatus] = useState(() => t('Checking what is left'));
   const [linked, setLinked] = useState(!!accessCode());
   const [changing, setChanging] = useState(false);
   const costs = useLiveQuery(() => db.costs.orderBy('at').reverse().toArray());
@@ -33,10 +35,10 @@ export function Settings() {
         const problem = problemOf(error);
         setStatus(
           problem === 'offline'
-            ? 'Costs need a connection.'
+            ? t('Costs need a connection.')
             : problem === 'no-access'
-              ? 'Your private link no longer works. Paste a new one below.'
-              : 'The costs can’t be shown right now.',
+              ? t('Your private link no longer works. Paste a new one below.')
+              : t('The costs can’t be shown right now.'),
         );
       },
     );
@@ -50,39 +52,56 @@ export function Settings() {
   const total = costs.reduce((sum, { cost }) => sum + cost, 0);
 
   return (
-    <Page title="Settings" tone="cream" top="sage">
+    <Page title={t('Settings')} tone="cream" top="sage">
       <Band tone="sage" next="cream" shape={1}>
-        <PageTitle title="Settings" tone="sage" back="/" />
+        <PageTitle title={t('Settings')} tone="sage" back="/" />
         {/* Each line only shows when its number is known */}
         <dl className="mx-5 rounded-card bg-milk py-1">
-          {usage?.month != null && <Line name="AI cost this month" value={money(usage.month)} />}
-          {costs.length > 0 && <Line name="Average per menu" value={money(total / costs.length)} />}
+          {usage?.month != null && (
+            <Line name={t('AI cost this month')} value={money(usage.month)} />
+          )}
+          {costs.length > 0 && (
+            <Line name={t('Average per menu')} value={money(total / costs.length)} />
+          )}
           {usage?.creditLeft != null && (
-            <Line name="AI credit left" value={money(usage.creditLeft)} />
+            <Line name={t('AI credit left')} value={money(usage.creditLeft)} />
           )}
           {usage?.leftToday != null && (
-            <Line name="AI limit left today" value={money(usage.leftToday)} />
+            <Line name={t('AI limit left today')} value={money(usage.leftToday)} />
           )}
           {usage?.searchesLeft != null && (
-            <Line name="Photo searches left" value={usage.searchesLeft.toLocaleString('en-GB')} />
+            <Line
+              name={t('Photo searches left')}
+              value={usage.searchesLeft.toLocaleString(locale())}
+            />
           )}
           {!usage && (
             <p className="px-4 py-2.5" role="status">
-              {linked ? status : 'This phone needs your private link to scan menus.'}
+              {linked ? status : t('This phone needs your private link to scan menus.')}
             </p>
           )}
         </dl>
       </Band>
       <div className="px-5 pt-4 pb-4">
+        {/* Changing it draws the whole app again, so there is nothing to save */}
+        <h2 className="mb-2.5 script text-section text-green">{t('Language')}</h2>
+        <Chips
+          label={t('Language')}
+          hideLabel
+          options={LANGUAGES}
+          value={language ?? 'en'}
+          onValue={setLanguage}
+        />
+        <p className="mt-2.5 mb-6">{t('Menus stay in their own language.')}</p>
         {costs.length > 0 && (
           <>
             {/* The last five menus and what they cost */}
-            <h2 className="mb-2.5 script text-section text-green">Last menus</h2>
+            <h2 className="mb-2.5 script text-section text-green">{t('Last menus')}</h2>
             <dl className="mb-4 rounded-card bg-milk py-1">
               {costs.slice(0, 5).map(({ menuId, cafe, at, pages, cost }) => (
                 <Line
                   key={menuId}
-                  name={cafe || 'Menu without a name'}
+                  name={cafe || t('Menu without a name')}
                   detail={`${dayName(at)}, ${count(pages, 'page')}`}
                   value={money(cost)}
                 />
@@ -90,31 +109,31 @@ export function Settings() {
             </dl>
           </>
         )}
-        <p>AI only reads menus. It never makes pictures.</p>
-        <h2 className="mt-6 mb-2.5 script text-section text-green">Private link</h2>
+        <p>{t('AI only reads menus. It never makes pictures.')}</p>
+        <h2 className="mt-6 mb-2.5 script text-section text-green">{t('Private link')}</h2>
         {/* The link itself is never shown, only that there is one */}
         {linked && !changing ? (
           <div className="flex items-center justify-between gap-3">
-            <p>This phone is linked and can scan menus.</p>
+            <p>{t('This phone is linked and can scan menus.')}</p>
             <button
               type="button"
               className="min-h-11 press font-extrabold underline underline-offset-3"
               onClick={() => setChanging(true)}
             >
-              Change
+              {t('Change')}
             </button>
           </div>
         ) : (
           <LinkForm
             onSaved={() => {
               setUsage(null);
-              setStatus('Checking what is left');
+              setStatus(t('Checking what is left'));
               setChanging(false);
               // Runs the check again with the new link.
               setLinked(false);
               setTimeout(() => setLinked(true));
               void retryFailedPhotos();
-              toast('This phone is linked');
+              toast(t('This phone is linked'));
             }}
           />
         )}
@@ -122,7 +141,7 @@ export function Settings() {
       {/* Each LangSmith region has its own address. This account is in the region AWS US. */}
       <Actions tone="cream">
         <WebButton icon="link" href="https://aws.smith.langchain.com">
-          See details in LangSmith
+          {t('See details in LangSmith')}
         </WebButton>
       </Actions>
     </Page>
@@ -138,11 +157,11 @@ function LinkForm({ onSaved }: { onSaved: () => void }) {
       className="flex flex-col gap-2.5"
       onSubmit={() => {
         if (saveLink(link)) onSaved();
-        else setError('That isn’t a complete PlatePeek link.');
+        else setError(t('That isn’t a complete PlatePeek link.'));
       }}
     >
       <Field
-        label="Paste your link"
+        label={t('Paste your link')}
         value={link}
         maxLength={300}
         onValue={setLink}
@@ -151,7 +170,7 @@ function LinkForm({ onSaved }: { onSaved: () => void }) {
         spellCheck={false}
       />
       <Button look="main" type="submit" disabled={!link.trim()}>
-        Link this phone
+        {t('Link this phone')}
       </Button>
     </Form>
   );

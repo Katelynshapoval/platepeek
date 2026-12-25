@@ -4,6 +4,7 @@ import { Wave } from './Decoration';
 import { RoundButton } from './Button';
 import { Icon, type IconName } from './Icon';
 import { BACKGROUND, titleColor, type Tone } from './tones';
+import { t, type Text } from '../lib/i18n';
 
 type PageProps = { title: string; tone: Tone; top?: Tone; children: ReactNode };
 
@@ -48,7 +49,7 @@ export function PageTitle({ title, tone, back }: TitleProps) {
     <header className="px-5 pt-3">
       <RoundButton
         icon="back"
-        label="Back"
+        label={t('Back')}
         plain
         className="-ml-3.5"
         onClick={() => goBack(back)}
@@ -88,7 +89,7 @@ export function SideBySide({ children }: { children: ReactNode }) {
 
 export type Tab = '/' | '/menus' | '/favourites';
 
-const TABS: { path: Tab; icon: IconName; name: string }[] = [
+const TABS: { path: Tab; icon: IconName; name: Text }[] = [
   { path: '/', icon: 'camera', name: 'Scan' },
   { path: '/menus', icon: 'menus', name: 'Menus' },
   { path: '/favourites', icon: 'heart', name: 'Favourites' },
@@ -97,8 +98,8 @@ const TABS: { path: Tab; icon: IconName; name: string }[] = [
 export function BottomMenu({ current }: { current: Tab }) {
   return (
     <nav
-      aria-label="Main"
-      className="sticky bottom-0 z-10 flex bg-milk px-3.5 pt-1.5 pb-[max(0.875rem,env(safe-area-inset-bottom))]"
+      aria-label={t('Main')}
+      className="sticky bottom-0 z-10 flex bg-milk px-3.5 pt-1.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] vt-menu"
     >
       {TABS.map(({ path, icon, name }) => {
         const active = path === current;
@@ -110,7 +111,7 @@ export function BottomMenu({ current }: { current: Tab }) {
             onClick={(event) => {
               event.preventDefault();
               if (active) window.scrollTo({ top: 0 });
-              else go(path);
+              else go(path, 'fade');
             }}
             className={`flex min-h-16 flex-1 press flex-col items-center justify-center gap-0.5 text-sm ${active ? 'font-extrabold' : ''}`}
           >
@@ -119,7 +120,7 @@ export function BottomMenu({ current }: { current: Tab }) {
             >
               <Icon name={icon} />
             </span>
-            {name}
+            {t(name)}
           </a>
         );
       })}

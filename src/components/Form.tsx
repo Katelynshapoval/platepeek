@@ -1,18 +1,20 @@
 import { useId, type ComponentProps, type ReactNode } from 'react';
 
-const LABEL = 'mb-1.5 block font-extrabold';
-const INPUT = 'border-green bg-milk rounded-field block w-full min-w-0 border-2 px-3.5';
+export const LABEL = 'mb-1.5 block font-extrabold';
+export const INPUT = 'border-green bg-milk rounded-field block w-full min-w-0 border-2 px-3.5';
 
 type FieldProps = {
   label: string;
   value: string;
   onValue: (value: string) => void;
   error?: string;
+  // A short explanation below the field.
+  hint?: string;
   className?: string;
 } & Omit<ComponentProps<'input'>, 'value' | 'onChange' | 'className'>;
 
 // A text field with its name above and its error below.
-export function Field({ label, value, onValue, error, className = '', ...rest }: FieldProps) {
+export function Field({ label, value, onValue, error, hint, className = '', ...rest }: FieldProps) {
   const id = useId();
   const errorId = error ? id : undefined;
   return (
@@ -28,6 +30,7 @@ export function Field({ label, value, onValue, error, className = '', ...rest }:
         onChange={(event) => onValue(event.target.value)}
         className={`${INPUT} h-13.5`}
       />
+      {hint && <span className="mt-1.5 block text-sm">{hint}</span>}
       {error && (
         <span id={errorId} role="alert" className="mt-1.5 block font-extrabold text-brick">
           {error}
@@ -37,10 +40,15 @@ export function Field({ label, value, onValue, error, className = '', ...rest }:
   );
 }
 
-type TextAreaProps = { label: string; value: string; onValue: (value: string) => void };
+type TextAreaProps = {
+  label: string;
+  value: string;
+  onValue: (value: string) => void;
+  small?: boolean;
+};
 
 // A larger field for several lines.
-export function TextArea({ label, value, onValue }: TextAreaProps) {
+export function TextArea({ label, value, onValue, small }: TextAreaProps) {
   return (
     <label className="block">
       <span className={LABEL}>{label}</span>
@@ -48,7 +56,7 @@ export function TextArea({ label, value, onValue }: TextAreaProps) {
         value={value}
         maxLength={2000}
         onChange={(event) => onValue(event.target.value)}
-        className={`${INPUT} h-47 resize-none py-3 leading-6`}
+        className={`${INPUT} ${small ? 'h-24' : 'h-47'} resize-none py-3 leading-6`}
       />
     </label>
   );
@@ -85,13 +93,40 @@ export function Chips<T extends string>({
             type="button"
             aria-pressed={value === id}
             onClick={() => onValue(id)}
-            className={`min-h-11.5 shrink-0 press rounded-full font-extrabold ${narrow ? 'px-2.5' : 'px-4.25'} ${value === id ? 'bg-green text-milk' : 'bg-leaf'}`}
+            className={`min-h-11.5 shrink-0 press-color rounded-full font-extrabold ${narrow ? 'px-2.5' : 'px-4.25'} ${value === id ? 'bg-green text-milk' : 'bg-leaf'}`}
           >
             {name}
           </button>
         ))}
       </div>
     </div>
+  );
+}
+
+type SwitchProps = { label: string; hint?: string; on: boolean; onChange: (on: boolean) => void };
+
+// One line that is switched on or off.
+export function Switch({ label, hint, on, onChange }: SwitchProps) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      onClick={() => onChange(!on)}
+      className="flex min-h-11 w-full items-center justify-between gap-3 text-left"
+    >
+      <span className="min-w-0">
+        <span className="block font-extrabold">{label}</span>
+        {hint && <span className="block text-sm">{hint}</span>}
+      </span>
+      <span
+        className={`flex h-8 w-14 shrink-0 items-center rounded-full border-2 border-green p-0.5 transition-colors duration-200 ${on ? 'bg-green' : 'bg-milk'}`}
+      >
+        <span
+          className={`size-6 rounded-full transition-transform duration-200 ease-out motion-reduce:transition-none ${on ? 'translate-x-6 bg-milk' : 'bg-green'}`}
+        />
+      </span>
+    </button>
   );
 }
 

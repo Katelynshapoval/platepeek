@@ -43,6 +43,7 @@
   --radius-photo: 1.5rem;
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
 @layer base {
@@ -109,14 +110,242 @@
   transition:
     opacity 200ms var(--ease-out),
     translate 200ms var(--ease-out);
+  /* It leaves the way it came. */
+  &[data-leaving='true'] {
+    opacity: 0;
+    translate: 0 0.75rem;
+  }
   @starting-style {
     opacity: 0;
     translate: 0 0.75rem;
   }
   @media (prefers-reduced-motion: reduce) {
     transition: opacity 200ms;
+    &[data-leaving='true'] {
+      translate: 0 0;
+    }
     @starting-style {
       translate: 0 0;
     }
+  }
+}
+
+/* A press effect for chips, which also change their colour. */
+@utility press-color {
+  transition:
+    scale 140ms var(--ease-out),
+    background-color 150ms ease,
+    color 150ms ease;
+  &:active {
+    scale: 0.97;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &:active {
+      scale: 1;
+      opacity: 0.75;
+    }
+  }
+}
+
+/* New cards and questions grow in a little. */
+@utility pop-in {
+  transition:
+    opacity 220ms var(--ease-out),
+    scale 220ms var(--ease-out);
+  @starting-style {
+    opacity: 0;
+    scale: 0.96;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: opacity 220ms;
+    @starting-style {
+      scale: 1;
+    }
+  }
+}
+
+@utility fade-in {
+  transition: opacity 250ms ease;
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+@utility viewer-in {
+  transition: opacity 200ms var(--ease-out);
+  &::backdrop {
+    background: var(--color-ink);
+  }
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+/* Cards that can be swiped sideways. The phone still scrolls up and down by itself. */
+@utility swipe-card {
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Drawings that move while something is loading. They only use the parts a phone moves easily. */
+@utility flower-turn {
+  animation: turn 3.2s linear infinite;
+}
+@utility plate-peek {
+  animation: peek 2.4s var(--ease-in-out) infinite alternate;
+}
+@utility plate-happy {
+  animation: happy 600ms var(--ease-out);
+}
+@utility plate-blink {
+  transform-origin: 60px 36px;
+  animation: blink 3.6s linear infinite;
+}
+@utility plate-look {
+  animation: look 2.8s var(--ease-in-out) infinite alternate;
+}
+@utility paper-shine {
+  animation: shine 2.8s var(--ease-in-out) infinite alternate;
+}
+@utility steam {
+  animation: steam 3s ease-in-out infinite;
+}
+@utility steam-late {
+  animation-delay: -1.5s;
+}
+
+@keyframes turn {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes peek {
+  from {
+    translate: 0 1.75rem;
+  }
+}
+@keyframes happy {
+  from {
+    translate: 0 1.5rem;
+  }
+  50% {
+    translate: 0 -0.5rem;
+  }
+}
+@keyframes blink {
+  0%,
+  94%,
+  100% {
+    scale: 1 1;
+  }
+  97% {
+    scale: 1 0.1;
+  }
+}
+@keyframes look {
+  from {
+    translate: -3px 0;
+  }
+  to {
+    translate: 3px 2px;
+  }
+}
+@keyframes shine {
+  to {
+    translate: 0 8rem;
+  }
+}
+@keyframes steam {
+  0% {
+    opacity: 0;
+    translate: 0 5px;
+  }
+  45% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flower-turn,
+  .plate-peek,
+  .plate-happy,
+  .plate-blink,
+  .plate-look,
+  .paper-shine,
+  .steam {
+    animation: none;
+  }
+}
+
+/* Changing pages. New pages come from the right, and earlier ones from the left. */
+@utility vt-menu {
+  view-transition-name: bottom-menu;
+}
+@utility vt-toast {
+  view-transition-name: toast;
+}
+
+/* The next tap already counts while the page still moves. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(root) {
+  animation: page-out 120ms ease both;
+}
+::view-transition-new(root) {
+  animation: page-in 220ms var(--ease-out) both;
+}
+:root[data-move='forward']::view-transition-new(root) {
+  animation-name: page-from-right;
+}
+:root[data-move='back']::view-transition-new(root) {
+  animation-name: page-from-left;
+}
+/* The photo of a dish glides from the list to its page and back. */
+::view-transition-group(dish-photo) {
+  animation-duration: 280ms;
+  animation-timing-function: var(--ease-in-out);
+}
+::view-transition-old(dish-photo),
+::view-transition-new(dish-photo) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes page-from-right {
+  from {
+    opacity: 0;
+    translate: 1.5rem 0;
+  }
+}
+@keyframes page-from-left {
+  from {
+    opacity: 0;
+    translate: -1.5rem 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-move]::view-transition-new(root) {
+    animation-name: page-in;
+  }
+  ::view-transition-group(*) {
+    animation-duration: 1ms;
   }
 }
