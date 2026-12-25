@@ -137,7 +137,7 @@ export function EditMenu({ id }: { id: string }) {
               several
               disabled={adding}
               onFiles={(files) => void addFiles(files)}
-              className="flex h-33.5 w-27.5 press flex-col items-center justify-center gap-2 rounded-field bg-leaf font-extrabold"
+              className="flex h-33.5 w-27.5 press flex-col items-center justify-center gap-2 rounded-field bg-leaf px-2 text-center font-extrabold"
             >
               {t('Add a page')}
             </FileButton>

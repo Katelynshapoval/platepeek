@@ -48,7 +48,8 @@ export function DishRow({ dish, detail }: Props) {
             {detail && <span className="block">{detail}</span>}
             {!detail && about && <span className="line-clamp-2 text-sm">{about}</span>}
             <span className="block tabular-nums">{priceLabel(dish)}</span>
-            {!hasPhoto && searching && <span className="block">{t('Finding a photo')}</span>}
+            {/* The turning flower shows it, and an extra line would make the list jump later */}
+            {!hasPhoto && searching && <span className="sr-only">{t('Finding a photo')}</span>}
             {missing && (
               <span className="mt-1 block font-extrabold underline underline-offset-3">
                 {t('Find a photo')}

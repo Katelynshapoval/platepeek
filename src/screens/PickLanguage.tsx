@@ -4,9 +4,9 @@ import { Page } from '../components/Page';
 import { LANGUAGES, setLanguage, type Language } from '../lib/i18n';
 
 // Each card greets in its own language, so no question is needed.
-const CARDS: Record<Language, { hello: string; look: string; flower: 'cream' | 'peach' }> = {
+const CARDS: Record<Language, { hello: string; look: string; flower: 'sage' | 'peach' }> = {
   en: { hello: 'Hello!', look: 'bg-leaf -rotate-2', flower: 'peach' },
-  es: { hello: '¡Hola!', look: 'bg-peach rotate-2', flower: 'cream' },
+  es: { hello: '¡Hola!', look: 'bg-peach rotate-2', flower: 'sage' },
 };
 
 // The very first screen, before a language is chosen.

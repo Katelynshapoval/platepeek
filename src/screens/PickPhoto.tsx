@@ -147,7 +147,7 @@ export function PickPhoto({ dish }: { dish: Dish }) {
               <PhotoSource id={id} className="absolute bottom-2 left-2" />
             </button>
             {id === chosen && (
-              <span className="pointer-events-none absolute right-2 bottom-2 flex size-9.5 items-center justify-center rounded-full bg-coral">
+              <span className="pointer-events-none absolute top-2 left-2 flex size-9.5 pop-in items-center justify-center rounded-full bg-coral">
                 <Icon name="check" className="size-5.5" />
               </span>
             )}

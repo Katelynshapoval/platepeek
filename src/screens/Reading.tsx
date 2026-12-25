@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button, FileButton, CoverBackButton } from '../components/Button';
 import { Flower, PeekingPlate } from '../components/Decoration';
 import { Field, Form, Switch, TextArea } from '../components/Form';
@@ -46,6 +46,8 @@ export function Reading({ id }: { id: string }) {
   const [name, setName] = useState<string | null>(null);
   const [link, setLink] = useState('');
   const [linkError, setLinkError] = useState('');
+  const [choosing, setChoosing] = useState(false);
+  const linkField = useRef<HTMLInputElement>(null);
   const [adding, setAdding] = useState(false);
   const [problem, setProblem] = useState<AnyProblem | null>(null);
 
@@ -109,8 +111,13 @@ export function Reading({ id }: { id: string }) {
   // Leaves the screen. Reading stops, and an empty menu is not kept.
   const open = async () => {
     const photoLink = menu.noPhotos ? '' : linkIn(link);
-    if (photoLink === null)
-      return setLinkError(t('That isn’t a web address. It looks like restaurant.com/menu'));
+    if (photoLink === null) {
+      setChoosing(true);
+      setLinkError(t('That isn’t a web address. It looks like restaurant.com/menu'));
+      // The field may be far above the button.
+      setTimeout(() => linkField.current?.focus());
+      return;
+    }
     if (busy) await stopReading(id);
     if (food !== null) await setFood(id, food);
     if (photoLink) await db.menus.update(id, { photoLink });
@@ -152,42 +159,69 @@ export function Reading({ id }: { id: string }) {
             void renameMenu(id, value.trim());
           }}
         />
-        {/* The AI works this out by itself. Correcting it finds better photos. */}
-        <Field
-          label={t('What kind of food is it?')}
-          hint={t('For example crêpes or pizza. It helps to find the right photos.')}
-          value={food ?? menu.food}
-          maxLength={80}
-          enterKeyHint="done"
-          onValue={setFoodName}
-          onBlur={() => {
-            if (food !== null) void setFood(id, food);
-          }}
-          onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
-          className="mt-3.5"
-        />
-        {/* This only counts for this menu. New ones follow the choice in Settings. */}
-        <div className="mt-3.5">
-          <Switch
-            label={t('Suggest photos of dishes')}
-            hint={t('You can also add them later.')}
-            on={!menu.noPhotos}
-            onChange={(on) => void setPhotos(id, on)}
-          />
-        </div>
-        {/* Photos of this very café are better than any search */}
-        {!menu.noPhotos && (
-          <Field
-            label={t('Their website or Google Maps link (optional)')}
-            hint={t('I look there first, and search online for the rest.')}
-            inputMode="url"
-            autoCapitalize="none"
-            maxLength={4000}
-            value={link}
-            onValue={setLink}
-            error={linkError}
-            className="mt-3.5"
-          />
+        {/* Folded away, so the dishes are on the screen as soon as they are found */}
+        <button
+          type="button"
+          aria-expanded={choosing}
+          onClick={() => setChoosing(!choosing)}
+          className="mt-3.5 flex min-h-14 w-full press items-center gap-3 rounded-card bg-leaf px-3.5 py-2.5 text-left"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block font-extrabold">{t('Where photos come from')}</span>
+            <span className="block truncate text-sm">
+              {menu.noPhotos
+                ? t('No photos for this menu')
+                : link.trim() || t('Add their website or Google Maps link')}
+            </span>
+          </span>
+          <Icon name="plus" className={`size-5 fold-icon ${choosing ? 'rotate-45' : ''}`} />
+        </button>
+        {choosing && (
+          <div className="pop-in pt-3.5">
+            {/* Photos of this very café are better than any search */}
+            {!menu.noPhotos && (
+              <Field
+                ref={linkField}
+                label={t('Their website or Google Maps link')}
+                hint={t('I look there first, and search online for the rest.')}
+                inputMode="url"
+                autoCapitalize="none"
+                spellCheck={false}
+                enterKeyHint="done"
+                maxLength={4000}
+                value={link}
+                onValue={(value) => {
+                  setLink(value);
+                  setLinkError('');
+                }}
+                onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
+                error={linkError}
+                className="mb-3.5"
+              />
+            )}
+            {/* The AI works this out by itself. Correcting it finds better photos. */}
+            <Field
+              label={t('What kind of food is it?')}
+              hint={t('For example crêpes or pizza. It helps to find the right photos.')}
+              value={food ?? menu.food}
+              maxLength={80}
+              enterKeyHint="done"
+              onValue={setFoodName}
+              onBlur={() => {
+                if (food !== null) void setFood(id, food);
+              }}
+              onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
+            />
+            {/* This only counts for this menu. New ones follow the choice in Settings. */}
+            <div className="mt-3.5">
+              <Switch
+                label={t('Suggest photos of dishes')}
+                hint={t('You can also add them later.')}
+                on={!menu.noPhotos}
+                onChange={(on) => void setPhotos(id, on)}
+              />
+            </div>
+          </div>
         )}
         {/* With some dishes found, a problem is only a note above them */}
         {failed && !busy && (
@@ -286,7 +320,7 @@ function DishFields({ dish, onDone }: { dish: Dish; onDone: () => void }) {
     }).catch(() => failToast(t('That couldn’t be saved. Your phone may be full.')));
   return (
     <Form
-      className="rounded-card bg-milk p-3.5"
+      className="pop-in rounded-card bg-milk p-3.5"
       onSubmit={() => {
         save();
         onDone();

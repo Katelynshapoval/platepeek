@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Art } from '../components/Art';
 import { Button } from '../components/Button';
 import { DishRow } from '../components/DishRow';
@@ -15,6 +15,11 @@ let lastWords = '';
 // Looks through the dishes of all saved menus.
 export function Search() {
   const [words, setWords] = useState(lastWords);
+  const field = useRef<HTMLInputElement>(null);
+  // Ready to type, unless one comes back to earlier results.
+  useEffect(() => {
+    if (!lastWords) field.current?.focus({ preventScroll: true });
+  }, []);
   // Accents and capitals do not matter.
   const key = toKey(words);
   const found = useLiveQuery(
@@ -33,6 +38,7 @@ export function Search() {
         <PageTitle title={t('Search my menus')} tone="cream" back="/menus" />
         <div className="px-5">
           <Field
+            ref={field}
             label={t('Dish')}
             enterKeyHint="search"
             value={words}

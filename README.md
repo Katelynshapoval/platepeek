@@ -34,6 +34,7 @@ You sit in a café. The menu has forty dishes, no pictures, and half of it is in
 - Photos from the café's own website, put on the same dishes of a saved menu, also a photographed one
 - Website menus split over several pages are read from one link
 - Time to correct what was read, because photos are only searched once you open the menu
+- An optional website or Google Maps link for a new menu: photos come from the café's website first, then from its guests, and only the rest is searched online
 - Every photo says where it came from: a Google review, the café's website, Google Images or you
 - Any picture on the full screen, with zoom
 - Set menus such as a menú del día on their own page, course by course

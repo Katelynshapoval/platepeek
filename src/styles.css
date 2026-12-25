@@ -50,6 +50,8 @@
   html {
     @apply bg-cream font-sans text-base text-ink;
     -webkit-tap-highlight-color: transparent;
+    /* Keeps a field that gets the focus above the buttons at the bottom. */
+    scroll-padding-bottom: 10rem;
   }
 
   a,
@@ -72,7 +74,15 @@
 
 /* Feedback for everything that can be tapped. */
 @utility press {
-  transition: scale 140ms var(--ease-out);
+  transition:
+    scale 140ms var(--ease-out),
+    filter 150ms ease;
+  /* Only with a mouse, because a phone would keep it after a tap. */
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      filter: brightness(0.96);
+    }
+  }
   &:active {
     scale: 0.97;
   }
@@ -161,6 +171,14 @@
     @starting-style {
       scale: 1;
     }
+  }
+}
+
+/* The plus of a part that folds open turns into a cross. */
+@utility fold-icon {
+  transition: rotate 200ms var(--ease-out);
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 }
 

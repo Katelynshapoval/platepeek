@@ -7,6 +7,8 @@ import { t } from '../lib/i18n';
 const WIDTH = 96;
 const ENOUGH = 40;
 const HOLD = 450;
+// A quick flick opens it too, however short. In pixels for each millisecond.
+const FLICK = 0.3;
 
 type Props = {
   // What is deleted, for screen readers.
@@ -22,10 +24,19 @@ let closeOpenCard: (() => void) | null = null;
 
 // A card that shows a delete button when it is swiped to the left, or held for a moment.
 export function SwipeToDelete({ name, onDelete, className, children }: Props) {
+  const box = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   // Kept outside of React, because it changes with every movement of a finger.
-  const drag = useRef({ x: 0, y: 0, from: 0, active: false, sideways: false, handled: false });
+  const drag = useRef({
+    x: 0,
+    y: 0,
+    from: 0,
+    time: 0,
+    active: false,
+    sideways: false,
+    handled: false,
+  });
   const place = useRef(0);
   const holding = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -53,6 +64,25 @@ export function SwipeToDelete({ name, onDelete, className, children }: Props) {
     moveTo(-WIDTH, true);
   };
 
+  // The card folds up, so the ones below glide into its place instead of jumping.
+  const remove = async () => {
+    const leaving = box.current;
+    if (!leaving || isCalm()) return onDelete();
+    const gap = parseFloat(getComputedStyle(leaving.parentElement!).rowGap) || 0;
+    const folding = leaving.animate(
+      {
+        height: [`${leaving.offsetHeight}px`, '0px'],
+        marginBottom: ['0px', `${-gap}px`],
+        opacity: [1, 0],
+      },
+      { duration: 200, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'forwards' },
+    );
+    await folding.finished;
+    onDelete();
+    // If it could not be deleted, the card comes back.
+    setTimeout(() => folding.cancel(), 1000);
+  };
+
   useEffect(
     () => () => {
       clearTimeout(holding.current);
@@ -62,11 +92,13 @@ export function SwipeToDelete({ name, onDelete, className, children }: Props) {
   );
 
   const onDown = (event: PointerEvent) => {
-    if (event.button) return;
+    // A second finger must not pull the card somewhere else.
+    if (event.button || !event.isPrimary) return;
     drag.current = {
       x: event.clientX,
       y: event.clientY,
       from: place.current,
+      time: event.timeStamp,
       active: true,
       sideways: false,
       handled: false,
@@ -80,7 +112,7 @@ export function SwipeToDelete({ name, onDelete, className, children }: Props) {
 
   const onMove = (event: PointerEvent) => {
     const now = drag.current;
-    if (!now.active) return;
+    if (!now.active || !event.isPrimary) return;
     const x = event.clientX - now.x;
     const y = event.clientY - now.y;
     if (Math.hypot(x, y) > 8) clearTimeout(holding.current);
@@ -95,7 +127,8 @@ export function SwipeToDelete({ name, onDelete, className, children }: Props) {
     moveTo(wanted < -WIDTH ? -WIDTH + (wanted + WIDTH) / 4 : wanted, false);
   };
 
-  const onUp = () => {
+  const onUp = (event: PointerEvent) => {
+    if (!event.isPrimary) return;
     clearTimeout(holding.current);
     const now = drag.current;
     if (!now.active) return;
@@ -104,21 +137,20 @@ export function SwipeToDelete({ name, onDelete, className, children }: Props) {
     setTimeout(() => (now.handled = false), 50);
     if (!now.sideways) return;
     // Opening needs a pull to the left, and closing one to the right.
-    if (place.current < now.from - ENOUGH || (now.from && place.current < now.from + ENOUGH))
-      open();
+    const pulled = place.current - now.from;
+    const quick = Math.abs(pulled) / (event.timeStamp - now.time) > FLICK;
+    const enough = quick ? 12 : ENOUGH;
+    if (pulled < -enough || (now.from && pulled < enough)) open();
     else moveTo(0, true);
   };
 
   return (
-    <div className={`relative overflow-hidden ${className}`}>
+    <div ref={box} className={`relative overflow-hidden ${className}`}>
       <button
         ref={button}
         type="button"
         aria-label={t('Delete {name}', { name })}
-        onClick={() => {
-          close();
-          onDelete();
-        }}
+        onClick={() => void remove()}
         className="invisible absolute inset-y-0 right-0 flex w-26 flex-col items-center justify-center gap-1 rounded-r-[inherit] bg-brick pl-2 text-sm font-extrabold text-milk"
       >
         <Icon name="trash" />

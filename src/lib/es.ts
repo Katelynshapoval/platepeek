@@ -121,7 +121,10 @@ export const es = {
   // Reading a menu
   'Reading the menu': 'Leyendo la carta',
   'Your menu is ready': 'Tu carta está lista',
-  'Their website or Google Maps link (optional)': 'Su web o enlace de Google Maps (opcional)',
+  'Where photos come from': 'De dónde salen las fotos',
+  'No photos for this menu': 'Sin fotos en esta carta',
+  'Add their website or Google Maps link': 'Añade su web o enlace de Google Maps',
+  'Their website or Google Maps link': 'Su web o enlace de Google Maps',
   'I look there first, and search online for the rest.':
     'Miro ahí primero y busco el resto en internet.',
   'Looking for the café’s own photos first': 'Buscando primero las fotos del local',

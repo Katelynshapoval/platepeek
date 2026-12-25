@@ -298,3 +298,55 @@ test('gives time to correct dishes before any photo is searched', async ({ page 
   await expect.poll(() => asked).toContain('Flan');
   expect(asked).not.toContain('Shakshuka');
 });
+
+test('looks behind a link for photos before searching online', async ({ page }) => {
+  const calls = await useServer(page);
+  const asked: string[] = [];
+  page.on('request', (request) => {
+    const path = new URL(request.url()).pathname;
+    if (/^\/api\/(place|read-link|photos)$/.test(path)) asked.push(path);
+  });
+  await page.route('**/api/place', (route) =>
+    route.fulfill({
+      json: { places: [{ id: 'x', name: 'Bar', address: '', website: 'https://bar.test' }] },
+    }),
+  );
+  const url = 'https://photos.test/shakshuka.jpg';
+  const match = { type: 'photo', dish: 1, photo: { url, thumb: url, sig: 's' } };
+  await openApp(page);
+  await page.getByLabel('Upload').setInputFiles(PICTURE);
+  await expect(page.getByText('4 dishes found')).toBeVisible();
+  await page.route('**/api/read-link', (route) =>
+    route.fulfill({ body: `${JSON.stringify(match)}\n{"type":"done","cost":0}\n` }),
+  );
+  await page.route('**/api/place-photos', (route) => route.fulfill({ json: { photos: [] } }));
+  await button(page, /^Where photos come from/).click();
+  const field = page.getByLabel(/^Their website or Google Maps link/);
+  await field.fill('not a link');
+  await button(page, /^Where photos come from/).click();
+  // A mistake opens the folded part again and goes to the field.
+  await button(page, 'Open the menu').click();
+  await expect(page.getByText('That isn’t a web address.')).toBeVisible();
+  await expect(field).toBeFocused();
+  await field.fill('https://maps.app.goo.gl/AbC');
+  await button(page, 'Open the menu').click();
+  await expect(page.getByText('Photos: 1 from their website')).toBeVisible();
+  await expect.poll(() => calls.search).toBe(3);
+  expect(asked.slice(0, 3)).toEqual(['/api/place', '/api/read-link', '/api/photos']);
+});
+
+test('opens the delete button with a quick flick', async ({ page }) => {
+  await useServer(page);
+  await openApp(page);
+  await scan(page);
+  await expect(page.locator('html[data-move]')).toHaveCount(0);
+  const box = (await button(page, /^Shakshuka/).boundingBox())!;
+  await page.mouse.move(box.x + 200, box.y + 40);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 165, box.y + 40);
+  await page.mouse.up();
+  await button(page, 'Delete Shakshuka').click();
+  await expect(button(page, /^Shakshuka/)).toHaveCount(0);
+  await button(page, 'Undo').click();
+  await expect(button(page, /^Shakshuka/)).toBeVisible();
+});
