@@ -1,18 +1,17 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState, type ReactNode } from 'react';
-import type { Usage } from '../../shared/types';
+import type { SearchesLeft, Usage } from '../../shared/types';
 import { Button, WebButton } from '../components/Button';
 import { Flower } from '../components/Decoration';
-import { Chips, Field, Form, Switch } from '../components/Form';
+import { Chips, Field, Form } from '../components/Form';
 import { Actions, Band, Page, PageTitle } from '../components/Page';
-import { db } from '../data/db';
+import { db, type Cost } from '../data/db';
 import { accessCode, saveLink } from '../lib/access';
 import { getUsage, problemOf } from '../lib/api';
-import { chooseWantsPhotos, useWantsPhotos } from '../lib/photo-choice';
 import { retryFailedPhotos } from '../lib/photos';
 import { count, dayName } from '../lib/text';
 import { toast } from '../lib/toast';
-import { LANGUAGES, locale, setLanguage, t, useLanguage } from '../lib/i18n';
+import { LANGUAGES, locale, setLanguage, t, useLanguage, type Text } from '../lib/i18n';
 
 // Very small costs get a third digit, so they do not show as $0.00.
 const money = (amount: number) => `$${amount.toFixed(amount && amount < 0.01 ? 3 : 2)}`;
@@ -20,7 +19,6 @@ const money = (amount: number) => `$${amount.toFixed(amount && amount < 0.01 ? 3
 // What scanning has cost, what is left, and the private link.
 export function Settings() {
   const language = useLanguage();
-  const photos = useWantsPhotos();
   const [usage, setUsage] = useState<Usage | null>(null);
   const [problem, setProblem] = useState('');
   const [linked, setLinked] = useState(!!accessCode());
@@ -75,32 +73,10 @@ export function Settings() {
           onValue={setLanguage}
         />
         <p className="mt-2.5 mb-6">{t('Menus stay in their own language.')}</p>
-        <h2 className="mb-2.5 script text-section text-green">{t('Photos')}</h2>
-        {/* Without photos a menu is only text, and uses no photo searches */}
-        <Switch
-          label={t('Suggest photos of dishes')}
-          hint={t('For new menus. Each menu has its own switch too.')}
-          on={photos}
-          onChange={chooseWantsPhotos}
-        />
-        <div className="h-6" />
-        {costs.length > 0 && (
-          <>
-            {/* The last five menus and what they cost */}
-            <h2 className="mb-2.5 script text-section text-green">{t('Last menus')}</h2>
-            <dl className="mb-4 rounded-card bg-milk py-1">
-              {costs.slice(0, 5).map(({ menuId, cafe, at, pages, cost }) => (
-                <Line
-                  key={menuId}
-                  name={cafe || t('Menu without a name')}
-                  detail={`${dayName(at)}, ${count(pages, 'page')}`}
-                  value={money(cost)}
-                />
-              ))}
-            </dl>
-          </>
-        )}
-        <p>{t('AI only reads menus. It never makes pictures.')}</p>
+        <h2 className="mb-2.5 script text-section text-green">{t('Photo searches')}</h2>
+        <SearchesCard searches={usage?.searches} waiting={linked && !usage && !problem} />
+        {costs.length > 0 && <LastMenus costs={costs} />}
+        <p>{t('AI only reads menus and checks photos. It never makes pictures.')}</p>
         <h2 className="mt-6 mb-2.5 script text-section text-green">{t('Private link')}</h2>
         {/* The link itself is never shown, only that there is one */}
         {linked && !changing ? (
@@ -156,15 +132,106 @@ function Numbers({ usage, average, problem }: NumbersProps) {
         {average !== null && <Line name={t('Average per menu')} value={money(average)} />}
         <Line name={t('AI credit left')} value={value(usage?.creditLeft, money)} />
         <Line name={t('AI limit left today')} value={value(usage?.leftToday, money)} />
-        <Line
-          name={t('Photo searches left')}
-          value={value(usage?.searchesLeft, (left) => left.toLocaleString(locale()))}
-        />
       </dl>
       <p role="status" className="col-start-1 row-start-1 self-center px-4 text-center">
         {problem || (!usage && <span className="sr-only">{t('Checking what is left')}</span>)}
       </p>
     </div>
+  );
+}
+
+// Where searches come from. The names are those of the two services.
+const SERVICES: { id: SearchesLeft['service']; name: string; hint: Text }[] = [
+  {
+    id: 'serpapi',
+    name: 'SerpApi',
+    hint: 'Photos of dishes on Google Images. 250 free every month, used first.',
+  },
+  {
+    id: 'serper',
+    name: 'Serper',
+    hint: 'Google Maps and its reviews. Photos of dishes too, once the others are gone.',
+  },
+];
+
+// How many searches everything takes. These numbers follow what the server really asks for.
+const USES: [Text, Text][] = [
+  ['A photo of a dish from Google Images', '1 or 2'],
+  ['Finding the café on Google Maps', '3'],
+  ['Reviews and photos of its guests', 'up to 5'],
+  ['Photos from the café’s website', 'free'],
+  ['A dish or café searched before', 'free'],
+];
+
+type SearchesProps = { searches?: SearchesLeft[]; waiting: boolean };
+
+// What is left at each service, and what uses it.
+function SearchesCard({ searches, waiting }: SearchesProps) {
+  const left = (id: SearchesLeft['service']) =>
+    searches?.find(({ service }) => service === id)?.left?.toLocaleString(locale()) ?? '–';
+  return (
+    <div className="mb-6 rounded-card bg-milk py-1">
+      <dl>
+        {SERVICES.map(({ id, name, hint }) => (
+          <Line
+            key={id}
+            name={<strong>{name}</strong>}
+            detail={t(hint)}
+            value={
+              waiting ? (
+                <Flower color="sage" className="size-5! flower-turn" />
+              ) : (
+                t('{n} left', { n: left(id) })
+              )
+            }
+          />
+        ))}
+      </dl>
+      <h3 className="mx-4 mt-1.5 border-t-2 border-leaf pt-3 font-extrabold">
+        {t('What uses searches')}
+      </h3>
+      <dl>
+        {USES.map(([name, amount]) => (
+          <Line key={name} name={t(name)} value={t(amount)} />
+        ))}
+      </dl>
+    </div>
+  );
+}
+
+// So many menus are listed at first, and added with every tap on "Show more".
+const FEW = 3;
+const MORE = 10;
+
+// The last menus and what they cost. A long list stays folded.
+function LastMenus({ costs }: { costs: Cost[] }) {
+  const [amount, setAmount] = useState(FEW);
+  const all = amount >= costs.length;
+  return (
+    <>
+      <h2 className="mb-2.5 script text-section text-green">{t('Last menus')}</h2>
+      <div className="mb-4 rounded-card bg-milk py-1">
+        <dl>
+          {costs.slice(0, amount).map(({ menuId, cafe, at, pages, cost }) => (
+            <Line
+              key={menuId}
+              name={<span className="line-clamp-2">{cafe || t('Menu without a name')}</span>}
+              detail={`${dayName(at)}, ${count(pages, 'page')}`}
+              value={money(cost)}
+            />
+          ))}
+        </dl>
+        {costs.length > FEW && (
+          <button
+            type="button"
+            className="min-h-11 w-full press px-4 text-left font-extrabold underline underline-offset-3"
+            onClick={() => setAmount(all ? FEW : amount + MORE)}
+          >
+            {all ? t('Show fewer') : t('Show more')}
+          </button>
+        )}
+      </div>
+    </>
   );
 }
 
@@ -197,7 +264,7 @@ function LinkForm({ onSaved }: { onSaved: () => void }) {
 }
 
 // One line with a name on the left and a number on the right.
-function Line({ name, detail, value }: { name: string; detail?: ReactNode; value: ReactNode }) {
+function Line({ name, detail, value }: { name: ReactNode; detail?: ReactNode; value: ReactNode }) {
   return (
     <div className="flex justify-between gap-3 px-4 py-2.5">
       <dt className="min-w-0 wrap-break-word">

@@ -1,5 +1,13 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { FoundPhoto, GuestPhoto, Place, ProblemCode, ReadDish } from '../../shared/types';
+import type {
+  FoundPhoto,
+  GuestPhoto,
+  Place,
+  ProblemCode,
+  ReadDish,
+  Review,
+} from '../../shared/types';
+import { calmName, calmText } from '../lib/text';
 
 export type Source = 'photo' | 'glovo' | 'ubereats' | 'web';
 export type Kind = ReadDish['kind'] | 'home';
@@ -19,8 +27,10 @@ export type Menu = {
   noPhotos?: boolean;
   // A website or Google Maps link to look for photos at before any search. Empty once that is done.
   photoLink?: string;
-  // The café on Google Maps, and the photos its guests took.
-  place?: Place & { photos: GuestPhoto[] };
+  // The same link for later, so new dishes and pages can use it again.
+  cafeLink?: string;
+  // The café on Google Maps, with the photos and reviews of its guests, and when they were fetched.
+  place?: Place & { photos: GuestPhoto[]; reviews?: Review[]; at?: number };
 };
 
 // A menu with one fixed price, such as a "menú del día". Its dishes point to it.
@@ -90,6 +100,12 @@ export type Dish = {
   own: 0 | 1;
   savedAt: number;
   photoIds: string[];
+  // The photo that the person put first. It stays there when better ones are looked for.
+  picked?: string;
+  // Addresses of deleted photos, so no search brings them back.
+  dropped?: string[];
+  // What guests wrote about this dish on Google Maps.
+  reviews?: Review[];
   // Off means that no photo is wanted until the person asks for one.
   photoState: 'waiting' | 'ready' | 'none' | 'failed' | 'off';
 };
@@ -156,3 +172,38 @@ db.version(2)
       await saved.table('menus').delete(id);
     }
   });
+
+type Old<T> = T & Record<string, unknown>;
+
+// Version 3 writes names without shouting capitals, and forgets searches whose photos nobody checked.
+db.version(3).upgrade(async (saved) => {
+  await saved.table('searches').clear();
+  await saved
+    .table('menus')
+    .toCollection()
+    .modify((menu: Old<Menu>) => {
+      menu.cafe = calmName(menu.cafe ?? '');
+    });
+  await saved
+    .table('sets')
+    .toCollection()
+    .modify((set: Old<SetMenu>) => {
+      set.name = calmText(set.name);
+    });
+  await saved
+    .table('dishes')
+    .toCollection()
+    .modify((dish: Old<Dish>) => {
+      dish.cafe = calmName(dish.cafe ?? '');
+      // What the person typed stays as it is.
+      if (!dish.pageId) return;
+      for (const field of ['name', 'section', 'description'] as const)
+        dish[field] = calmText(dish[field] ?? '');
+    });
+  // Costs of menus that were deleted long ago were still listed in Settings.
+  const menus = new Set(await saved.table('menus').toCollection().primaryKeys());
+  await saved
+    .table('costs')
+    .filter(({ menuId }: Cost) => !menus.has(menuId))
+    .delete();
+});

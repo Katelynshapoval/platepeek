@@ -6,8 +6,9 @@ import { Actions, Band, Page, PageTitle, SideBySide } from '../components/Page';
 import { PriceField } from '../components/PriceField';
 import type { SetMenu } from '../data/db';
 import { useSet } from '../data/hooks';
-import { deleteSet, editSet } from '../data/menus';
+import { deleteSet, editSet, menuDishes } from '../data/menus';
 import { goBack, replaceWith } from '../lib/navigation';
+import { count } from '../lib/text';
 import { deleteWithToast, saveWithToast } from '../lib/toast';
 import { t } from '../lib/i18n';
 
@@ -71,8 +72,17 @@ function SetForm({ set }: { set: SetMenu }) {
           <SideBySide>
             <Button
               onClick={async () => {
+                const dishes = (await menuDishes(set.menuId)).filter((d) => d.setId === set.id);
+                const saved = dishes.filter((dish) => dish.saved).length;
                 await replaceWith(`/menu/${set.menuId}`);
-                await deleteWithToast(() => deleteSet(set.id), t('Set menu deleted'));
+                await deleteWithToast(
+                  () => deleteSet(set.id),
+                  saved
+                    ? t('Set menu and {favourites} deleted', {
+                        favourites: count(saved, 'favourite'),
+                      })
+                    : t('Set menu deleted'),
+                );
               }}
             >
               {t('Delete set menu')}

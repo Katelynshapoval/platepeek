@@ -1,5 +1,5 @@
 import type { Dish } from '../data/db';
-import { removePhoto, setMainPhoto } from '../data/menus';
+import { pickPhoto, removePhoto } from '../data/menus';
 import { deleteWithToast, saveWithToast } from './toast';
 import { openViewer } from './viewer';
 import { t } from './i18n';
@@ -25,7 +25,7 @@ export function openDishPhotos(dish: Dish, start = 0) {
             {
               name: t('Show first'),
               run: (index: number) =>
-                saveWithToast(() => setMainPhoto(dish.id, photoIds[index]!), t('Photo changed')),
+                saveWithToast(() => pickPhoto(dish.id, photoIds[index]!), t('Photo changed')),
             },
           ]
         : []),

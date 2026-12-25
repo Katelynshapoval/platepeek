@@ -7,7 +7,7 @@ import { Actions, Band, Page, PageTitle } from '../components/Page';
 import { PriceField } from '../components/PriceField';
 import { SetChoice, type SetPlace } from '../components/SetChoice';
 import { useMenu } from '../data/hooks';
-import { addDish } from '../data/menus';
+import { addDish, lookAtCafeAgain } from '../data/menus';
 import { DISH_CATEGORIES } from '../lib/categories';
 import { goBack } from '../lib/navigation';
 import { ingredientsProblem, tidyIngredients } from '../lib/text';
@@ -45,7 +45,12 @@ export function AddDish({ id }: { id: string }) {
       ingredients: tidyIngredients(ingredients),
       kind,
     };
-    if (await saveWithToast(() => addDish(menu, values), t('Dish added'))) goBack(back);
+    const add = async () => {
+      await addDish(menu, values);
+      // The café's link from before is used again for the new dish.
+      await lookAtCafeAgain(id);
+    };
+    if (await saveWithToast(add, t('Dish added'))) goBack(back);
   };
 
   return (

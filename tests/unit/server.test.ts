@@ -187,6 +187,26 @@ describe('finding photos', () => {
     expect((await response.json()).photos).toHaveLength(1);
   });
 
+  it('leaves out photos that do not show the dish, and tries better words once', async () => {
+    const asked: string[] = [];
+    const verdicts = ['{"good":[],"words":"carrillera estofada"}', '{"good":[2],"words":null}'];
+    outside.mockImplementation(async (address, init) => {
+      const { hostname } = new URL(String(address));
+      if (hostname === 'openrouter.ai') return aiAnswer(verdicts.shift()!, 0.001);
+      if (hostname !== 'google.serper.dev') return new Response(JPEG);
+      const { q } = JSON.parse(String(init!.body)) as { q: string };
+      asked.push(q);
+      const images = [1, 2].map((n) => ({ imageUrl: `https://b.com/${asked.length}-${n}.jpg` }));
+      return Response.json({ images });
+    });
+    const body = { dish: 'Melosa de Black Angus', exact: true, name: 'Melosa de Black Angus' };
+    const answer = await (await findPhotos(ask(JSON.stringify(body)))).json();
+    expect(asked).toHaveLength(2);
+    expect(asked[1]).toContain('carrillera estofada');
+    expect(answer.photos.map(({ url }: { url: string }) => url)).toEqual(['https://b.com/2-2.jpg']);
+    expect(answer.cost).toBeCloseTo(0.002);
+  });
+
   it('uses the monthly searches first, and the others once those are gone', async () => {
     vi.stubEnv('SERPAPI_API_KEY', 'serpapi-key');
     let left = true;
@@ -203,7 +223,7 @@ describe('finding photos', () => {
     const find = async () =>
       (await (await findPhotos(ask(JSON.stringify({ dish: 'Ramen' })))).json()).photos[0].url;
     expect(await find()).toBe('https://b.com/serpapi.jpg');
-    expect(asked).toEqual(['serpapi.com']);
+    expect(asked).not.toContain('google.serper.dev');
     left = false;
     expect(await find()).toBe('https://b.com/serper.jpg');
   });
@@ -217,8 +237,11 @@ describe('finding photos', () => {
         ? Response.json({ balance: 2400 })
         : new Response('{}', { status: 500 });
     });
-    const { searchesLeft } = await (await usage(ask(undefined, CODE, 'GET'))).json();
-    expect(searchesLeft).toBe(2640);
+    const { searches } = await (await usage(ask(undefined, CODE, 'GET'))).json();
+    expect(searches).toEqual([
+      { service: 'serpapi', left: 240 },
+      { service: 'serper', left: 2400 },
+    ]);
   });
 
   it('says so when no service can search', async () => {
@@ -330,12 +353,14 @@ describe('showing what is left', () => {
       month: 0.2,
       leftToday: 0.09,
       creditLeft: 4,
-      searchesLeft: 2400,
+      searches: [{ service: 'serper', left: 2400 }],
     });
     outside.mockRejectedValue(new Error('down'));
     const none = await usage(ask(undefined, CODE, 'GET'));
     expect(none.status).toBe(200);
-    expect(Object.values(await none.json()).every((value) => value === null)).toBe(true);
+    const { searches, ...numbers } = await none.json();
+    expect(searches).toEqual([{ service: 'serper', left: null }]);
+    expect(Object.values(numbers).every((value) => value === null)).toBe(true);
   });
 });
 

@@ -5,6 +5,7 @@ import { CafeField } from '../components/CafeField';
 import { Confirm } from '../components/Confirm';
 import { Field, Switch } from '../components/Form';
 import { Gone } from '../components/Gone';
+import { Icon } from '../components/Icon';
 import { Actions, Band, Page, PageTitle, SideBySide } from '../components/Page';
 import type { MenuPage } from '../data/db';
 import { useMenu } from '../data/hooks';
@@ -14,6 +15,7 @@ import {
   markOld,
   menuDishes,
   menuPages,
+  menuSets,
   renameMenu,
   setFood,
   setPhotos,
@@ -33,6 +35,7 @@ export function EditMenu({ id }: { id: string }) {
   const menu = useMenu(id);
   const pages = useLiveQuery(() => menuPages(id), [id]);
   const dishes = useLiveQuery(() => menuDishes(id), [id]);
+  const sets = useLiveQuery(() => menuSets(id), [id]);
   // Null means that the name was not touched yet.
   const [name, setName] = useState<string | null>(null);
   const [food, setFoodName] = useState<string | null>(null);
@@ -41,7 +44,7 @@ export function EditMenu({ id }: { id: string }) {
   const [problem, setProblem] = useState<AnyProblem | null>(null);
 
   if (menu === null) return <Gone to="/menus" />;
-  if (!menu || !pages || !dishes) return null;
+  if (!menu || !pages || !dishes || !sets) return null;
   const back = `/menu/${id}`;
   if (problem) return <Problem problem={problem} back={back} onRetry={() => setProblem(null)} />;
 
@@ -50,12 +53,12 @@ export function EditMenu({ id }: { id: string }) {
   const notes = dishes.filter((dish) => dish.note).length;
   const lost = [saved > 0 && count(saved, 'favourite'), notes > 0 && count(notes, 'note')];
 
-  // New pages are read right away on the reading screen.
+  // New pages are read right away on the reading screen, which knows which ones are new.
   const addFiles = async (files: File[]) => {
     setAdding(true);
     try {
       await addToMenu(id, files);
-      go(`/scan/${id}`);
+      void replaceWith(`/scan/${id}?new=${(pages.at(-1)?.order ?? -1) + 1}`);
     } catch (error) {
       setProblem(fileProblem(error));
       setAdding(false);
@@ -74,9 +77,15 @@ export function EditMenu({ id }: { id: string }) {
           danger: true,
           run: (at) => {
             const { id: pageId } = pictures[at] ?? pages[index]!;
-            const lost = dishes.filter((dish) => dish.pageId === pageId && !dish.saved).length;
-            const done = lost
-              ? t('Page and {dishes} deleted', { dishes: count(lost, 'dish') })
+            const gone = dishes.filter((dish) => dish.pageId === pageId);
+            const hearts = gone.filter((dish) => dish.saved).length;
+            // Favourites are named too, because they go with the page.
+            const things = [
+              gone.length > 0 && count(gone.length, 'dish'),
+              hearts > 0 && count(hearts, 'favourite'),
+            ].filter(Boolean);
+            const done = things.length
+              ? t('Page deleted, with {things}', { things: things.join(', ') })
               : t('Page deleted');
             return deleteWithToast(() => deletePage(pageId), done);
           },
@@ -121,6 +130,28 @@ export function EditMenu({ id }: { id: string }) {
           </div>
         </div>
       </Band>
+      {/* Every set menu is changed on a page of its own */}
+      {sets.length > 0 && (
+        <div className="px-5 pt-4">
+          <h2 className="mb-3 script text-section text-green">
+            {sets.length > 1 ? t('Set menus') : t('Set menu')}
+          </h2>
+          <div className="flex flex-col gap-2">
+            {sets.map((set) => (
+              <button
+                key={set.id}
+                type="button"
+                onClick={() => go(`/set/${set.id}/edit`)}
+                className="flex min-h-14 w-full press items-center gap-3 rounded-2xl bg-milk px-3.5 py-2 text-left"
+              >
+                <span className="min-w-0 flex-1 font-extrabold wrap-break-word">{set.name}</span>
+                <span className="shrink-0 tabular-nums">{set.price}</span>
+                <Icon name="edit" className="size-5" />
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       {/* The photographed pages */}
       <div className="px-5 pt-4 pb-4">
         <h2 className="mb-3 script text-section text-green">{t('Pages')}</h2>
@@ -172,7 +203,7 @@ export function EditMenu({ id }: { id: string }) {
             onNo={() => setAsking(null)}
             onYes={async () => {
               await markOld(id);
-              go(`/scan/${id}`);
+              void replaceWith(`/scan/${id}?again`);
             }}
           >
             {t(

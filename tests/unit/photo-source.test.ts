@@ -50,7 +50,7 @@ it('works out the source of photos saved by older versions', async () => {
   const web = await data.addPhoto(picture, false, 'https://www.vips.es/a.jpg');
   const menu = await data.createMenu('web', 'VIPS', [{ link: 'x', continues: false }]);
   await data.addReadDish(
-    { menuId: menu, pageId: 'p', continues: false },
+    { menuId: menu, pageId: (await data.menuPages(menu))[0]!.id, continues: false },
     {
       name: 'Club',
       price: '',

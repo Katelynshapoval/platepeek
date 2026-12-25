@@ -1,12 +1,12 @@
 import { db, type Dish, type PageProblem, type Photo } from '../data/db';
-import { addPhoto, menuDishes, setMainPhoto } from '../data/menus';
-import type { FoundPhoto, GuestMatch, GuestPhoto } from '../../shared/types';
+import { addCost, addPhoto, pickPhoto } from '../data/menus';
+import type { FoundPhoto } from '../../shared/types';
 import { copyPhoto, findPhotos, problemOf } from './api';
 import { preparePhoto } from './image';
-import { searchKey, toKey } from './text';
+import { searchKey } from './text';
 
 // Limits that keep searches few and the phone fast.
-const PHOTOS_PER_DISH = 3;
+export const PHOTOS_PER_DISH = 3;
 const AT_ONCE = 3;
 const PAUSE = 60_000;
 
@@ -37,13 +37,27 @@ function addJob(job: () => Promise<void>) {
   void runJobs();
 }
 
+// What is known about a dish, to tell its photos from those of others.
+export const aboutDish = ({ description, ingredients }: Partial<Dish>) =>
+  (description || ingredients || '').slice(0, 300);
+
+type Wanted = Pick<Dish, 'name' | 'look' | 'kind'> & Partial<Dish>;
+
 // Gives the photo addresses for a dish. Only words never searched before cost a search.
-export async function photosFor(dish: Pick<Dish, 'name' | 'look' | 'kind'>) {
+export async function photosFor(dish: Wanted) {
   const key = searchKey(dish);
   const known = await db.searches.get(key);
   if (known) return known.photos;
-  const photos = await findPhotos(dish.look || dish.name, dish.kind === 'drink', !!dish.look);
-  await db.searches.put({ key, photos });
+  const { photos, cost = 0 } = await findPhotos({
+    dish: dish.look || dish.name,
+    drink: dish.kind === 'drink',
+    exact: !!dish.look,
+    name: dish.name,
+    about: aboutDish(dish),
+  });
+  if (cost && dish.menuId) await addCost(dish.menuId, cost, 0);
+  // An empty answer can come from a bad moment, so it is not kept for ever.
+  if (photos.length) await db.searches.put({ key, photos });
   return photos;
 }
 
@@ -89,6 +103,7 @@ async function fill(
         addJob(() => fill(dishId, found.slice(index), from, PHOTOS_PER_DISH));
       return;
     }
+    if (dish.dropped?.includes(photo.url)) continue;
     try {
       // A clean-up at the same moment can remove a new photo before the dish uses it.
       const added = await attachPhoto(dishId, await keepPhoto(photo, from));
@@ -150,59 +165,10 @@ export async function retryFailedPhotos() {
 
 // Saves an own photo and shows it first.
 export async function addOwnPhoto(dishId: string, file: Blob) {
-  await setMainPhoto(dishId, await addPhoto(await preparePhoto(file), true));
+  await pickPhoto(dishId, await addPhoto(await preparePhoto(file), true));
 }
 
 // Searches with other words, and uses them for this dish from now on.
 export async function searchAgain(dishId: string, words: string) {
   await db.dishes.update(dishId, { look: words.trim().slice(0, 120) });
-}
-
-// True if all words of the dish stand together in the text.
-const mentions = (text: string, key: string) =>
-  key.length > 2 && ` ${toKey(text)} `.includes(` ${key} `);
-
-// Sorts guest photos for one dish. Those whose caption or review names the dish come first.
-export function sortGuestPhotos(photos: GuestPhoto[], key: string) {
-  const points = ({ caption, text }: GuestPhoto) =>
-    mentions(caption, key) ? 2 : mentions(text, key) ? 1 : 0;
-  return photos
-    .map((guest) => ({ guest, points: points(guest) }))
-    .sort((a, b) => b.points - a.points);
-}
-
-// A photo from the café itself, or an own one, is better than one from a guest.
-async function hasBetterPhoto({ photoIds: [first] }: Dish) {
-  const photo = first ? await db.photos.get(first) : undefined;
-  return !!photo && (photo.own || photo.from === 'website');
-}
-
-// The dishes that a photo from a guest could still improve.
-export async function dishesForGuests(menuId: string) {
-  const dishes = await menuDishes(menuId);
-  const better = await Promise.all(dishes.map(hasBetterPhoto));
-  return dishes.filter((dish, index) => !better[index] && dish.photoState !== 'off');
-}
-
-// Gives dishes the photos guests took of them. The AI matched the captions already. Apart from
-// that, only the same words, or a review with a single photo, are clear enough.
-export async function giveGuestPhotos(dishes: Dish[], photos: GuestPhoto[], matches: GuestMatch[]) {
-  const alone = (guest: GuestPhoto) =>
-    guest.text !== '' && photos.filter(({ text }) => text === guest.text).length === 1;
-  let used = 0;
-  for (const [index, dish] of dishes.entries()) {
-    const matched = matches.find((match) => match.dish === index);
-    const match =
-      (matched && photos[matched.photo]) ??
-      photos.find(({ caption }) => mentions(caption, dish.key)) ??
-      photos.find((guest) => alone(guest) && mentions(guest.text, dish.key));
-    if (!match) continue;
-    try {
-      await setMainPhoto(dish.id, await keepPhoto(match.photo, 'review'));
-      used++;
-    } catch {
-      continue;
-    }
-  }
-  return used;
 }

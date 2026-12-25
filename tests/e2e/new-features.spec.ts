@@ -1,5 +1,16 @@
 import { expect, test, type Page } from '@playwright/test';
-import { DISHES, openApp, PICTURE, scan, SET_MENU, skipQuestions, useServer } from './helpers';
+import {
+  DISHES,
+  openApp,
+  PICTURE,
+  review,
+  scan,
+  SEARCHES,
+  SET_MENU,
+  skipQuestions,
+  useGuests,
+  useServer,
+} from './helpers';
 
 const button = (page: Page, name: string | RegExp) =>
   page.getByRole('button', { name, exact: typeof name === 'string' });
@@ -15,6 +26,15 @@ async function swipe(page: Page, name: RegExp) {
   await page.mouse.down();
   await page.mouse.move(box.x + 80, y, { steps: 6 });
   await page.mouse.up();
+}
+
+// Reads a menu with the photo switch off.
+async function scanWithoutPhotos(page: Page) {
+  await page.getByLabel('Upload').setInputFiles(PICTURE);
+  await expect(heading(page, 'Your menu is ready')).toBeVisible();
+  await page.getByRole('switch', { name: 'Photos of the dishes' }).click();
+  await button(page, 'Open the menu').click();
+  await expect(heading(page, 'Café Marlow')).toBeVisible();
 }
 
 test('asks for the language first, and changes it in Settings', async ({ page }) => {
@@ -111,10 +131,7 @@ test('changes a price without losing the words around it', async ({ page }) => {
 test('keeps a menu without suggested photos, and adds them later', async ({ page }) => {
   const calls = await useServer(page);
   await openApp(page);
-  await button(page, 'Settings').click();
-  await page.getByRole('switch', { name: 'Suggest photos of dishes' }).click();
-  await button(page, 'Back').click();
-  await scan(page);
+  await scanWithoutPhotos(page);
   await expect(button(page, /^Shakshuka/)).toBeVisible();
   await expect(page.locator('main img')).toHaveCount(0);
   // Looking at a dish costs no search either.
@@ -178,13 +195,14 @@ test('reads a menu from a website', async ({ page }) => {
   await expect(page.getByText('4 dishes found')).toBeVisible();
 });
 
-test('takes photos of guests from Google Maps', async ({ page }) => {
+test('takes photos and reviews of guests from Google Maps', async ({ page }) => {
   await useServer(page);
-  const place = { id: 'p'.repeat(20), name: 'Café Marlow', address: 'Street 1', website: '' };
-  const url = 'https://photos.test/guest.jpg';
-  const guest = { photo: { url, thumb: url, sig: 's' }, caption: 'Shakshuka', text: '' };
-  await page.route('**/api/place', (route) => route.fulfill({ json: { places: [place] } }));
-  await page.route('**/api/place-photos', (route) => route.fulfill({ json: { photos: [guest] } }));
+  const long = `${'The shakshuka was wonderful. '.repeat(12)}The end.`;
+  await useGuests(page, [
+    { dish: 1, review: review('one', 5, long), url: 'https://photos.test/1.jpg' },
+    { dish: 1, review: review('two', 4, 'Good shakshuka'), url: 'https://photos.test/2.jpg' },
+    { dish: 1, review: review('three', 3, 'Shakshuka, fine'), url: 'https://photos.test/3.jpg' },
+  ]);
   await openApp(page);
   await scan(page);
   await button(page, 'Find photos on Google Maps').click();
@@ -193,47 +211,46 @@ test('takes photos of guests from Google Maps', async ({ page }) => {
   await button(page, 'Find this café').click();
   expect((await asked).postDataJSON()).toEqual({ link: 'https://maps.app.goo.gl/AbC123' });
   // One café needs no question, and the app returns to the menu by itself.
-  await expect(page.getByText('Photos: 1 from Google reviews')).toBeVisible();
-  await button(page, /^Shakshuka/).click();
-  await expect(page.getByText('Google review', { exact: true })).toBeVisible();
+  const found = 'Photos: 1 from Google reviews. Reviews on 1 dish';
+  await expect(page.getByText(found)).toBeVisible();
+  await button(page, /^Shakshuka.*4, 3 reviews/).click();
+  await expect(page.getByText('Google review', { exact: true }).first()).toBeVisible();
+  // Two reviews at first, and long ones are cut.
+  await expect(heading(page, 'What guests say')).toBeVisible();
+  await expect(page.getByRole('article')).toHaveCount(2);
+  await expect(page.getByRole('img', { name: '5 of 5 stars' })).toHaveCount(1);
+  await button(page, 'Read more').click();
+  await expect(button(page, 'Read less')).toBeVisible();
+  await button(page, 'Show all 3').click();
+  await expect(page.getByRole('article')).toHaveCount(3);
 });
 
-test('looks on the website of a café before its reviews', async ({ page }) => {
+test('asks which café it is, and looks on its website before its reviews', async ({ page }) => {
   await useServer(page);
+  await useGuests(page, [
+    { dish: 0, review: review('one', 5, 'Pancakes!'), url: 'https://photos.test/guest.jpg' },
+  ]);
   const place = (id: string, website: string) => ({ id, name: `Bar ${id}`, address: 'x', website });
-  const photo = (name: string) => {
-    const url = `https://photos.test/${name}.jpg`;
-    return { url, thumb: url, sig: 's' };
-  };
   await openApp(page);
   await scan(page);
   await expect(page.getByText('Finding a photo')).toHaveCount(0);
   const asked: string[] = [];
+  page.on('request', (request) => asked.push(new URL(request.url()).pathname));
   await page.route('**/api/place', (route) =>
     route.fulfill({ json: { places: [place('One', ''), place('Two', 'https://bar.test')] } }),
   );
-  await page.route('**/api/read-link', (route) => {
-    asked.push('website');
-    const match = { type: 'photo', dish: 1, photo: photo('web') };
-    return route.fulfill({ body: `${JSON.stringify(match)}\n{"type":"done","cost":0}\n` });
-  });
-  await page.route('**/api/place-photos', (route) => {
-    const { dishes } = route.request().postDataJSON() as { dishes: string[] };
-    asked.push(...dishes);
-    // The guest wrote another name, which only the AI understands.
-    const photos = [{ photo: photo('guest'), caption: 'Pancakes', text: '' }];
-    return route.fulfill({ json: { photos, matches: [{ dish: 0, photo: 0 }], cost: 0.001 } });
-  });
+  const url = 'https://photos.test/web.jpg';
+  const match = { type: 'photo', dish: 1, photo: { url, thumb: url, sig: 's' } };
+  await page.route('**/api/read-link', (route) =>
+    route.fulfill({ body: `${JSON.stringify(match)}\n{"type":"done","cost":0}\n` }),
+  );
   await button(page, 'Find photos on Google Maps').click();
   await page.getByLabel(/^Google Maps link/).fill('https://maps.app.goo.gl/AbC123');
   await button(page, 'Find this café').click();
   await button(page, 'Yes, this one').nth(1).click();
-  const found = 'Photos: 1 from their website, 1 from Google reviews';
+  const found = 'Photos: 1 from their website, 1 from Google reviews. Reviews on 1 dish';
   await expect(page.getByText(found)).toBeVisible();
-  // The dish with a photo from the website is no longer looked for in the reviews.
-  expect(asked[0]).toBe('website');
-  expect(asked).toContain('Tortitas con frutos rojos');
-  expect(asked).not.toContain('Shakshuka');
+  expect(asked.indexOf('/api/read-link')).toBeLessThan(asked.indexOf('/api/place-photos'));
   await button(page, /^Tortitas/).click();
   await expect(page.getByText('Google review', { exact: true })).toBeVisible();
 });
@@ -262,10 +279,7 @@ test('gives phones a real app icon', async ({ page, request }) => {
 test('puts photos from a website on the dishes of a saved menu', async ({ page }) => {
   const calls = await useServer(page);
   await openApp(page);
-  await button(page, 'Settings').click();
-  await page.getByRole('switch', { name: 'Suggest photos of dishes' }).click();
-  await button(page, 'Back').click();
-  await scan(page);
+  await scanWithoutPhotos(page);
   await button(page, 'Use photos from their website').click();
   const url = 'https://photos.test/shakshuka.jpg';
   const names = DISHES.map(({ name }) => name);
@@ -297,14 +311,14 @@ test('keeps Settings still while the numbers are loading', async ({ page }) => {
   await openApp(page);
   let answer = () => {};
   const waiting = new Promise<void>((done) => (answer = done));
-  const usage = { today: 0, month: 1.5, leftToday: null, creditLeft: 4, searchesLeft: 2400 };
+  const usage = { today: 0, month: 1.5, leftToday: null, creditLeft: 4, searches: SEARCHES };
   await page.route('**/api/usage', async (route) => {
     await waiting;
     await route.fulfill({ json: usage });
   });
   await button(page, 'Settings').click();
-  // New menus get photos unless the person switches them off here.
-  await expect(page.getByRole('switch', { name: 'Suggest photos of dishes' })).toBeChecked();
+  // Photos are chosen for each menu, so there is no switch for them here.
+  await expect(page.getByRole('switch')).toHaveCount(0);
   await expect(page.getByText('AI credit left')).toBeVisible();
   const place = () =>
     heading(page, 'Language').evaluate((title) => title.getBoundingClientRect().top);
@@ -312,6 +326,10 @@ test('keeps Settings still while the numbers are loading', async ({ page }) => {
   answer();
   await expect(page.getByText('$1.50')).toBeVisible();
   expect(await place()).toBe(before);
+  // Every service says what is left, and what uses it.
+  await expect(page.getByText('226 left')).toBeVisible();
+  await expect(page.getByText('2,384 left')).toBeVisible();
+  await expect(page.getByText('Finding the café on Google Maps')).toBeVisible();
 });
 
 test('gives time to correct dishes before any photo is searched', async ({ page }) => {
@@ -359,15 +377,19 @@ test('looks behind a link for photos before searching online', async ({ page }) 
   await page.route('**/api/read-link', (route) =>
     route.fulfill({ body: `${JSON.stringify(match)}\n{"type":"done","cost":0}\n` }),
   );
-  await page.route('**/api/place-photos', (route) => route.fulfill({ json: { photos: [] } }));
-  await button(page, /^Where photos come from/).click();
-  const field = page.getByLabel(/^Their website or Google Maps link/);
+  await page.route('**/api/place-photos', (route) =>
+    route.fulfill({ json: { reviews: [], photos: [] } }),
+  );
+  const field = page.getByLabel('Their website or Google Maps link');
   await field.fill('not a link');
-  await button(page, /^Where photos come from/).click();
-  // A mistake opens the folded part again and goes to the field.
   await button(page, 'Open the menu').click();
   await expect(page.getByText('That isn’t a web address.')).toBeVisible();
   await expect(field).toBeFocused();
+  await field.fill('https://maps.app.goo.gl/AbC');
+  await field.blur();
+  // The link turns into words, and can be taken away again.
+  await expect(page.getByText('Google Maps', { exact: true })).toBeVisible();
+  await button(page, 'Remove the link').click();
   await field.fill('https://maps.app.goo.gl/AbC');
   await button(page, 'Open the menu').click();
   await expect(page.getByText('Photos: 1 from their website')).toBeVisible();
@@ -521,4 +543,121 @@ test('sends links to delivery apps to the screenshots', async ({ page }) => {
   await button(page, 'Read this menu').click();
   await button(page, 'Use screenshots').click();
   await expect(heading(page, 'From Uber Eats or Glovo')).toBeVisible();
+});
+
+test('adds a page to a saved menu, reads it and uses the café’s link again', async ({ page }) => {
+  const extra = { ...DISHES[1]!, name: 'Croquetas', section: 'Raciones' };
+  await useServer(page, { menus: [DISHES, [DISHES[1]!, extra]] });
+  const guests = await useGuests(page, [
+    { dish: 1, review: review('one', 5, 'Shakshuka!'), url: 'https://photos.test/1.jpg' },
+  ]);
+  await openApp(page);
+  await page.getByLabel('Upload').setInputFiles(PICTURE);
+  await expect(heading(page, 'Your menu is ready')).toBeVisible();
+  const field = page.getByLabel('Their website or Google Maps link');
+  await field.fill('https://maps.app.goo.gl/AbC');
+  await button(page, 'Open the menu').click();
+  await expect(page.getByText('Photos: 1 from Google reviews. Reviews on 1 dish')).toBeVisible();
+  expect(guests).toEqual({ place: 1, reviews: 1, match: 1 });
+
+  await button(page, 'Edit menu').click();
+  await page.getByLabel('Add a page').setInputFiles(PICTURE);
+  // Only the new dish is listed, and the link is still there.
+  await expect(heading(page, 'New dishes are in')).toBeVisible();
+  await expect(page.getByText('1 dish added', { exact: true })).toBeVisible();
+  await expect(button(page, /^Croquetas/)).toBeVisible();
+  await expect(button(page, /^Shakshuka/)).toHaveCount(0);
+  await expect(page.getByText('Google Maps', { exact: true })).toBeVisible();
+  await button(page, 'Open the menu').click();
+  await expect(button(page, /^Croquetas/)).toBeVisible();
+  // The reviews are on the phone already, so only the matching runs again.
+  await expect.poll(() => guests).toEqual({ place: 1, reviews: 1, match: 2 });
+  // Back does not lead through the pages for editing again.
+  await button(page, 'Back').click();
+  await expect(heading(page, 'See it before you order it')).toBeVisible();
+});
+
+test('takes only the new page out again', async ({ page }) => {
+  const extra = { ...DISHES[1]!, name: 'Croquetas' };
+  await useServer(page, { menus: [DISHES, [extra]] });
+  await openApp(page);
+  await scan(page);
+  await button(page, 'Edit menu').click();
+  await page.getByLabel('Add a page').setInputFiles(PICTURE);
+  await expect(button(page, /^Croquetas/)).toBeVisible();
+  await button(page, 'Don’t keep the new pages').click();
+  await expect(button(page, /^Shakshuka/)).toBeVisible();
+  await expect(page.getByText('New pages not kept')).toBeVisible();
+  await expect(button(page, /^Croquetas/)).toHaveCount(0);
+});
+
+test('shows a menu as a list or as a grid, and remembers it', async ({ page }) => {
+  await useServer(page);
+  await openApp(page);
+  await scan(page);
+  await expect(button(page, 'As a list')).toHaveAttribute('aria-pressed', 'true');
+  await button(page, 'As a grid').click();
+  const [first, second] = [/^Tortitas/, /^Shakshuka/].map((name) => button(page, name));
+  const top = async (card: typeof first) => (await card!.boundingBox())!.y;
+  await expect.poll(async () => (await top(first)) - (await top(second))).toBe(0);
+  await button(page, 'Save Shakshuka').click();
+  await page.reload();
+  await expect(button(page, 'As a grid')).toHaveAttribute('aria-pressed', 'true');
+  await expect(button(page, 'Save Shakshuka')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('keeps ten set menus short, and edits each of them from one place', async ({ page }) => {
+  const sets = Array.from({ length: 10 }, (_, index) => {
+    const menu = `Menú ${index + 1}`;
+    const item = { ...DISHES[1]!, name: `Plato ${index + 1}`, price: null, menu, course: 1 };
+    return [{ type: 'set', set: { menu, price: `${index + 10} €` } }, item];
+  });
+  await useServer(page, { menus: [[...sets.flat(), ...DISHES]] });
+  await openApp(page);
+  await scan(page);
+  await expect(button(page, /^Menú \d/)).toHaveCount(4);
+  await button(page, 'Show all 10').click();
+  await expect(button(page, /^Menú \d/)).toHaveCount(10);
+  await button(page, 'Edit menu').click();
+  await button(page, /^Menú 7/).click();
+  await page.getByLabel('Name').fill('Menú corto');
+  await button(page, 'Save changes').click();
+  await expect(button(page, /^Menú corto/)).toBeVisible();
+});
+
+test('asks where a meal was eaten, but not for home made food', async ({ page }) => {
+  await useServer(page);
+  await openApp(page);
+  await scan(page);
+  await page.goto('/add');
+  await page.getByLabel('Name').fill('Tarta');
+  const where = page.getByLabel(/^Where did you eat it/);
+  await expect(where).toHaveCount(0);
+  await button(page, 'Sweet').click();
+  await where.click();
+  await expect(button(page, 'Café Marlow')).toBeVisible();
+  await where.fill('Bar Nuevo');
+  await button(page, 'Add “Bar Nuevo”').click();
+  await button(page, 'Save to Favourites').click();
+  await expect(page.getByText('Bar Nuevo')).toBeVisible();
+  // The new place is offered the next time.
+  await page.goto('/add');
+  await button(page, 'Sweet').click();
+  await where.click();
+  await expect(button(page, 'Bar Nuevo')).toBeVisible();
+});
+
+test('lists only a few of many menus in Settings', async ({ page }) => {
+  await useServer(page);
+  await openApp(page);
+  for (let index = 0; index < 5; index++) {
+    await page.goto('/');
+    await scan(page);
+  }
+  await page.goto('/settings');
+  await expect(page.getByText('Café Marlow')).toHaveCount(3);
+  await button(page, 'Show more').click();
+  await expect(page.getByText('Café Marlow')).toHaveCount(5);
+  await button(page, 'Show fewer').click();
+  await expect(page.getByText('Café Marlow')).toHaveCount(3);
 });

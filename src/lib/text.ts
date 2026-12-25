@@ -12,7 +12,39 @@ export function toKey(text: string) {
 }
 
 // Short forms that are always written in capitals.
-const CAPITALS = /^(BBQ|DO|DOP|IGP|AOVE)$/;
+const CAPITALS = /^(BBQ|BLT|DO|DOP|IGP|IPA|AOVE|II|III|IV|VIP|XL|XXL)$/;
+
+// True for text printed in capitals. "4 QUESOS" is, and "Tartar COLETTE con pan" is not.
+function isShouted(text: string) {
+  const letters = text.match(/\p{L}/gu) ?? [];
+  const large = letters.filter((letter) => letter !== letter.toLowerCase());
+  return letters.length > 2 && large.length / letters.length > 0.7;
+}
+
+const upperFirst = (text: string) =>
+  text.replace(/^[^\p{L}\p{N}]*\p{L}/u, (start) => start.toUpperCase());
+
+// Writes printed text the normal way: "CRÊPES SALADAS" becomes "Crêpes saladas".
+export function calmText(text: string) {
+  const calm = isShouted(text)
+    ? text.replace(/\p{L}+/gu, (word) => (CAPITALS.test(word) ? word : word.toLowerCase()))
+    : text;
+  return upperFirst(calm.trim());
+}
+
+const SMALL_WORDS = /^(a|al|and|con|d|da|de|del|di|du|e|el|en|et|l|la|las|le|les|los|of|the|y)$/i;
+
+// The name of a café keeps a capital on every word: "RESTAURANTE LA CASA" becomes "Restaurante la Casa".
+export const calmName = (name: string) =>
+  isShouted(name)
+    ? upperFirst(
+        name
+          .toLowerCase()
+          .replace(/\p{L}+/gu, (word) =>
+            SMALL_WORDS.test(word) ? word : word[0]!.toUpperCase() + word.slice(1),
+          ),
+      )
+    : name.trim();
 
 // Writes one ingredient neatly: "JAMÓN IBÉRICO" and "jamón ibérico" both start with one capital.
 function neat(item: string) {
@@ -29,7 +61,7 @@ function neat(item: string) {
       : word,
   );
   // After an amount, as in "200 g de arroz", no capital is needed.
-  return calm.replace(/^[^\p{L}\p{N}]*\p{L}/u, (start) => start.toUpperCase());
+  return upperFirst(calm);
 }
 
 // Splits ingredients into neat items, without repeats. A comma in "1,5 %" or in brackets stays.
@@ -119,6 +151,7 @@ const COUNTED = {
   page: ['{n} page', '{n} pages'],
   note: ['{n} note', '{n} notes'],
   favourite: ['{n} favourite', '{n} favourites'],
+  review: ['{n} review', '{n} reviews'],
 } as const satisfies Record<string, readonly [Text, Text]>;
 
 // Writes an amount with the right word, such as "1 dish" or "3 dishes".

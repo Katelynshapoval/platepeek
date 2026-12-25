@@ -313,7 +313,7 @@ test.describe('first visit and settings', () => {
     await scan(page);
     await page.goto('/settings');
     await expect(page.getByText('AI credit left')).toBeVisible();
-    await expect(page.getByText('2,214')).toBeVisible();
+    await expect(page.getByText('2,384 left')).toBeVisible();
     await expect(page.getByText('Today, 1 page')).toBeVisible();
     await page.route('**/api/usage', (route) =>
       route.fulfill({ status: 401, json: { code: 'no-access' } }),

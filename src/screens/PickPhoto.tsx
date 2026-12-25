@@ -7,10 +7,11 @@ import { Icon } from '../components/Icon';
 import { Actions, Band, Page, PageTitle, SideBySide } from '../components/Page';
 import { Photo, PhotoLabel, PhotoSource, Waiting } from '../components/Photo';
 import { db, type Dish } from '../data/db';
-import { setMainPhoto } from '../data/menus';
+import { pickPhoto } from '../data/menus';
 import { problemOf } from '../lib/api';
 import { goBack } from '../lib/navigation';
-import { addOwnPhoto, keepPhoto, photosFor, searchAgain, sortGuestPhotos } from '../lib/photos';
+import { sortGuestPhotos } from '../lib/guests';
+import { addOwnPhoto, keepPhoto, photosFor, searchAgain } from '../lib/photos';
 import { googleImages, toKey } from '../lib/text';
 import { fileProblem, type AnyProblem } from '../lib/problems';
 import { saveWithToast, toast } from '../lib/toast';
@@ -26,7 +27,7 @@ export function PickPhoto({ dish }: { dish: Dish }) {
   const [problem, setProblem] = useState<AnyProblem | null>(null);
   const [attempt, setAttempt] = useState(0);
   const back = `/dish/${dish.id}`;
-  const { name, look, kind } = dish;
+  const { name, look, kind, menuId, description, ingredients } = dish;
   const [words, setWords] = useState(look || name);
   const menu = useLiveQuery(
     async () => (dish.menuId ? await db.menus.get(dish.menuId) : undefined),
@@ -50,7 +51,7 @@ export function PickPhoto({ dish }: { dish: Dish }) {
     void (async () => {
       setLoading(1);
       try {
-        const photos = await photosFor({ name, look, kind });
+        const photos = await photosFor({ name, look, kind, menuId, description, ingredients });
         if (left) return;
         setLoading(photos.length);
         await Promise.all(photos.map(load));
@@ -64,7 +65,7 @@ export function PickPhoto({ dish }: { dish: Dish }) {
     return () => {
       left = true;
     };
-  }, [name, look, kind, known, attempt]);
+  }, [name, look, kind, menuId, description, ingredients, known, attempt]);
 
   // An own photo is used at once, without a second tap.
   const chooseOwn = async ([file]: File[]) => {
@@ -126,7 +127,7 @@ export function PickPhoto({ dish }: { dish: Dish }) {
       {menu?.place && (
         <GuestPhotos
           photos={menu.place.photos}
-          dishKey={dish.key}
+          dish={dish}
           onPicked={(id) => {
             setIds((list) => (list.includes(id) ? list : [id, ...list]));
             setChosen(id);
@@ -179,7 +180,7 @@ export function PickPhoto({ dish }: { dish: Dish }) {
           disabled={!chosen}
           onClick={async () => {
             const use = async () => {
-              if (await db.photos.get(chosen)) await setMainPhoto(dish.id, chosen);
+              if (await db.photos.get(chosen)) await pickPhoto(dish.id, chosen);
             };
             if (await saveWithToast(use, t('Photo changed'))) goBack(back);
           }}
@@ -202,15 +203,19 @@ const SOME = 6;
 
 type GuestProps = {
   photos: GuestPhoto[];
-  dishKey: string;
+  dish: Dish;
   onPicked: (photoId: string) => void;
 };
 
 // Photos that guests took at this café. Showing them costs no searches.
-function GuestPhotos({ photos, dishKey, onPicked }: GuestProps) {
+function GuestPhotos({ photos, dish, onPicked }: GuestProps) {
   const [amount, setAmount] = useState(SOME);
   const [ids, setIds] = useState<Record<string, string | null>>({});
-  const sorted = useMemo(() => sortGuestPhotos(photos, dishKey), [photos, dishKey]);
+  const { key, name, description, ingredients } = dish;
+  const sorted = useMemo(
+    () => sortGuestPhotos(photos, { key, name, description, ingredients }),
+    [photos, key, name, description, ingredients],
+  );
   const shown = sorted.slice(0, amount);
 
   useEffect(() => {
@@ -242,7 +247,7 @@ function GuestPhotos({ photos, dishKey, onPicked }: GuestProps) {
             <button
               key={guest.photo.url}
               type="button"
-              aria-label={guest.caption || t('Guest photo {n}', { n: index + 1 })}
+              aria-label={guest.caption || guest.shows || t('Guest photo {n}', { n: index + 1 })}
               onClick={() => onPicked(id)}
               className="relative press"
             >

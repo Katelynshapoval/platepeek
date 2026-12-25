@@ -63,6 +63,11 @@ export const SET_MENU: Dish[] = [
   course('Flan', 3),
 ];
 
+export const SEARCHES = [
+  { service: 'serpapi', left: 226 },
+  { service: 'serper', left: 2384 },
+];
+
 type Server = {
   // The answer for each page of a menu. The last one is repeated.
   menus?: (Line[] | { code: string; status?: number })[];
@@ -110,11 +115,65 @@ export async function useServer(
   });
   await page.route('**/api/usage', (route) =>
     route.fulfill({
-      json: { today: 0.004, month: 0.07, leftToday: 0.096, creditLeft: 4.86, searchesLeft: 2214 },
+      json: { today: 0.004, month: 0.07, leftToday: 0.096, creditLeft: 4.86, searches: SEARCHES },
     }),
   );
   return calls;
 }
+
+type Guest = { dish: number; review: Record<string, unknown>; url: string };
+
+// Replaces Google Maps: one café, and for each guest a review with a photo of one dish.
+export async function useGuests(page: Page, guests: Guest[], website = '') {
+  const calls = { place: 0, reviews: 0, match: 0 };
+  const place = { id: 'p'.repeat(20), name: 'Café Marlow', address: 'Street 1', website };
+  await page.route('**/api/place', (route) => {
+    calls.place++;
+    return route.fulfill({ json: { places: [place] } });
+  });
+  await page.route('**/api/place-photos', (route) => {
+    calls.reviews++;
+    const photos = guests.map(({ review, url }) => ({
+      photo: { url, thumb: url, sig: 's' },
+      caption: '',
+      text: '',
+      review: review.id,
+    }));
+    return route.fulfill({ json: { reviews: guests.map(({ review }) => review), photos } });
+  });
+  await page.route('**/api/match-guests', (route) => {
+    calls.match++;
+    const { dishes } = route.request().postDataJSON() as { dishes: { name: string }[] };
+    const answers = guests
+      .map(({ dish }, index) => ({
+        index,
+        dish: dishes.findIndex(({ name }) => name === DISHES[dish]!.name),
+      }))
+      .filter(({ dish }) => dish >= 0);
+    return route.fulfill({
+      json: {
+        photos: answers.map(({ index, dish }) => ({
+          photo: index,
+          shows: 'food',
+          dish,
+          points: 3,
+        })),
+        mentions: answers.map(({ index, dish }) => ({ review: index, dish })),
+        cost: 0.001,
+      },
+    });
+  });
+  return calls;
+}
+
+export const review = (id: string, stars: number, text: string) => ({
+  id,
+  author: `Guest ${id}`,
+  stars,
+  date: '2026-10-17',
+  text,
+  link: 'https://www.google.com/maps/reviews/x',
+});
 
 // Skips the questions of the first visit: the language and "put it on your phone".
 export const skipQuestions = (page: Page) =>

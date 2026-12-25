@@ -1,4 +1,4 @@
-import type { FoundPhoto } from '../shared/types.js';
+import type { FoundPhoto, SearchesLeft } from '../shared/types.js';
 import { Problem } from './http.js';
 import { sign } from './sign.js';
 
@@ -165,11 +165,11 @@ async function balance(key: string | undefined, name: string, url: string, init:
   }
 }
 
-// The searches left at both Google services together.
-export async function searchesLeft(signal: AbortSignal) {
+// The searches left at both Google services, in the order in which they are used.
+export async function searchesLeft(signal: AbortSignal): Promise<SearchesLeft[]> {
   const serpapi = process.env.SERPAPI_API_KEY;
   const serper = process.env.SERPER_API_KEY;
-  const left = await Promise.all([
+  const [first, second] = await Promise.all([
     balance(
       serpapi,
       'total_searches_left',
@@ -181,6 +181,9 @@ export async function searchesLeft(signal: AbortSignal) {
       headers: { 'x-api-key': serper ?? '' },
     }),
   ]);
-  const known = left.filter((amount) => amount !== null);
-  return known.length ? known.reduce((sum, amount) => sum + amount, 0) : null;
+  // A service without a key is not used, so it is not listed either.
+  return [
+    ...(serpapi ? [{ service: 'serpapi', left: first } as const] : []),
+    ...(serper ? [{ service: 'serper', left: second } as const] : []),
+  ];
 }

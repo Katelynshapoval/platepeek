@@ -3,13 +3,14 @@ import { useEffect, useState } from 'react';
 import { Button, FileButton, PILL, CoverBackButton } from '../components/Button';
 import { Flower, Wave } from '../components/Decoration';
 import { GroupCard } from '../components/GroupCard';
-import { beat } from '../components/HeartButton';
 import { Ingredients } from '../components/Ingredients';
 import { NoteCard } from '../components/NoteCard';
 import { Actions, Page, SideBySide } from '../components/Page';
 import { PhotoStrip } from '../components/PhotoStrip';
+import { Reviews } from '../components/Reviews';
 import { db, type Dish } from '../data/db';
 import { toggleFavourite } from '../lib/favourites';
+import { beat } from '../lib/motion';
 import { goBack, useOnline } from '../lib/navigation';
 import { addOwnPhoto, wantPhotos } from '../lib/photos';
 import { ExtraCharge } from '../components/ExtraCharge';
@@ -88,6 +89,7 @@ export function DishView({ dish }: { dish: Dish }) {
         />
         <NoteCard dish={dish} />
         <GroupCard dish={dish} />
+        <Reviews reviews={dish.reviews ?? []} />
       </div>
       {/* Edit and heart always stay in reach of the thumb */}
       <Actions tone="cream" icing>

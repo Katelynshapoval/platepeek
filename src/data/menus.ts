@@ -1,8 +1,7 @@
-import type { GuestPhoto, Place, ReadDish, ReadSet } from '../../shared/types';
-import { lookFor, searchKey, toKey } from '../lib/text';
+import type { ReadDish, ReadSet } from '../../shared/types';
+import { calmName, calmText, lookFor, searchKey, toKey } from '../lib/text';
 import { db, type Dish, type Menu, type Photo, type SetMenu, type Source } from './db';
 import { t } from '../lib/i18n';
-import { wantsPhotos } from '../lib/photo-choice';
 
 const newId = () => crypto.randomUUID();
 
@@ -53,7 +52,7 @@ export async function addPages(menuId: string, pages: NewPage[]) {
 }
 
 // Saves a menu and its pictures together, or nothing at all.
-export async function createMenu(source: Source, cafe: string, pages: NewPage[]) {
+export async function createMenu(source: Source, cafe: string, pages: NewPage[], cafeLink = '') {
   const id = newId();
   await db.transaction('rw', db.menus, db.pages, async () => {
     await db.menus.add({
@@ -64,7 +63,8 @@ export async function createMenu(source: Source, cafe: string, pages: NewPage[])
       food: '',
       foodByHand: false,
       town: '',
-      noPhotos: !wantsPhotos(),
+      noPhotos: false,
+      cafeLink,
     });
     await addPages(id, pages);
   });
@@ -87,7 +87,7 @@ export async function describeMenu(
 ) {
   const menu = await db.menus.get(id);
   if (!menu) return;
-  if (!menu.cafe && about.name) await renameMenu(id, about.name);
+  if (!menu.cafe && about.name) await renameMenu(id, calmName(about.name));
   const food = menu.foodByHand ? menu.food : menu.food || about.food;
   await db.menus.update(id, { food, town: menu.town || about.town });
 }
@@ -131,9 +131,31 @@ export async function setPhotos(id: string, wanted: boolean) {
   tidySoon();
 }
 
-// Remembers which café on Google Maps this is.
-export const setPlace = (id: string, place: Place, photos: GuestPhoto[]) =>
-  db.menus.update(id, { place: { ...place, photos } });
+// Remembers which café on Google Maps this is, with everything its guests left there.
+export const setPlace = (id: string, place: NonNullable<Menu['place']>) =>
+  db.menus.update(id, { place });
+
+// The link that leads to the café, so new dishes can look there again. Older menus only know the café.
+export const cafeLinkOf = ({ cafeLink, place }: Menu) =>
+  cafeLink || (place ? `https://www.google.com/maps/place/?q=place_id:${place.id}` : '');
+
+// Lets a menu look for the café's own photos once more, for dishes that are new.
+export async function lookAtCafeAgain(id: string) {
+  const menu = await db.menus.get(id);
+  const photoLink = menu && !menu.noPhotos ? cafeLinkOf(menu) : '';
+  if (photoLink) await db.menus.update(id, { photoLink });
+}
+
+// The link saved with another menu of the same café.
+export async function knownCafeLink(cafe: string, menuId: string) {
+  const key = toKey(cafe);
+  if (!key) return '';
+  const menus = await db.menus.orderBy('createdAt').reverse().toArray();
+  const same = menus.find(
+    (menu) => menu.id !== menuId && toKey(menu.cafe) === key && cafeLinkOf(menu),
+  );
+  return same ? cafeLinkOf(same) : '';
+}
 
 // The pages of a menu, in order.
 export const menuPages = async (menuId: string) =>
@@ -167,7 +189,7 @@ export async function addReadSet(menuId: string, read: ReadSet) {
       });
       return known.id;
     }
-    return newSet(menuId, sets, { ...values, name: read.menu });
+    return newSet(menuId, sets, { ...values, name: calmText(read.menu) });
   });
 }
 
@@ -195,10 +217,10 @@ type FromPage = { menuId: string; pageId: string; continues: boolean };
 
 // Adds a dish that was just read, unless the same one is already there.
 export async function addReadDish({ menuId, pageId, continues }: FromPage, read: ReadDish) {
-  await db.transaction('rw', db.menus, db.sets, db.dishes, db.photos, async () => {
+  await db.transaction('rw', [db.menus, db.pages, db.sets, db.dishes, db.photos], async () => {
     const menu = await db.menus.get(menuId);
-    // The menu can be deleted while it is still being read.
-    if (!menu) return;
+    // The menu or this page can be deleted while it is still being read.
+    if (!menu || !(await db.pages.get(pageId))) return;
     const all = await menuDishes(menuId);
     // While a menu is read again, dishes from the last time do not count yet.
     const dishes = all.filter((dish) => !dish.old);
@@ -212,7 +234,7 @@ export async function addReadDish({ menuId, pageId, continues }: FromPage, read:
     const carriesOn =
       last && last.setId === setId && (last.pageId === pageId || (isFirstOfPage && continues));
     // In a set menu, the courses already keep the dishes apart.
-    const section = read.section || (carriesOn && !setId ? last.section : '');
+    const section = calmText(read.section ?? '') || (carriesOn && !setId ? last.section : '');
 
     // Two sizes with two prices on one page are two dishes. The same dish on two pages is one.
     const same = dishes.find(
@@ -229,7 +251,7 @@ export async function addReadDish({ menuId, pageId, continues }: FromPage, read:
     }
 
     const words = {
-      name: read.name,
+      name: calmText(read.name),
       ingredients: read.ingredients.join(', '),
       printed: read.printed,
     };
@@ -241,7 +263,7 @@ export async function addReadDish({ menuId, pageId, continues }: FromPage, read:
       section,
       setId,
       course,
-      description: read.description ?? '',
+      description: calmText(read.description ?? ''),
       kind: read.kind,
       order: Math.max(-1, ...all.map((dish) => dish.order)) + 1,
       // What a person said about the menu counts more than what the AI thinks.
@@ -317,14 +339,16 @@ export async function finishOld(menuId: string, complete: boolean) {
   });
 }
 
-// Adds up what reading a menu has cost. The entry stays when the menu is deleted.
+// Adds up what a menu has cost. The entry goes when the menu is deleted.
 export async function addCost(menuId: string, cost: number, pages = 1) {
   await db.transaction('rw', db.menus, db.costs, async () => {
     const before = await db.costs.get(menuId);
     const menu = await db.menus.get(menuId);
+    // An answer that arrives after deleting the menu must not bring it back.
+    if (!menu) return;
     await db.costs.put({
       menuId,
-      cafe: menu?.cafe ?? before?.cafe ?? '',
+      cafe: menu.cafe,
       at: before?.at ?? Date.now(),
       pages: (before?.pages ?? 0) + pages,
       cost: (before?.cost ?? 0) + cost,
@@ -437,14 +461,31 @@ export async function setMainPhoto(dishId: string, photoId: string) {
   });
 }
 
-// Takes one photo away from a dish.
+// Puts the photo first that the person chose, and keeps it there.
+export async function pickPhoto(dishId: string, photoId: string) {
+  await setMainPhoto(dishId, photoId);
+  await db.dishes.update(dishId, { picked: photoId });
+}
+
+// Takes one photo away from a dish, for good.
 export async function removePhoto(dishId: string, photoId: string) {
   const dish = await db.dishes.get(dishId);
   if (!dish) return () => {};
+  const { url = '' } = (await db.photos.get(photoId)) ?? {};
+  const dropped = [...(dish.dropped ?? []), ...(url ? [url] : [])];
   const photoIds = dish.photoIds.filter((id) => id !== photoId);
-  await db.dishes.update(dishId, { photoIds, photoState: photoIds.length ? 'ready' : 'none' });
+  await db.dishes.update(dishId, {
+    photoIds,
+    dropped,
+    photoState: photoIds.length ? 'ready' : 'none',
+  });
   tidySoon();
-  return () => db.dishes.update(dishId, { photoIds: dish.photoIds, photoState: dish.photoState });
+  return () =>
+    db.dishes.update(dishId, {
+      photoIds: dish.photoIds,
+      dropped: dish.dropped ?? [],
+      photoState: dish.photoState,
+    });
 }
 
 // Everything below gives back a function that undoes it.
@@ -458,14 +499,16 @@ export async function deleteDish(id: string) {
 
 // Deletes a menu with all its dishes, also those in Favourites.
 export async function deleteMenu(id: string) {
-  const tables = [db.menus, db.pages, db.sets, db.dishes];
+  const tables = [db.menus, db.pages, db.sets, db.dishes, db.costs];
   const before = await db.transaction('rw', tables, async () => {
     const saved = {
       menu: await db.menus.get(id),
       pages: await db.pages.where({ menuId: id }).toArray(),
       sets: await db.sets.where({ menuId: id }).toArray(),
       dishes: await db.dishes.where({ menuId: id }).toArray(),
+      cost: await db.costs.get(id),
     };
+    await db.costs.delete(id);
     await db.dishes.where({ menuId: id }).delete();
     await db.pages.where({ menuId: id }).delete();
     await db.sets.where({ menuId: id }).delete();
@@ -479,47 +522,55 @@ export async function deleteMenu(id: string) {
       await db.pages.bulkPut(before.pages);
       await db.sets.bulkPut(before.sets);
       await db.dishes.bulkPut(before.dishes);
+      if (before.cost) await db.costs.put(before.cost);
     });
 }
 
-// Deletes one page with the dishes that were read from it. Dishes with a heart stay.
+// Deletes one page with everything that was read from it, also set menus that are empty after that.
 export async function deletePage(id: string) {
-  const before = await db.transaction('rw', db.pages, db.dishes, async () => {
+  const tables = [db.pages, db.sets, db.dishes];
+  const before = await db.transaction('rw', tables, async () => {
     const page = await db.pages.get(id);
     if (!page) return null;
-    const lost = await db.dishes
-      .where({ menuId: page.menuId })
-      .filter((dish) => dish.pageId === id && !dish.saved)
-      .toArray();
-    await db.dishes.bulkDelete(lost.map((dish) => dish.id));
+    const all = await menuDishes(page.menuId);
+    const dishes = all.filter(({ pageId }) => pageId === id);
+    const left = new Set(all.filter(({ pageId }) => pageId !== id).map(({ setId }) => setId));
+    const lost = new Set(dishes.map(({ setId }) => setId).filter((setId) => !left.has(setId)));
+    const sets = (await menuSets(page.menuId)).filter((set) => lost.has(set.id));
+    await db.dishes.bulkDelete(dishes.map((dish) => dish.id));
+    await db.sets.bulkDelete(sets.map((set) => set.id));
     await db.pages.delete(id);
-    return { page, lost };
+    return { page, dishes, sets };
   });
   tidySoon();
   return async () => {
     if (!before) return;
-    await db.pages.put(before.page);
-    await db.dishes.bulkPut(before.lost);
+    await db.transaction('rw', tables, async () => {
+      await db.pages.put(before.page);
+      await db.sets.bulkPut(before.sets);
+      await db.dishes.bulkPut(before.dishes);
+    });
   };
 }
 
-// Deletes a set menu with its dishes. Dishes with a heart move to the normal menu.
+// Deletes a set menu with all its dishes, also those in Favourites.
 export async function deleteSet(id: string) {
-  const before = await db.transaction('rw', db.sets, db.dishes, async () => {
+  const tables = [db.sets, db.dishes];
+  const before = await db.transaction('rw', tables, async () => {
     const set = await db.sets.get(id);
     if (!set) return null;
-    const mine = () => db.dishes.where({ menuId: set.menuId }).filter((dish) => dish.setId === id);
-    const dishes = await mine().toArray();
-    await db.dishes.bulkDelete(dishes.filter((dish) => !dish.saved).map((dish) => dish.id));
-    await mine().modify({ setId: '', course: 0 });
+    const dishes = (await menuDishes(set.menuId)).filter((dish) => dish.setId === id);
+    await db.dishes.bulkDelete(dishes.map((dish) => dish.id));
     await db.sets.delete(id);
     return { set, dishes };
   });
   tidySoon();
   return async () => {
     if (!before) return;
-    await db.sets.put(before.set);
-    await db.dishes.bulkPut(before.dishes);
+    await db.transaction('rw', tables, async () => {
+      await db.sets.put(before.set);
+      await db.dishes.bulkPut(before.dishes);
+    });
   };
 }
 

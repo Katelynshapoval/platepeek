@@ -6,7 +6,7 @@ import { addGroup, deleteGroup, setInGroup } from '../../src/data/groups';
 import * as data from '../../src/data/menus';
 import { cutPoints } from '../../src/lib/image';
 import { useBrowser } from './browser';
-import { count, priceLabel, safeLink, toKey } from '../../src/lib/text';
+import { calmName, calmText, count, priceLabel, safeLink, toKey } from '../../src/lib/text';
 
 const picture = new Blob(['x']);
 const dish = (
@@ -28,8 +28,12 @@ beforeEach(async () => {
 });
 
 const newMenu = () => data.createMenu('photo', 'Marlow', [{ picture, continues: false }]);
-const read = (menuId: string, pageId: string, value: ReadDish, continues = false) =>
-  data.addReadDish({ menuId, pageId, continues }, value);
+// Reads a dish from a page, which is made first if it is not there yet.
+async function read(menuId: string, pageId: string, value: ReadDish, continues = false) {
+  const page = { id: pageId, menuId, order: 9, picture, continues, status: 'done' as const };
+  if (!(await db.pages.get(pageId))) await db.pages.add(page);
+  await data.addReadDish({ menuId, pageId, continues }, value);
+}
 
 describe('merging dishes', () => {
   it('merges repeats between pages and fills in a missing price', async () => {
@@ -102,6 +106,53 @@ describe('deleting', () => {
     await data.saveDish(typed, false);
     await data.tidy();
     expect((await db.dishes.toArray()).map(({ name }) => name)).toEqual(['Pancakes']);
+  });
+
+  it('removes a page with its favourites and emptied set menus, and brings all back', async () => {
+    const menu = await newMenu();
+    await read(menu, 'p1', { ...dish('Sopa'), menu: 'Menú 1', course: 1 });
+    await read(menu, 'p1', dish('Flan'));
+    await read(menu, 'p2', dish('Paella'));
+    const before = await data.menuDishes(menu);
+    await data.saveDish(before[1]!.id, true);
+    const saved = await data.menuDishes(menu);
+    const undo = await data.deletePage('p1');
+    expect((await data.menuDishes(menu)).map(({ name }) => name)).toEqual(['Paella']);
+    expect(await data.menuSets(menu)).toEqual([]);
+    expect(await db.dishes.where({ saved: 1 }).count()).toBe(0);
+    await undo();
+    expect(await data.menuDishes(menu)).toEqual(saved);
+    expect(await data.menuSets(menu)).toHaveLength(1);
+  });
+
+  it('removes a set menu with its favourites, but not the same dish on the normal menu', async () => {
+    const menu = await newMenu();
+    await read(menu, 'p1', { ...dish('Flan'), menu: 'Menú 1', course: 1 });
+    await read(menu, 'p1', dish('Flan'));
+    const [inSet] = await data.menuDishes(menu);
+    await data.saveDish(inSet!.id, true);
+    await data.deleteSet((await data.menuSets(menu))[0]!.id);
+    expect((await data.menuDishes(menu)).map(({ setId }) => setId)).toEqual(['']);
+    expect(await db.dishes.where({ saved: 1 }).count()).toBe(0);
+  });
+
+  it('forgets the cost of a deleted menu, also if an answer comes late', async () => {
+    const menu = await newMenu();
+    await data.addCost(menu, 0.01);
+    const undo = await data.deleteMenu(menu);
+    await data.addCost(menu, 0.01);
+    expect(await db.costs.count()).toBe(0);
+    await undo();
+    expect(await db.costs.get(menu)).toMatchObject({ cost: 0.01 });
+  });
+
+  it('ignores dishes of a page that was deleted while it was read', async () => {
+    const menu = await newMenu();
+    await read(menu, 'p1', dish('A'));
+    await data.deletePage('p1');
+    const late = { menuId: menu, pageId: 'p1', continues: false };
+    await data.addReadDish(late, dish('Late'));
+    expect(await data.menuDishes(menu)).toEqual([]);
   });
 
   it('ignores dishes that arrive after the menu was deleted', async () => {
@@ -273,6 +324,18 @@ describe('small helpers', () => {
     expect(toKey('  Jalapeño & Té! ')).toBe('jalapeno te');
     expect(toKey('Борщ')).toBe('борщ');
     expect(toKey('ラーメン')).not.toBe('');
+  });
+
+  it('writes shouted names the normal way, and leaves the others alone', () => {
+    expect(calmText('MELOSA DE BLACK ANGUS CON VERDURITAS')).toBe(
+      'Melosa de black angus con verduritas',
+    );
+    expect(calmText('CRÊPES SALADAS')).toBe('Crêpes saladas');
+    expect(calmText('4 QUESOS')).toBe('4 quesos');
+    expect(calmText('Tartar COLETTE con pan')).toBe('Tartar COLETTE con pan');
+    expect(calmText('COSTILLAS BBQ')).toBe('Costillas BBQ');
+    expect(calmName('RESTAURANTE LA CASA')).toBe('Restaurante la Casa');
+    expect(calmName('Bar iPepe')).toBe('Bar iPepe');
   });
 
   it('writes prices and amounts', () => {

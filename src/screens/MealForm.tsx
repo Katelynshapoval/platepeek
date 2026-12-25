@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Button, FileButton, PILL } from '../components/Button';
+import { CafeField } from '../components/CafeField';
 import { Chips, Field, Form } from '../components/Form';
 import { IngredientsField } from '../components/IngredientsField';
 import { Actions, Band, Page, PageTitle } from '../components/Page';
@@ -62,7 +63,8 @@ export function MealForm({ meal }: { meal?: Dish }) {
     const values = {
       name: name.trim(),
       kind,
-      cafe: cafe.trim(),
+      // A home made meal has no café, also if one was typed before.
+      cafe: kind === 'home' ? '' : cafe.trim(),
       price: price.trim(),
       ingredients: ingredients === meal?.ingredients ? ingredients : tidyIngredients(ingredients),
       recipe: link,
@@ -136,21 +138,23 @@ export function MealForm({ meal }: { meal?: Dish }) {
             onValue={setKind}
             narrow
           />
-          <div className="flex flex-wrap items-end gap-2.5">
-            <Field
-              label={t('Where (optional)')}
-              placeholder={t('At home')}
+          {/* Home made food was eaten at home, so nobody has to say where */}
+          {kind !== 'home' && (
+            <CafeField
+              label={t('Where did you eat it?')}
+              hint={t('Pick a saved place, or type a new one.')}
+              canAdd
               value={cafe}
               onValue={setCafe}
-              className="flex-1"
+              className="z-10 pop-in"
             />
-            <PriceField
-              label={t('Price (optional)')}
-              value={price}
-              onValue={setPrice}
-              className="w-2/5"
-            />
-          </div>
+          )}
+          <PriceField
+            label={t('Price (optional)')}
+            value={price}
+            onValue={setPrice}
+            className="w-2/5"
+          />
           <IngredientsField
             label={t('Made with (optional)')}
             value={ingredients}

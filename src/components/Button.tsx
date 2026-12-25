@@ -106,6 +106,14 @@ export function RoundButton({ icon, label, plain, className = '', ...rest }: Rou
   );
 }
 
+// Opens the page for changing something. The label says what, because a pencil alone does not.
+export const EditPill = ({ label, onClick }: { label: string; onClick: () => void }) => (
+  <button type="button" aria-label={label} className={`${PILL} shrink-0`} onClick={onClick}>
+    <Icon name="edit" className="size-5" />
+    {t('Edit')}
+  </button>
+);
+
 // The way back, on top of a photo or a drawing.
 export function CoverBackButton({ onClick }: { onClick: () => void }) {
   return (

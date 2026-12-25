@@ -6,6 +6,7 @@ import {
   addReadSet,
   createMenu,
   deleteMenu,
+  deletePage,
   describeMenu,
   finishOld,
   markOld,
@@ -63,7 +64,7 @@ export const startMenu = (files: File[], source: Source = 'photo', cafe = '') =>
 export const startLink = (link: string) =>
   guardSpace(async () => {
     await checkSpace();
-    return createMenu('web', '', [{ link, continues: false }]);
+    return createMenu('web', '', [{ link, continues: false }], link);
   });
 
 // Adds pictures to a menu, up to the limit.
@@ -129,7 +130,8 @@ export async function readWaitingPages(menuId: string) {
           .where({ menuId })
           .filter(({ status }) => status === 'failed')
           .count();
-        return await finishOld(menuId, !failed);
+        await finishOld(menuId, !failed);
+        break;
       }
       await db.pages.update(page.id, { status: 'reading', problem: undefined });
       const problem = await readPage(page, stop.signal);
@@ -147,6 +149,9 @@ export async function readWaitingPages(menuId: string) {
   } finally {
     if (running.get(menuId) === stop) running.delete(menuId);
   }
+  // A page added in the very last moment would otherwise wait for ever.
+  if ((await menuPages(menuId)).some(({ status }) => status === 'waiting'))
+    await readWaitingPages(menuId);
 }
 
 // Reads the failed pages once more. Dishes already found are not added twice.
@@ -175,6 +180,16 @@ export async function stopReading(menuId: string) {
   cancel(menuId);
   await db.pages.where({ menuId }).modify({ status: 'done' });
   await finishOld(menuId, false);
+}
+
+// Stops reading and takes new pages out again, with their dishes. Gives back a way to undo it.
+export async function discardPages(menuId: string, pageIds: string[]) {
+  await stopReading(menuId);
+  const undo: (() => Promise<void>)[] = [];
+  for (const id of pageIds) undo.unshift(await deletePage(id));
+  return async () => {
+    for (const bringBack of undo) await bringBack();
+  };
 }
 
 // Stops reading and deletes the menu. Gives back a way to undo it.

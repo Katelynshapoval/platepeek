@@ -1,6 +1,6 @@
 import type { ReadEvent } from '../shared/types.js';
 import { Problem } from './http.js';
-import type { ReadResult } from './menu-reader.js';
+import type { ReadResult } from './ai.js';
 import { traceRead } from './trace.js';
 
 type Read = (send: (event: ReadEvent) => void, signal: AbortSignal) => Promise<ReadResult>;

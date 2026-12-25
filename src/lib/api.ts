@@ -1,13 +1,16 @@
 import type {
   FoundPhoto,
-  GuestMatch,
+  GuestAnswer,
   GuestPhoto,
+  GuestQuestion,
   Place,
   ReadEvent,
+  Review,
   Usage,
 } from '../../shared/types';
 import type { MenuPage, PageProblem } from '../data/db';
 import { accessCode } from './access';
+import { chosenLanguage } from './i18n';
 
 // A failed request, with a code that says which screen explains it.
 class ApiError extends Error {
@@ -71,10 +74,12 @@ export async function* readMenu(
   }
 }
 
-// Finds photo addresses for a dish. This uses one search.
-export async function findPhotos(dish: string, drink: boolean, exact: boolean) {
-  const response = await post('photos', { dish, drink, exact });
-  return ((await response.json()) as { photos: FoundPhoto[] }).photos;
+type PhotoWish = { dish: string; drink: boolean; exact: boolean; name: string; about: string };
+
+// Finds photo addresses for a dish. This uses one search, or two if the first finds nothing that fits.
+export async function findPhotos(wish: PhotoWish) {
+  const answer = await post('photos', wish);
+  return (await answer.json()) as { photos: FoundPhoto[]; cost?: number };
 }
 
 // Fetches one found photo through our server.
@@ -87,11 +92,15 @@ export async function findPlaces(link: string) {
   return ((await (await post('place', { link })).json()) as { places: Place[] }).places;
 }
 
-// Gets the photos its guests added there, and which dishes they show.
-export async function getGuestPhotos(id: string, dishes: string[]) {
-  const answer = await post('place-photos', { id, dishes });
-  return (await answer.json()) as { photos: GuestPhoto[]; matches?: GuestMatch[]; cost?: number };
+// Gets the reviews of its guests, with their photos.
+export async function getGuestReviews(id: string) {
+  const answer = await post('place-photos', { id, language: chosenLanguage() ?? 'es' });
+  return (await answer.json()) as { photos: GuestPhoto[]; reviews: Review[] };
 }
+
+// Finds out which dishes some of these photos and reviews are about.
+export const matchGuests = async (question: GuestQuestion) =>
+  (await (await post('match-guests', question)).json()) as GuestAnswer;
 
 // Gets the numbers for Settings.
 export async function getUsage() {

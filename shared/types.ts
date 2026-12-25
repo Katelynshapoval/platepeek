@@ -78,9 +78,45 @@ export type FoundPhoto = { url: string; thumb: string; sig: string; site?: strin
 export type Place = { id: string; name: string; address: string; website: string };
 
 // A photo from a guest, with what they wrote about it.
-export type GuestPhoto = { photo: FoundPhoto; caption: string; text: string };
-// Which dish of a menu a guest photo shows. Both are places in their lists.
-export type GuestMatch = { dish: number; photo: number };
+export type GuestPhoto = {
+  photo: FoundPhoto;
+  caption: string;
+  text: string;
+  // The review it belongs to. Photos from older versions do not have it.
+  review?: string;
+  // What the AI saw on it. Empty means that it shows no food.
+  shows?: string;
+};
+
+// What a guest wrote about the café on Google Maps.
+export type Review = {
+  id: string;
+  author: string;
+  // One to five.
+  stars: number;
+  // When it was written, such as "2026-10-17", or empty.
+  date: string;
+  text: string;
+  link: string;
+};
+
+// Some reviews with their photos, and the dishes they could be about. "review" is a place in the list.
+export type GuestQuestion = {
+  dishes: { name: string; about: string }[];
+  reviews: string[];
+  photos: (Pick<GuestPhoto, 'photo' | 'caption' | 'shows'> & { review: number })[];
+};
+
+// Which dish a photo shows and a review is about. All numbers are places in the lists above.
+export type GuestAnswer = {
+  // The points are 3 for a sure photo of only this dish, 2 for a sure one, and 1 for a likely one.
+  photos: { photo: number; shows: string; dish: number | null; points: number }[];
+  mentions: { review: number; dish: number }[];
+  cost: number;
+};
+
+// The searches that are left at one service. Null means unknown.
+export type SearchesLeft = { service: 'serpapi' | 'serper'; left: number | null };
 
 // Numbers for Settings. Null means unknown.
 export type Usage = {
@@ -88,5 +124,5 @@ export type Usage = {
   month: number | null;
   leftToday: number | null;
   creditLeft: number | null;
-  searchesLeft: number | null;
+  searches: SearchesLeft[];
 };

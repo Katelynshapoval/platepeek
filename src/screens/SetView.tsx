@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { RoundButton } from '../components/Button';
+import { EditPill, RoundButton } from '../components/Button';
+import { DishesHead } from '../components/DishList';
 import { Gone } from '../components/Gone';
 import { Page } from '../components/Page';
 import { AddToSet, SetCourses, SetFacts } from '../components/SetCourses';
@@ -28,13 +29,10 @@ export function SetView({ id }: { id: string }) {
           <h1 className="min-w-0 flex-1 script text-[2.375rem] leading-[1.08] wrap-break-word">
             {set.name}
           </h1>
-          <RoundButton
-            icon="edit"
-            label={t('Edit set menu')}
-            onClick={() => go(`/set/${id}/edit`)}
-          />
+          <EditPill label={t('Edit set menu')} onClick={() => go(`/set/${id}/edit`)} />
         </header>
         <SetFacts set={set} />
+        {dishes.length > 0 && <DishesHead amount={dishes.length} />}
         {dishes.length ? (
           <SetCourses dishes={dishes} />
         ) : (

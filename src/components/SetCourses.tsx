@@ -1,6 +1,6 @@
 import type { Dish, SetMenu } from '../data/db';
 import { PILL } from './Button';
-import { DishRow } from './DishRow';
+import { DishList } from './DishList';
 import { Icon } from './Icon';
 import { go } from '../lib/navigation';
 import { t, type Text } from '../lib/i18n';
@@ -32,11 +32,7 @@ export function SetCourses({ dishes }: { dishes: Dish[] }) {
       {coursesOf(dishes).map(([course, list], index) => (
         <section key={course}>
           <h2 className="mb-2.5 script text-section wrap-break-word">{courseName(list, index)}</h2>
-          <div className="flex flex-col gap-2.5">
-            {list.map((dish) => (
-              <DishRow key={dish.id} dish={dish} />
-            ))}
-          </div>
+          <DishList dishes={list} />
         </section>
       ))}
     </div>

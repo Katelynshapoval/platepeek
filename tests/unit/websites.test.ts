@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { POST as findPlace } from '../../api/place';
 import { POST as placePhotos } from '../../api/place-photos';
 import { POST as readLink } from '../../api/read-link';
+import { parseGuestLine } from '../../server/guest-match';
 import { openMapsLink, readMapsLink } from '../../server/maps-link';
 import type { ReadEvent } from '../../shared/types';
 import { matchMenuPhotos, parseLine, readMenuText, toPieces } from '../../server/menu-reader';
@@ -131,44 +132,53 @@ describe('Google Maps', () => {
   });
 });
 
-describe('photos of guests', () => {
-  it('keeps the ones with a name, and lets the AI match them', async () => {
-    const media = (name: string, caption?: string) => ({
-      imageUrl: `https://g.com/${name}.jpg`,
-      caption,
-    });
-    let pages = 0;
-    outside.mockImplementation(async (address) => {
-      if (String(address).includes('serper')) {
-        const plain = Array.from({ length: 70 }, (_, index) => media(`${pages}-${index}`));
-        const last = ++pages === 3 ? [media('oreja', 'Crispy pig ears')] : [];
-        return Response.json({ reviews: [{ media: [...plain, ...last] }], nextPageToken: 'n' });
-      }
-      const content = '{"dish":2,"site":"Crispy pig ears","img":1}';
-      const data = { choices: [{ delta: { content } }], usage: { cost: 0.001 } };
-      return new Response(`data: ${JSON.stringify(data)}\n`);
-    });
-    const body = { id: 'x'.repeat(20), dishes: ['Flan', 'Oreja a la plancha'] };
-    const { photos, matches, cost } = await (await placePhotos(ask(body))).json();
-    expect(pages).toBe(3);
-    expect(photos).toHaveLength(120);
-    expect(photos[0].caption).toBe('Crispy pig ears');
-    expect(matches).toEqual([{ dish: 1, photo: 0 }]);
-    expect(cost).toBe(0.001);
+describe('reviews of guests', () => {
+  const review = (id: string, extra = {}) => ({ id, rating: 5, snippet: `Text ${id}`, ...extra });
+  const media = (name: string, caption?: string) => ({
+    imageUrl: `https://g.com/${name}.jpg`,
+    caption,
   });
 
-  it('still gives the photos when the AI does not answer', async () => {
-    outside.mockImplementation(async (address) =>
-      String(address).includes('serper')
-        ? Response.json({
-            reviews: [{ media: [{ imageUrl: 'https://g.com/a.jpg', caption: 'A' }] }],
-          })
-        : new Response('{}', { status: 500 }),
-    );
-    const body = { id: 'x'.repeat(20), dishes: ['Flan'] };
-    const answer = await (await placePhotos(ask(body))).json();
-    expect(answer).toMatchObject({ matches: [], cost: 0 });
-    expect(answer.photos).toHaveLength(1);
+  it('reads the most relevant and the newest ones, each review once', async () => {
+    const asked: { sortBy: string; hl: string }[] = [];
+    outside.mockImplementation(async (_, init) => {
+      const body = JSON.parse(String(init!.body)) as (typeof asked)[number];
+      asked.push(body);
+      const id = body.sortBy === 'newest' ? 'new' : `${asked.length}`;
+      const reviews = [
+        review('same', { media: [media('a'), media('flan', 'Flan')] }),
+        review(id, { user: { name: 'Ana' }, isoDate: '2026-10-17T10:00:00Z' }),
+      ];
+      return Response.json({ reviews, nextPageToken: 'n' });
+    });
+    const body = { id: 'x'.repeat(20), language: 'es' };
+    const { reviews, photos } = await (await placePhotos(ask(body))).json();
+    expect(asked.map(({ sortBy }) => sortBy).sort()).toEqual([
+      ...Array<string>(4).fill('mostRelevant'),
+      'newest',
+    ]);
+    expect(asked.every(({ hl }) => hl === 'es')).toBe(true);
+    expect(reviews).toHaveLength(6);
+    const newest = reviews.find(({ id }: { id: string }) => id === 'new');
+    expect(newest).toMatchObject({ author: 'Ana', stars: 5, date: '2026-10-17' });
+    // Those with a caption come first, and every photo knows its review.
+    expect(photos).toMatchObject([{ caption: 'Flan', review: 'same' }, { caption: '' }]);
+  });
+
+  it('understands which dish a photo shows, and ignores numbers that do not exist', () => {
+    const amounts = { dishes: 3, photos: 2, reviews: 1 };
+    const read = (line: object) => parseGuestLine(JSON.stringify(line), amounts);
+    expect(read({ img: 2, shows: 'crêpe', dish: 3, sure: true, alone: true })).toEqual({
+      type: 'photo',
+      photo: 1,
+      shows: 'crêpe',
+      dish: 2,
+      points: 3,
+    });
+    expect(read({ img: 1, shows: 'soup', dish: null })).toMatchObject({ dish: null, points: 1 });
+    expect(read({ review: 1, dish: 2 })).toEqual({ type: 'review', review: 0, dish: 1 });
+    for (const wrong of [{ img: 9, dish: 1 }, { review: 1, dish: 9 }, { review: 1 }])
+      expect(read(wrong)).toBeNull();
   });
 });
 

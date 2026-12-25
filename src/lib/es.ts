@@ -50,14 +50,14 @@ export const es = {
   '{n} notes': '{n} notas',
   '{n} favourite': '{n} favorito',
   '{n} favourites': '{n} favoritos',
+  '{n} review': '{n} reseña',
+  '{n} reviews': '{n} reseñas',
   '{n} of {total}': '{n} de {total}',
   '{price} on {app}': '{price} en {app}',
 
   // Menus without photos
   'Suggest photos of dishes': 'Sugerir fotos de los platos',
-  Photos: 'Fotos',
-  'For new menus. Each menu has its own switch too.':
-    'Para cartas nuevas. Cada carta tiene también su propio interruptor.',
+  'Photos of the dishes': 'Fotos de los platos',
   'You can also add them later.': 'También puedes añadirlas después.',
   'Find photos for all dishes': 'Buscar fotos para todos los platos',
 
@@ -124,9 +124,30 @@ export const es = {
   // Reading a menu
   'Reading the menu': 'Leyendo la carta',
   'Your menu is ready': 'Tu carta está lista',
-  'Where photos come from': 'De dónde salen las fotos',
-  'No photos for this menu': 'Sin fotos en esta carta',
-  'Add their website or Google Maps link': 'Añade su web o enlace de Google Maps',
+  'Reading the new page': 'Leyendo la página nueva',
+  'New dishes are in': 'Ya están los platos nuevos',
+  'Nothing new here': 'Aquí no hay nada nuevo',
+  '{dishes} added': 'Añadido: {dishes}',
+  '{dishes} added so far': 'Añadido por ahora: {dishes}',
+  'Every dish on this page was already on your menu.':
+    'Todos los platos de esta página ya estaban en tu carta.',
+  'Don’t keep the new pages': 'No guardar las páginas nuevas',
+  'New pages not kept': 'Páginas nuevas no guardadas',
+  'Some pages are not read yet. Read them now': 'Hay páginas sin leer. Leerlas ahora',
+  'Today’s AI limit is used up, so the rest has to wait until tomorrow.':
+    'Se ha acabado el límite de IA de hoy, así que el resto tiene que esperar a mañana.',
+  'The AI credit is used up, so the rest can’t be read.':
+    'Se ha acabado el saldo de IA, así que no se puede leer el resto.',
+  'There is no internet, so the rest is not read yet.':
+    'No hay internet, así que falta leer el resto.',
+  'Kind of food:': 'Tipo de comida:',
+  'not known yet': 'aún no se sabe',
+  Paste: 'Pegar',
+  'Remove the link': 'Quitar el enlace',
+  'Website or Google Maps link': 'Web o enlace de Google Maps',
+  'Photos and reviews of guests': 'Fotos y reseñas de clientes',
+  'With their link you see their own photos. Without it, I search online.':
+    'Con su enlace verás sus propias fotos. Sin él, busco en internet.',
   'Their website or Google Maps link': 'Su web o enlace de Google Maps',
   'I look there first, and search online for the rest.':
     'Miro ahí primero y busco el resto en internet.',
@@ -134,8 +155,9 @@ export const es = {
   '{n} from their website': '{n} de su web',
   '{n} from Google reviews': '{n} de reseñas de Google',
   'Photos: {list}': 'Fotos: {list}',
-  'No photos behind that link, so I’m searching online.':
-    'Ese enlace no tiene fotos, así que busco en internet.',
+  'Reviews on {dishes}': 'Reseñas en {dishes}',
+  'No photos of these dishes there, so I’m searching online.':
+    'Ahí no hay fotos de estos platos, así que busco en internet.',
   'Tap a dish to correct it.': 'Toca un plato para corregirlo.',
   'Tap a dish to correct it. Photos are searched when you open the menu.':
     'Toca un plato para corregirlo. Las fotos se buscan al abrir la carta.',
@@ -195,6 +217,7 @@ export const es = {
   'Edit set menu': 'Editar menú cerrado',
   'Delete set menu': 'Borrar menú',
   'Set menu deleted': 'Menú cerrado borrado',
+  'Set menu and {favourites} deleted': 'Menú cerrado borrado con {favourites}',
   '{price} extra': '{price} de suplemento',
   'Extra charge': 'Extra',
   'There are no dishes in this set menu yet.': 'Este menú aún no tiene platos.',
@@ -208,7 +231,7 @@ export const es = {
   'Add a page': 'Añadir página',
   'Delete this page': 'Borrar esta página',
   'Page deleted': 'Página borrada',
-  'Page and {dishes} deleted': 'Página borrada con {dishes}',
+  'Page deleted, with {things}': 'Página borrada, con {things}',
   'Open the website': 'Abrir la web',
   'Something missing?': '¿Falta algo?',
   'Add a set menu': 'Añadir menú cerrado',
@@ -220,6 +243,21 @@ export const es = {
   'Delete this menu': 'Borrar esta carta',
   'All its dishes are deleted too.': 'También se borran todos sus platos.',
   'That includes: {things}.': 'Eso incluye: {things}.',
+
+  // List or grid
+  'Show dishes': 'Ver los platos',
+  'As a list': 'En lista',
+  'As a grid': 'En cuadrícula',
+
+  // Reviews of guests
+  'What guests say': 'Qué dicen los clientes',
+  'Google reviews that mention it': 'en reseñas de Google que lo mencionan',
+  '{n} of 5 stars': '{n} de 5 estrellas',
+  'A guest': 'Un cliente',
+  'Read more': 'Leer más',
+  'Read less': 'Leer menos',
+  'See it on Google': 'Verla en Google',
+  'Show all {n}': 'Ver los {n}',
 
   // One dish
   'at {cafe}': 'en {cafe}',
@@ -289,11 +327,12 @@ export const es = {
   'More from guests': 'Más de clientes',
   'Guest photo {n}': 'Foto de cliente {n}',
   Match: 'Coincide',
-  'I look on their website first, and then at the photos in Google reviews. This uses up to 6 of your photo searches.':
-    'Miro primero en su web y después en las fotos de las reseñas de Google. Gasta hasta 6 de tus búsquedas de fotos.',
+  'I look on their website first, and then at the reviews on Google and their photos. This uses up to 8 of your searches.':
+    'Miro primero en su web y después en las reseñas de Google y sus fotos. Gasta hasta 8 de tus búsquedas.',
   'Looking on their website': 'Mirando en su web',
   'Looking for the café': 'Buscando el local',
-  'Getting photos from guests': 'Trayendo fotos de clientes',
+  'Reading the reviews on Google': 'Leyendo las reseñas de Google',
+  'Matching photos and reviews with the dishes': 'Buscando a qué plato va cada foto y reseña',
   'Google Maps link': 'Enlace de Google Maps',
   'In Google Maps, open the café, tap Share and copy the link.':
     'En Google Maps, abre el local, toca Compartir y copia el enlace.',
@@ -351,7 +390,9 @@ export const es = {
   'My meal': 'Mi comida',
   'Your meal': 'Tu comida',
   'Edit my meal': 'Editar mi comida',
-  'Where (optional)': 'Dónde (opcional)',
+  'Where did you eat it?': '¿Dónde lo comiste?',
+  'Pick a saved place, or type a new one.': 'Elige un sitio guardado o escribe uno nuevo.',
+  'Add “{name}”': 'Añadir «{name}»',
   'Price (optional)': 'Precio (opcional)',
   'Made with (optional)': 'Hecho con (opcional)',
   'Recipe link (optional)': 'Enlace a la receta (opcional)',
@@ -429,12 +470,30 @@ export const es = {
   'Average per menu': 'Media por carta',
   'AI credit left': 'Saldo de IA',
   'AI limit left today': 'Límite de IA para hoy',
-  'Photo searches left': 'Búsquedas de fotos restantes',
+  'Photo searches': 'Búsquedas de fotos',
+  '{n} left': 'Quedan {n}',
+  'Photos of dishes on Google Images. 250 free every month, used first.':
+    'Fotos de platos en Google Imágenes. 250 gratis cada mes, se gastan primero.',
+  'Google Maps and its reviews. Photos of dishes too, once the others are gone.':
+    'Google Maps y sus reseñas. También fotos de platos cuando se acaban las otras.',
+  'What uses searches': 'Qué gasta búsquedas',
+  'A photo of a dish from Google Images': 'Foto de un plato en Google Imágenes',
+  'Finding the café on Google Maps': 'Encontrar el local en Google Maps',
+  'Reviews and photos of its guests': 'Reseñas y fotos de sus clientes',
+  'Photos from the café’s website': 'Fotos de la web del local',
+  'A dish or café searched before': 'Un plato o local ya buscado',
+  '1 or 2': '1 o 2',
+  '3': '3',
+  'up to 5': 'hasta 5',
+  free: 'gratis',
+  'Show more': 'Ver más',
+  'Show fewer': 'Ver menos',
   'This phone needs your private link to scan menus.':
     'Este teléfono necesita tu enlace privado para escanear cartas.',
   'Last menus': 'Últimas cartas',
   'Menu without a name': 'Carta sin nombre',
-  'AI only reads menus. It never makes pictures.': 'La IA solo lee cartas. Nunca crea imágenes.',
+  'AI only reads menus and checks photos. It never makes pictures.':
+    'La IA solo lee cartas y comprueba fotos. Nunca crea imágenes.',
   'Private link': 'Enlace privado',
   'This phone is linked and can scan menus.':
     'Este teléfono está vinculado y puede escanear cartas.',
@@ -455,9 +514,7 @@ export const es = {
   Breakfast: 'Desayunos',
   'Bread and a drink': 'Pan y bebida',
   'Weekdays only': 'Solo entre semana',
-  'At home': 'En casa',
   'Very good, but a bit salty': 'Muy rico, pero un poco salado',
   'recipes.com/omelette': 'recetas.com/tortilla',
   'restaurant.com/menu': 'restaurante.com/carta',
-  'restaurant.com or maps.app.goo.gl/…': 'restaurante.com o maps.app.goo.gl/…',
 };

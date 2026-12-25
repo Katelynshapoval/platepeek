@@ -11,9 +11,12 @@ const givePhoto = (dish: Dish, webPhoto: FoundPhoto, photoId: string) =>
   db.transaction('rw', db.dishes, db.photos, async () => {
     const entry = await db.dishes.get(dish.id);
     if (!entry || !(await db.photos.get(photoId))) return false;
+    if (entry.dropped?.includes(webPhoto.url)) return false;
     const others = entry.photoIds.filter((id) => id !== photoId);
     const first = others[0] ? await db.photos.get(others[0]) : undefined;
-    const photoIds = first?.own ? [first.id, photoId, ...others.slice(1)] : [photoId, ...others];
+    // What the person chose stays in front.
+    const keepFirst = first && (first.own || first.id === entry.picked);
+    const photoIds = keepFirst ? [first.id, photoId, ...others.slice(1)] : [photoId, ...others];
     await db.dishes.update(dish.id, { photoIds, webPhoto, photoState: 'ready' });
     return true;
   });
@@ -22,8 +25,15 @@ const givePhoto = (dish: Dish, webPhoto: FoundPhoto, photoId: string) =>
 const MAX_DISHES = 300;
 
 // Reads the menu on a website and gives its photos to the same dishes of a saved menu.
-export async function takeWebsitePhotos(menuId: string, link: string, signal: AbortSignal) {
-  const dishes = (await menuDishes(menuId)).slice(0, MAX_DISHES);
+export async function takeWebsitePhotos(
+  menuId: string,
+  link: string,
+  signal: AbortSignal,
+  // Leaves out dishes that need no photo from there.
+  wanted: (dish: Dish) => boolean = () => true,
+) {
+  const dishes = (await menuDishes(menuId)).filter(wanted).slice(0, MAX_DISHES);
+  if (!dishes.length) return { used: 0 };
   const names = dishes.map(({ name }) => name);
   const waiting: { dish: Dish; photo: FoundPhoto }[] = [];
   try {

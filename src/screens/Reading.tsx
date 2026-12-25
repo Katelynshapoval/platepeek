@@ -7,13 +7,16 @@ import { Field, Form, Switch, TextArea } from '../components/Form';
 import { Gone } from '../components/Gone';
 import { Icon } from '../components/Icon';
 import { Actions, Band, Page, SideBySide } from '../components/Page';
+import { PhotoLink } from '../components/PhotoLink';
 import { PriceField } from '../components/PriceField';
 import { SwipeToDelete } from '../components/SwipeToDelete';
 import { db, type Dish } from '../data/db';
 import { useMenu } from '../data/hooks';
 import {
+  cafeLinkOf,
   deleteDish,
   editDish,
+  knownCafeLink,
   menuDishes,
   menuPages,
   renameMenu,
@@ -21,21 +24,38 @@ import {
   setPhotos,
 } from '../data/menus';
 import { linkIn } from '../lib/cafe-photos';
+import { burst } from '../lib/motion';
 import { goBack, replaceWith } from '../lib/navigation';
 import {
   addToMenu,
   discardMenu,
+  discardPages,
   MAX_PAGES,
   readWaitingPages,
   stopReading,
   tryAgain,
 } from '../lib/scan';
 import { count } from '../lib/text';
+import type { MenuPage } from '../data/db';
 import { fileProblem, type AnyProblem } from '../lib/problems';
 import { deleteWithToast, failToast } from '../lib/toast';
 import { Problem } from './Problem';
 import { Unreadable } from './Unreadable';
-import { t } from '../lib/i18n';
+import { t, type Text } from '../lib/i18n';
+
+// Why reading stopped, in one line above the dishes that were found.
+const REASONS: Partial<Record<NonNullable<MenuPage['problem']>, Text>> = {
+  limit: 'Today’s AI limit is used up, so the rest has to wait until tomorrow.',
+  credit: 'The AI credit is used up, so the rest can’t be read.',
+  offline: 'There is no internet, so the rest is not read yet.',
+};
+
+// Pages added to a saved menu come with "?new=3", the place of the first new one.
+function readAddress() {
+  const search = new URLSearchParams(location.search);
+  const first = search.get('new');
+  return { firstNew: first === null ? null : Number(first), again: search.has('again') };
+}
 
 // Shows the dishes while a menu is being read.
 export function Reading({ id }: { id: string }) {
@@ -45,28 +65,51 @@ export function Reading({ id }: { id: string }) {
   // Null means that the field was not touched yet.
   const [food, setFoodName] = useState<string | null>(null);
   const [name, setName] = useState<string | null>(null);
-  const [link, setLink] = useState('');
+  const [typedLink, setLink] = useState<string | null>(null);
   const [linkError, setLinkError] = useState('');
-  const [choosing, setChoosing] = useState(false);
-  const linkField = useRef<HTMLInputElement>(null);
-  const [adding, setAdding] = useState(false);
+  const [{ firstNew, again }] = useState(readAddress);
+  const [opening, setOpening] = useState(false);
   const [problem, setProblem] = useState<AnyProblem | null>(null);
+
+  // A second menu of the same café already knows where its photos are.
+  const known = useLiveQuery(
+    async () => (menu ? cafeLinkOf(menu) || (await knownCafeLink(menu.cafe, id)) : ''),
+    [menu, id],
+  );
 
   // Starts reading, or carries on if the app was closed halfway.
   useEffect(() => void readWaitingPages(id), [id]);
 
+  // A few flowers when the last page is done, but only for someone who was watching.
+  const plate = useRef<HTMLDivElement>(null);
+  const isBusy = !!pages?.some(({ status }) => status === 'waiting' || status === 'reading');
+  const wasBusy = useRef(false);
+  useEffect(() => {
+    if (wasBusy.current && !isBusy && pages?.every(({ status }) => status === 'done'))
+      if (plate.current) burst(plate.current, { amount: 12, distance: 150, size: 26 });
+    wasBusy.current = isBusy;
+  }, [isBusy, pages]);
+
   if (menu === null) return <Gone to="/" />;
   if (!menu || !pages || !saved) return null;
   // While a menu is read again, only the dishes found this time are listed.
-  const dishes = saved.filter((dish) => !dish.old);
+  const current = saved.filter((dish) => !dish.old);
+  // With new pages for a saved menu, only what they bring is listed.
+  const newPages =
+    firstNew === null ? [] : pages.filter(({ order }) => order >= firstNew).map((page) => page.id);
+  const adding = newPages.length > 0;
+  const dishes = adding ? current.filter(({ pageId }) => newPages.includes(pageId)) : current;
+  // A menu that was read from a website already took the photos from there.
+  const isRead = (address: string) => pages.some((page) => page.link === address);
+  const link = typedLink ?? (known && !isRead(known) ? known : '');
 
   // The first page that went wrong, if there is one.
   const failed = pages.find(({ status }) => status === 'failed');
-  const busy = pages.some(({ status }) => status === 'waiting' || status === 'reading');
+  const busy = isBusy;
 
   // Adds more pages, or replaces the ones that could not be read.
   const addFiles = async (files: File[], replace = false) => {
-    setAdding(true);
+    setOpening(true);
     try {
       await addToMenu(id, files);
       // The unreadable pictures only go once the new ones are safely stored.
@@ -75,20 +118,24 @@ export function Reading({ id }: { id: string }) {
     } catch (error) {
       setProblem(fileProblem(error));
     } finally {
-      setAdding(false);
+      setOpening(false);
     }
   };
 
   if (problem) return <Problem problem={problem} back="/" onRetry={() => setProblem(null)} />;
 
-  // Throws the menu away, with a few seconds to change one's mind.
+  // Throws the menu away, with a few seconds to change one's mind. New pages go alone.
   const discard = async () => {
+    if (adding) {
+      goBack(`/menu/${id}`);
+      return void deleteWithToast(() => discardPages(id, newPages), t('New pages not kept'));
+    }
     await replaceWith('/');
     await deleteWithToast(() => discardMenu(id), t('Menu not kept'));
   };
 
   // Without any dish, the reason why reading failed gets the whole screen.
-  if (failed && !busy && !dishes.length) {
+  if (failed && !busy && !current.length) {
     if (failed.problem === 'unreadable')
       return (
         <Unreadable
@@ -113,16 +160,18 @@ export function Reading({ id }: { id: string }) {
   const open = async () => {
     const photoLink = menu.noPhotos ? '' : linkIn(link);
     if (photoLink === null) {
-      setChoosing(true);
-      setLinkError(t('That isn’t a web address. It looks like restaurant.com/menu'));
-      // The field may be far above the button.
-      setTimeout(() => linkField.current?.focus());
+      setLinkError('');
+      // Set a moment later, so the field gets the focus again after a second try.
+      setTimeout(() =>
+        setLinkError(t('That isn’t a web address. It looks like restaurant.com/menu')),
+      );
       return;
     }
     if (busy) await stopReading(id);
     if (food !== null) await setFood(id, food);
     if (photoLink) await db.menus.update(id, { photoLink });
-    if (saved.length) void replaceWith(`/menu/${id}`);
+    // The menu is already the page before this one if it was saved earlier.
+    if (saved.length) void (adding || again ? goBack : replaceWith)(`/menu/${id}`);
     else {
       // First deleted, so closing the app right now leaves no empty menu.
       await discardMenu(id);
@@ -130,109 +179,89 @@ export function Reading({ id }: { id: string }) {
     }
   };
 
+  const title = adding
+    ? t(busy ? 'Reading the new page' : dishes.length ? 'New dishes are in' : 'Nothing new here')
+    : t(busy ? 'Reading the menu' : 'Your menu is ready');
+  // With new pages, dishes that were on the menu before are not counted.
+  const found = () => {
+    const amount = { dishes: count(dishes.length, 'dish') };
+    if (dishes.length && adding)
+      return t(busy ? '{dishes} added so far' : '{dishes} added', amount);
+    if (dishes.length) return t(busy ? '{dishes} found so far' : '{dishes} found', amount);
+    if (busy) return t('The first dishes appear in a few seconds');
+    return adding && !failed ? t('Every dish on this page was already on your menu.') : '';
+  };
+
   return (
-    <Page title={t('Reading the menu')} tone="cream" top="sage">
+    <Page title={title} tone="cream" top="sage">
       <Band tone="sage" next="cream" shape={1} className="h-62 overflow-hidden">
         <CoverBackButton onClick={() => goBack('/')} />
-        <div className="absolute top-20 left-1/2 -translate-x-1/2">
+        <div ref={plate} className="absolute top-20 left-1/2 -translate-x-1/2">
           <PeekingPlate busy={busy} />
         </div>
         <Flower color="cream" className="absolute top-27 left-11" />
         <Flower color="peach" className="absolute top-17 right-10 size-9" />
       </Band>
       <div className="px-5 pt-2.5 pb-3">
-        <h1 className="script text-[2.25rem] leading-[1.08] text-green">
-          {busy ? t('Reading the menu') : t('Your menu is ready')}
-        </h1>
+        <h1 className="script text-[2.25rem] leading-[1.08] text-green">{title}</h1>
         <p className="mt-1 mb-3" role="status">
-          {dishes.length
-            ? t(busy ? '{dishes} found so far' : '{dishes} found', {
-                dishes: count(dishes.length, 'dish'),
-              })
-            : t('The first dishes appear in a few seconds')}
+          {found()}
         </p>
-        <CafeField
-          label={t('Name this café')}
-          menuId={id}
-          value={name ?? menu.cafe}
-          onValue={(value) => {
-            setName(value);
-            void renameMenu(id, value.trim());
-          }}
-        />
-        {/* Folded away, so the dishes are on the screen as soon as they are found */}
-        <button
-          type="button"
-          aria-expanded={choosing}
-          onClick={() => setChoosing(!choosing)}
-          className="mt-3.5 flex min-h-14 w-full press items-center gap-3 rounded-card bg-leaf px-3.5 py-2.5 text-left"
-        >
-          <span className="min-w-0 flex-1">
-            <span className="block font-extrabold">{t('Where photos come from')}</span>
-            <span className="block truncate text-sm">
-              {menu.noPhotos
-                ? t('No photos for this menu')
-                : link.trim() || t('Add their website or Google Maps link')}
-            </span>
-          </span>
-          <Icon name="plus" className={`size-5 fold-icon ${choosing ? 'rotate-45' : ''}`} />
-        </button>
-        {choosing && (
-          <div className="pop-in pt-3.5">
-            {/* Photos of this very café are better than any search */}
-            {!menu.noPhotos && (
-              <Field
-                ref={linkField}
-                label={t('Their website or Google Maps link')}
-                placeholder={t('restaurant.com or maps.app.goo.gl/…')}
-                hint={t('I look there first, and search online for the rest.')}
-                inputMode="url"
-                autoCapitalize="none"
-                spellCheck={false}
-                enterKeyHint="done"
-                maxLength={4000}
-                value={link}
-                onValue={(value) => {
+        {/* The café of a saved menu has its name already */}
+        {!adding && (
+          <>
+            <CafeField
+              label={t('Name this café')}
+              menuId={id}
+              value={name ?? menu.cafe}
+              onValue={(value) => {
+                setName(value);
+                void renameMenu(id, value.trim());
+              }}
+            />
+            <FoodKind
+              food={food ?? menu.food}
+              onFood={setFoodName}
+              onDone={() => {
+                if (food !== null) void setFood(id, food);
+              }}
+            />
+          </>
+        )}
+        {/* Photos of this very café are better than any search */}
+        <section className="mt-3.5 rounded-card bg-leaf p-3.5">
+          <Switch
+            label={t('Photos of the dishes')}
+            hint={menu.noPhotos ? t('You can also add them later.') : undefined}
+            on={!menu.noPhotos}
+            onChange={(on) => void setPhotos(id, on)}
+          />
+          {!menu.noPhotos && (
+            <div className="mt-2.5">
+              <PhotoLink
+                link={link}
+                cafe={menu.place?.name ?? menu.cafe}
+                error={linkError}
+                onLink={(value) => {
                   setLink(value);
                   setLinkError('');
                 }}
-                onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
-                error={linkError}
-                className="mb-3.5"
               />
-            )}
-            {/* The AI works this out by itself. Correcting it finds better photos. */}
-            <Field
-              label={t('What kind of food is it?')}
-              placeholder={t('Crêpes, pizza…')}
-              hint={t('It helps to find the right photos.')}
-              value={food ?? menu.food}
-              maxLength={80}
-              enterKeyHint="done"
-              onValue={setFoodName}
-              onBlur={() => {
-                if (food !== null) void setFood(id, food);
-              }}
-              onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
-            />
-            {/* This only counts for this menu. New ones follow the choice in Settings. */}
-            <div className="mt-3.5">
-              <Switch
-                label={t('Suggest photos of dishes')}
-                hint={t('You can also add them later.')}
-                on={!menu.noPhotos}
-                onChange={(on) => void setPhotos(id, on)}
-              />
+              <p className="mt-2 text-sm">
+                {linkIn(link)
+                  ? t('I look there first, and search online for the rest.')
+                  : t('With their link you see their own photos. Without it, I search online.')}
+              </p>
             </div>
-          </div>
-        )}
+          )}
+        </section>
         {/* With some dishes found, a problem is only a note above them */}
         {failed && !busy && (
           <div className="mt-3.5 flex items-center gap-3 rounded-card bg-peach p-3.5" role="alert">
             <p className="flex-1">
               {failed.problem === 'unreadable'
                 ? t('Page {n} couldn’t be read.', { n: pages.indexOf(failed) + 1 })
-                : t('Reading stopped before the end.')}
+                : t(REASONS[failed.problem ?? 'busy'] ?? 'Reading stopped before the end.')}
             </p>
             <button
               type="button"
@@ -265,7 +294,7 @@ export function Reading({ id }: { id: string }) {
           <FileButton
             icon="plus"
             several
-            disabled={adding || pages.length >= MAX_PAGES}
+            disabled={opening || pages.length >= MAX_PAGES}
             onFiles={(files) => void addFiles(files)}
           >
             {t('Add a page')}
@@ -276,7 +305,7 @@ export function Reading({ id }: { id: string }) {
           className="min-h-11 press font-extrabold underline underline-offset-3"
           onClick={() => void discard()}
         >
-          {t('Don’t keep this menu')}
+          {adding ? t('Don’t keep the new pages') : t('Don’t keep this menu')}
         </button>
       </Actions>
     </Page>
@@ -344,5 +373,45 @@ function DishFields({ dish, onDone }: { dish: Dish; onDone: () => void }) {
         <Button type="submit">{t('Done')}</Button>
       </div>
     </Form>
+  );
+}
+
+type FoodProps = { food: string; onFood: (food: string) => void; onDone: () => void };
+
+// The AI works out the kind of food by itself. Correcting it finds better photos.
+function FoodKind({ food, onFood, onDone }: FoodProps) {
+  const [open, setOpen] = useState(false);
+  if (!open)
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="mt-1 flex min-h-11 max-w-full press items-center gap-2 text-left"
+      >
+        <span className="min-w-0 wrap-break-word">
+          {t('Kind of food:')} <strong>{food || t('not known yet')}</strong>
+        </span>
+        <Icon name="edit" className="size-4.5" />
+        <span className="sr-only">{t('Change')}</span>
+      </button>
+    );
+  return (
+    <div className="mt-3 pop-in">
+      <Field
+        autoFocus
+        label={t('What kind of food is it?')}
+        placeholder={t('Crêpes, pizza…')}
+        hint={t('It helps to find the right photos.')}
+        value={food}
+        maxLength={80}
+        enterKeyHint="done"
+        onValue={onFood}
+        onBlur={() => {
+          onDone();
+          setOpen(false);
+        }}
+        onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
+      />
+    </div>
   );
 }

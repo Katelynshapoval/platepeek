@@ -174,11 +174,20 @@
   }
 }
 
-/* The plus of a part that folds open turns into a cross. */
-@utility fold-icon {
-  transition: rotate 200ms var(--ease-out);
+/* Cards that come up one after the other when a page opens. */
+@utility rise-in {
+  transition:
+    opacity 260ms var(--ease-out),
+    translate 260ms var(--ease-out);
+  @starting-style {
+    opacity: 0;
+    translate: 0 0.75rem;
+  }
   @media (prefers-reduced-motion: reduce) {
-    transition: none;
+    transition: opacity 260ms;
+    @starting-style {
+      translate: 0 0;
+    }
   }
 }
 

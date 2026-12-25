@@ -5,10 +5,17 @@ import { Field, Form } from '../components/Form';
 import { Gone } from '../components/Gone';
 import { Actions, Band, Page, PageTitle } from '../components/Page';
 import { Waiting } from '../components/Photo';
-import type { Menu } from '../data/db';
+import { db, type Menu } from '../data/db';
 import { useMenu } from '../data/hooks';
 import { findPlaces, problemOf } from '../lib/api';
-import { foundText, isSocial, takePlacePhotos, type Step } from '../lib/cafe-photos';
+import {
+  foundText,
+  isMapsLink,
+  isSocial,
+  linkIn,
+  takePlacePhotos,
+  type Step,
+} from '../lib/cafe-photos';
 import { goBack } from '../lib/navigation';
 import type { AnyProblem } from '../lib/problems';
 import { toast } from '../lib/toast';
@@ -23,7 +30,8 @@ export function PlacePhotos({ id }: { id: string }) {
 
 // Finds the café on Google Maps and takes over the photos of its guests.
 function PlaceSearch({ menu }: { menu: Menu }) {
-  const [link, setLink] = useState('');
+  // The link from before is filled in, so nobody has to look for it again.
+  const [link, setLink] = useState(isMapsLink(menu.cafeLink ?? '') ? menu.cafeLink! : '');
   const [places, setPlaces] = useState<Place[] | null>(menu.place ? [menu.place] : null);
   const [busy, setBusy] = useState<'place' | Step | null>(null);
   const here = useRef(true);
@@ -38,7 +46,9 @@ function PlaceSearch({ menu }: { menu: Menu }) {
   const take = async (place: Place) => {
     setPlaces([place]);
     try {
-      const result = await takePlacePhotos(menu.id, place, setBusy);
+      const address = linkIn(link);
+      if (address && isMapsLink(address)) await db.menus.update(menu.id, { cafeLink: address });
+      const result = await takePlacePhotos(menu.id, place, { fresh: true, onStep: setBusy });
       toast(foundText(result) || t('No photos of these dishes there'));
       // This can take a while, and the person may be somewhere else by now.
       if (here.current) goBack(back);
@@ -84,7 +94,7 @@ function PlaceSearch({ menu }: { menu: Menu }) {
           {!places && !busy && (
             <p>
               {t(
-                'I look on their website first, and then at the photos in Google reviews. This uses up to 6 of your photo searches.',
+                'I look on their website first, and then at the reviews on Google and their photos. This uses up to 8 of your searches.',
               )}
             </p>
           )}
@@ -94,7 +104,8 @@ function PlaceSearch({ menu }: { menu: Menu }) {
               {places?.[0] && <p className="font-extrabold">{places[0].name}</p>}
               {busy === 'place' && t('Looking for the café')}
               {busy === 'website' && t('Looking on their website')}
-              {busy === 'guests' && t('Getting photos from guests')}
+              {busy === 'reviews' && t('Reading the reviews on Google')}
+              {busy === 'guests' && t('Matching photos and reviews with the dishes')}
             </div>
           )}
           {/* Some links only hold a name that several cafés share, so the person decides */}

@@ -19,6 +19,9 @@ import { t } from '../lib/i18n';
 // The cards take turns in these colours.
 const TONES: Tone[] = ['sage', 'peach', 'leaf'];
 
+// The cards further down are off the screen, so nobody waits for them.
+const delay = (index: number) => `${Math.min(index, 4) * 40}ms`;
+
 // Loads every menu with its dishes, the newest first.
 async function loadMenus() {
   const [menus, dishes, sets, unfinished] = await Promise.all([
@@ -80,7 +83,10 @@ export function Menus() {
         </button>
         <div className="flex flex-col gap-3">
           {menus.map((entry, index) => (
-            <MenuCard key={entry.menu.id} {...entry} tone={TONES[index % TONES.length]!} />
+            // The first cards come in one after the other
+            <div key={entry.menu.id} className="rise-in" style={{ transitionDelay: delay(index) }}>
+              <MenuCard {...entry} tone={TONES[index % TONES.length]!} />
+            </div>
           ))}
         </div>
       </div>

@@ -37,9 +37,10 @@ const website = (...dishes: number[]) => {
 
 async function savedMenu(...names: string[]) {
   const menu = await data.createMenu('photo', 'Bar', [{ link: 'x', continues: false }]);
+  const [page] = await data.menuPages(menu);
   for (const name of names)
     await data.addReadDish(
-      { menuId: menu, pageId: 'p', continues: false },
+      { menuId: menu, pageId: page!.id, continues: false },
       { name, price: '5 €', ingredients: ['a'], printed: true, kind: 'savoury' },
     );
   await data.addCost(menu, 0.004);

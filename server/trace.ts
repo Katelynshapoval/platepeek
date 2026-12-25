@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Client } from 'langsmith';
-import { menuModel, type ReadResult } from './menu-reader.js';
+import { menuModel, type ReadResult } from './ai.js';
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 

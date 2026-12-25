@@ -1,7 +1,8 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname, join, parse } from 'node:path';
 import { imageType } from '../server/images.js';
-import { menuModel, readMenuPage } from '../server/menu-reader.js';
+import { menuModel } from '../server/ai.js';
+import { readMenuPage } from '../server/menu-reader.js';
 import { traceRead } from '../server/trace.js';
 import type { ReadEvent } from '../shared/types.js';
 
