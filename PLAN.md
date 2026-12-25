@@ -1,6 +1,6 @@
 # PlatePeek: build plan
 
-Written 24 December 2026. Reviewed and changed the same day, see section 8.
+Written 24 December 2026. Reviewed and changed the same day, see section 8. Changed again on 25 December after the first real menus, see section 9.
 
 **What it is:** a private web app for one person. Scan a café menu, see a photo of every dish. It is for looking, not for ordering.
 
@@ -55,13 +55,13 @@ Written 24 December 2026. Reviewed and changed the same day, see section 8.
 | LangSmith | A button that opens the detailed view of every AI call. |
 
 ### Not in this version
-Translation, backup, accounts, sharing, ratings, calories, maps, links from Uber Eats or Glovo, PDF menus, "Surprise me". A PDF or QR-code menu still works as a screenshot.
+Translation of menus, backup, accounts, sharing, ratings, calories, links from Uber Eats or Glovo, "Surprise me".
 
 ---
 
 ## 2. Screens
 
-All 30 are designed on the design canvas.
+The first 30 were designed on the design canvas. Section 9 lists the later ones.
 
 - **Scanning:** Scan, Reading, Can't read it, Menu, Photos still loading, Dish
 - **Other ways in:** Type a dish, From Uber Eats or Glovo, Menu from Glovo, Add a meal
@@ -77,7 +77,7 @@ All 30 are designed on the design canvas.
 | Part | Choice | Why |
 |---|---|---|
 | App | React with Vite, TypeScript, Tailwind CSS 4 | The app is plain files that run on the phone. Smaller and safer than Next.js, see section 8. |
-| Server part | Three small Vercel Functions: read a menu, find photos, copy a photo. A fourth, for Settings, only reads what is left. | The only place that knows the keys. |
+| Server part | Small Vercel Functions: read a menu, read a website, find photos, copy a photo, find a café, get the photos of its guests, and show what is left. | The only place that knows the keys. |
 | Hosting | Vercel Hobby | Free for personal, non-commercial use. |
 | Menu reading | Gemini 3.1 Flash Lite through OpenRouter | Cheapest current Gemini that suits this. One setting changes the model. |
 | Dish photos | Serper, then SerpApi, then Pexels | See "Photo searches" below. |
@@ -124,7 +124,7 @@ Deleting a menu keeps its saved dishes in Favourites, with their notes. Notes on
 - The design is drawn at 390 by 844. Many phones show less, so pages scroll and the main button stays at the bottom. Tested at 360 by 640, with large text too.
 - The first screen has our own food drawing: flat colours with thin lines a little beside them.
 - A short message confirms saving, removing and deleting. Removing a heart can be undone from it.
-- Buttons shrink slightly when pressed. No page-entrance animations. The phone's "reduce motion" setting is respected.
+- Buttons shrink slightly when pressed. Pages change with a short movement, see section 9. The phone's "reduce motion" setting is respected.
 - Photos have a reserved space, so nothing jumps while they load.
 
 ### Tailwind rules
@@ -274,3 +274,26 @@ Put the keys in `.env.local` yourself, not in the chat. The file will be ready w
 **Decided: a private link.** Strangers can look at the empty app, but can't scan or search. It is tested on your phone in step 7.
 
 React Bits was considered. Its free parts are mostly animated effects, which this app does not need.
+
+---
+
+## 9. After the first real menus
+
+| Wish | How it works now |
+|---|---|
+| Not keeping a menu | "Don't keep this menu" on the reading screen, with a few seconds to undo it. |
+| Easy deleting | Menus, dishes, set menus and favourites show a delete button when they are swiped to the left or held. Every deletion can be undone for six seconds, and pictures are only cleaned up after that. |
+| Empty menus | Nothing is saved before the phone has its private link. The two old empty ones are removed once. |
+| Menú del día | A set menu has its own page with price, what is included, and its courses. Its dishes are not in the normal list. The pick for each course is remembered. |
+| Names and descriptions | The AI sends them apart. "Name: long description" is also split by the server. |
+| Better photo searches | The AI sends the words to search for, based on the kind of food. The person can correct the kind of food for a whole menu, or the words for one dish. Wine, water and bread are never searched automatically. |
+| Menus without photos | A switch on the first screen, the reading screen and Edit menu. No searches are used until photos are wanted. The last choice counts for the next menu. |
+| Google Maps | Only on request, because it uses about five searches: three to find the café and one for every 20 reviews. A photo is given to a dish by itself only if its caption names the dish, or if it is the only photo of a review that does. |
+| Websites | A link to a page, PDF or picture. From a front page, the app follows one link to the menu. Photos on the page are used first, because they cost nothing. Pages that only fill themselves in a browser can't be read. |
+| Own sections | Made and changed in Favourites or on a dish. |
+| Spanish | Asked on the first visit, changed in Settings. All texts are in `src/lib/es.ts`, and a missing one is a type error. |
+| Prices | The phone shows its number pad, and only amounts can be typed. Words around them, such as "+ IVA", stay. |
+| Movement | Pages slide, and the photo of a dish glides to its new place. Loading shows a plate that looks around. With "reduce motion" there are only short fades. |
+| App icon | Has the address phones try by themselves, and a new name so an old failure is not remembered. |
+
+**Measured:** six real photographed menus cost $0.015 together. One website with 64 dishes cost $0.007.

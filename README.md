@@ -22,6 +22,7 @@ You sit in a café. The menu has forty dishes, no pictures, and half of it is in
 **Getting food in**
 
 - Photograph a menu or upload pictures of it, up to 20 pages
+- Paste a link to a menu on a café's website, also a PDF
 - Use screenshots from Uber Eats or Glovo
 - Type a single dish to see what it looks like
 - Add your own meal, with a photo and a link to the recipe
@@ -29,14 +30,21 @@ You sit in a café. The menu has forty dishes, no pictures, and half of it is in
 **Looking**
 
 - Up to three photos for every dish, and more when they don't fit
-- Prices, sections and main ingredients, in the language of the menu
+- Photos from guests of the café, found on Google Maps when you ask for them
+- Any picture on the full screen, with zoom
+- Set menus such as a menú del día on their own page, where you pick your courses
+- Menus without suggested photos, for when words are enough
+- Names, descriptions, prices and main ingredients, in the language of the menu
 - Ingredients that aren't printed say "Usually made with", so a guess never looks like a fact
 
 **Coming back**
 
 - Saved menus open at once, also without internet
-- Favourites, notes and a search through every café you have been to
+- Favourites with your own sections, notes, and a search through every café you have been to
 - Everything can be corrected, because AI misreads things
+- Swipe anything to the left to delete it, and undo it if that was a mistake
+
+The app speaks English and Spanish. Menus always stay in their own language.
 
 ## How it works
 
@@ -52,9 +60,9 @@ flowchart LR
   phone --> saved[("Saved on<br/>the phone")]
 ```
 
-AI does one job here: reading the menu. It never makes a picture. Photos come from an image search, are copied to the phone, and are remembered, so the same dish in the next café costs nothing.
+AI does one job here: reading the menu. It also works out what kind of food it is, so "Duo" on a menu of crêpes is searched as a crêpe. It never makes a picture. Photos come from an image search, are copied to the phone, and are remembered, so the same dish in the next café costs nothing.
 
-**Built with** React, TypeScript, Vite, Tailwind CSS and Dexie, with four small Vercel Functions as the server part.
+**Built with** React, TypeScript, Vite, Tailwind CSS and Dexie, with a few small Vercel Functions as the server part.
 
 ## Private and careful with money
 
@@ -66,7 +74,7 @@ The code is public. The credit behind it is not.
 - **No account and no tracking of you.** Menus, notes and favourites are saved on the phone. There is no database.
 - **Nothing is trusted.** Text on a menu is only ever shown as text, and photo addresses are signed, so the server can't be sent anywhere else.
 
-To read a menu, its picture goes to OpenRouter and Google. Dish names go to the image search. If LangSmith is switched on, it gets the text of the menu, the cost and the time.
+To read a menu, its picture goes to OpenRouter and Google. Dish names go to the image search, and the name of a café only when you look for photos of its guests. If LangSmith is switched on, it gets the text of the menu, the cost and the time.
 
 ## Try it yourself
 
@@ -119,7 +127,9 @@ Give the OpenRouter key a small daily limit. That is the best protection for you
 
 ### Putting it online
 
-Import the repository in [Vercel](https://vercel.com) and add the values from `.env.local` to its settings. Then open your private link on the phone and choose "Add to Home Screen".
+Import the repository in [Vercel](https://vercel.com) and add the values from `.env.local` to its settings. Then open your private link on the phone and choose "Add to Home Screen". Use the main address of the project. Vercel asks for a login on its other addresses, and a phone then gets no app icon.
+
+Every push to `main` puts a new version online. The phone fetches it the next time PlatePeek is opened, and shows a button to change to it.
 
 ## Tests
 
@@ -133,7 +143,7 @@ They also try what goes wrong in real life: a full phone, no internet halfway, a
 | ---------------- | ------------------------------------------------- |
 | `src/screens`    | One file for each screen                          |
 | `src/components` | Shared parts such as buttons, dish rows and icing |
-| `src/lib`        | Scanning, photos, pictures and navigation         |
+| `src/lib`        | Scanning, photos, languages and navigation        |
 | `src/data`       | What is saved on the phone                        |
 | `api`, `server`  | The part that knows the keys                      |
 | `shared`         | Types used by both sides                          |
