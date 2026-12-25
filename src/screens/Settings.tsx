@@ -74,7 +74,7 @@ export function Settings() {
           onValue={setLanguage}
         />
         <p className="mt-2.5 mb-6">{t('Menus stay in their own language.')}</p>
-        <h2 className="mb-2.5 script text-section text-green">{t('Photo searches')}</h2>
+        <h2 className="mb-2.5 script text-section text-green">{t('Search credits')}</h2>
         <Searches searches={usage?.searches} waiting={linked && !usage && !problem} />
         {costs.length > 0 && <LastMenus costs={costs} />}
         <p>{t('AI only reads menus and checks photos. It never makes pictures.')}</p>
@@ -150,7 +150,7 @@ const SERVICES: { id: SearchesLeft['service']; name: string; hint: Text }[] = [
 // How many searches everything takes. These numbers follow what the server really asks for.
 const USES: [Text, Text][] = [
   ['Photo of a dish', '1 or 2'],
-  ['Finding the café', '3'],
+  ['Café details and website', '3'],
   ['Its reviews', 'up to 5'],
 ];
 

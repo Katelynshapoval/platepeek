@@ -339,9 +339,9 @@ test('keeps Settings still while the numbers are loading', async ({ page }) => {
   // Every service says what is left, and what uses it.
   await expect(page.getByText('226 left')).toBeVisible();
   await expect(page.getByText('2,384 left')).toBeVisible();
-  await expect(page.getByText('Finding the café')).toBeHidden();
+  await expect(page.getByText('Café details and website')).toBeHidden();
   await page.getByText('What uses searches').click();
-  await expect(page.getByText('Finding the café')).toBeVisible();
+  await expect(page.getByText('Café details and website')).toBeVisible();
 });
 
 test('gives time to correct dishes before any photo is searched', async ({ page }) => {
