@@ -40,9 +40,14 @@ export function choosePhotos(candidates: Candidate[]): FoundPhoto[] {
       return true;
     })
     .slice(0, MAX_PHOTOS)
-    .map(({ url, thumb }) => {
+    .map(({ url, thumb, site }) => {
       const small = thumb ?? url!;
-      return { url: url!, thumb: small, sig: sign(url!, small) };
+      return {
+        url: url!,
+        thumb: small,
+        sig: sign(url!, small),
+        ...(site && { site: site.slice(0, 80) }),
+      };
     });
 }
 

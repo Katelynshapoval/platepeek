@@ -41,7 +41,7 @@ export function OwnMeal({ meal }: { meal: Dish }) {
         ) : (
           <div className="flex h-60 items-center justify-center bg-leaf">{t('No photo yet')}</div>
         )}
-        {photo && <PhotoLabel className="bottom-14 left-5">{t('My photo')}</PhotoLabel>}
+        {photo && <PhotoLabel className="absolute bottom-14 left-5">{t('My photo')}</PhotoLabel>}
         <Wave tone="sage" shape={1} />
         <CoverBackButton onClick={() => goBack('/favourites')} />
         <Flower color="cream" className="absolute right-6 bottom-0" />

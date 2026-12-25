@@ -131,7 +131,7 @@ function Tile({ dish }: { dish: Dish }) {
           <DishPicture dish={dish} className="h-41 w-full rounded-card" />
         </button>
         {dish.own ? (
-          <PhotoLabel className="bottom-2 left-2">
+          <PhotoLabel className="absolute bottom-2 left-2">
             {dish.photoIds.length ? t('My photo') : t('My meal')}
           </PhotoLabel>
         ) : (

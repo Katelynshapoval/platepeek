@@ -72,7 +72,8 @@ export type ReadEvent =
   | { type: 'problem'; code: ProblemCode };
 
 // A photo the server found. The signature proves that the address came from the server.
-export type FoundPhoto = { url: string; thumb: string; sig: string };
+// "site" is the website it was on, only to show it.
+export type FoundPhoto = { url: string; thumb: string; sig: string; site?: string };
 
 // A café on Google Maps.
 export type Place = { id: string; name: string; address: string; website: string };

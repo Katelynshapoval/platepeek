@@ -1,4 +1,4 @@
-import { db, type Dish, type PageProblem } from '../data/db';
+import { db, type Dish, type PageProblem, type Photo } from '../data/db';
 import { addPhoto, setMainPhoto } from '../data/menus';
 import type { FoundPhoto, GuestPhoto } from '../../shared/types';
 import { copyPhoto, findPhotos, problemOf } from './api';
@@ -48,10 +48,16 @@ export async function photosFor(dish: Pick<Dish, 'name' | 'look' | 'kind'>) {
 }
 
 // Copies a found photo to the phone, or uses the copy that is already there.
-export async function keepPhoto(found: FoundPhoto) {
+export async function keepPhoto(found: FoundPhoto, from: NonNullable<Photo['from']>) {
   const known = await db.photos.where({ url: found.url }).first();
-  if (known) return known.id;
-  return addPhoto(await preparePhoto(await copyPhoto(found)), false, found.url);
+  if (known) {
+    // The café itself or its guest says more than a search that found the same photo.
+    if (from !== 'search' && known.from !== from)
+      await db.photos.update(known.id, { from, site: found.site });
+    return known.id;
+  }
+  const picture = await preparePhoto(await copyPhoto(found));
+  return addPhoto(picture, false, found.url, { from, site: found.site });
 }
 
 // Gives a dish one more photo. Returns false if the photo is no longer there.
@@ -67,20 +73,26 @@ const attachPhoto = (dishId: string, photoId: string) =>
   });
 
 // Copies photos one by one until the dish has enough. Broken ones are skipped.
-async function fill(dishId: string, found: FoundPhoto[], wanted: number) {
+async function fill(
+  dishId: string,
+  found: FoundPhoto[],
+  from: 'search' | 'website',
+  wanted: number,
+) {
   for (const [index, photo] of found.entries()) {
     const dish = await db.dishes.get(dishId);
     // The photos can be switched off while they are still being copied.
     if (!dish || dish.photoState === 'off') return;
     if (dish.photoIds.length >= wanted) {
       // The other photos wait until every dish on screen has its first one.
-      if (wanted < PHOTOS_PER_DISH) addJob(() => fill(dishId, found.slice(index), PHOTOS_PER_DISH));
+      if (wanted < PHOTOS_PER_DISH)
+        addJob(() => fill(dishId, found.slice(index), from, PHOTOS_PER_DISH));
       return;
     }
     try {
       // A clean-up at the same moment can remove a new photo before the dish uses it.
-      const added = await attachPhoto(dishId, await keepPhoto(photo));
-      if (!added) await attachPhoto(dishId, await keepPhoto(photo));
+      const added = await attachPhoto(dishId, await keepPhoto(photo, from));
+      if (!added) await attachPhoto(dishId, await keepPhoto(photo, from));
     } catch {
       continue;
     }
@@ -93,10 +105,10 @@ async function loadPhotos(dishId: string) {
   if (!dish || dish.photoState !== 'waiting') return;
   try {
     // The café's own photo is better than any search, and free.
-    if (dish.webPhoto) await fill(dishId, [dish.webPhoto], 1);
+    if (dish.webPhoto) await fill(dishId, [dish.webPhoto], 'website', 1);
     if ((await db.dishes.get(dishId))?.photoIds.length) return;
     if (Date.now() < pausedUntil) throw new Error('Paused');
-    await fill(dishId, await photosFor(dish), 1);
+    await fill(dishId, await photosFor(dish), 'search', 1);
     const after = await db.dishes.get(dishId);
     if (after?.photoState === 'waiting') await db.dishes.update(dishId, { photoState: 'none' });
   } catch (error) {
@@ -158,7 +170,7 @@ export async function giveGuestPhotos(menuId: string, photos: GuestPhoto[]) {
       photos.find((guest) => alone(guest) && mentions(guest.text, dish.key));
     if (!match) continue;
     try {
-      await setMainPhoto(dish.id, await keepPhoto(match.photo));
+      await setMainPhoto(dish.id, await keepPhoto(match.photo, 'review'));
       used++;
     } catch {
       continue;

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { isCalm } from '../lib/motion';
 import { closeViewer, useViewer, type ViewerPicture } from '../lib/viewer';
+import { usePhotoSource } from '../lib/photo-source';
 import { usePictureAddress } from '../lib/use-picture-address';
 import { Button, RoundButton } from './Button';
 import { SideBySide } from './Page';
@@ -87,6 +88,7 @@ function Open({ pictures, start, actions }: OpenProps) {
             <Zoomable key={picture.id ?? place} picture={picture} onClose={close} />
           ))}
         </div>
+        <Source id={pictures[index]?.id} />
         <div className="px-5 pt-3 pb-safe text-ink">
           {actions.length > 0 && (
             <SideBySide>
@@ -107,6 +109,17 @@ function Open({ pictures, start, actions }: OpenProps) {
         </div>
       </div>
     </dialog>
+  );
+}
+
+// Where the picture on screen came from, with the website if it is known.
+function Source({ id }: { id?: string }) {
+  const source = usePhotoSource(id);
+  if (!source) return null;
+  return (
+    <p className="px-5 pt-3 text-center font-extrabold wrap-break-word">
+      {[source.name, source.site].filter(Boolean).join(', ')}
+    </p>
   );
 }
 

@@ -100,8 +100,11 @@ export type Photo = {
   id: string;
   picture: Blob;
   own: boolean;
-  // Where a found photo came from.
+  // The address of a found photo.
   url: string;
+  // How it was found, and on which website. Photos from older versions do not have these.
+  from?: 'search' | 'website' | 'review';
+  site?: string;
 };
 
 // Found photo addresses for one dish name, so the same dish never costs a second search.

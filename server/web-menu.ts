@@ -88,7 +88,12 @@ export function pageToText(html: string, page: string, photos: FoundPhoto[] = []
         if (place < 0) {
           if (photos.length >= MAX_PICTURES) return ' ';
           place = photos.length;
-          photos.push({ url: url.href, thumb: url.href, sig: sign(url.href, url.href) });
+          photos.push({
+            url: url.href,
+            thumb: url.href,
+            sig: sign(url.href, url.href),
+            site: new URL(page).hostname,
+          });
         }
         return ` [img ${place + 1}: ${attribute(tag, 'alt').slice(0, 80)}] `;
       })

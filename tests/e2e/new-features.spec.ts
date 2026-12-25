@@ -191,6 +191,8 @@ test('takes photos of guests from Google Maps', async ({ page }) => {
   await button(page, 'Find this café').click();
   await button(page, 'Yes, this one').click();
   await expect(page.getByText('1 guest photo found, 1 matched to a dish')).toBeVisible();
+  await button(page, /^Shakshuka/).click();
+  await expect(page.getByText('Google review')).toBeVisible();
 });
 
 test('leaves no empty menu behind on a phone without a private link', async ({ page }) => {
@@ -238,5 +240,9 @@ test('puts photos from a website on the dishes of a saved menu', async ({ page }
   await button(page, 'Back').click();
   await expect(page.locator('main img')).toHaveCount(1);
   await expect(button(page, /^Shakshuka.*€9\.00/)).toBeVisible();
+  await button(page, /^Shakshuka/).click();
+  await expect(page.getByText('Their website')).toBeVisible();
+  await button(page, 'Open photo 1').click();
+  await expect(page.getByText('Their website, photos.test')).toBeVisible();
   expect(calls.search).toBe(0);
 });

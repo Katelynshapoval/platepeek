@@ -1,6 +1,6 @@
 import type { GuestPhoto, Place, ReadDish, ReadSet } from '../../shared/types';
 import { lookFor, searchKey, toKey } from '../lib/text';
-import { db, type Dish, type Menu, type SetMenu, type Source } from './db';
+import { db, type Dish, type Menu, type Photo, type SetMenu, type Source } from './db';
 import { t } from '../lib/i18n';
 import { wantsPhotos } from '../lib/photo-choice';
 
@@ -420,9 +420,14 @@ export async function addFavourite(dish: NewDish) {
 }
 
 // Saves a photo. The address shows later whether it was already copied.
-export async function addPhoto(picture: Blob, own: boolean, url = '') {
+export async function addPhoto(
+  picture: Blob,
+  own: boolean,
+  url = '',
+  source: Pick<Photo, 'from' | 'site'> = {},
+) {
   const id = newId();
-  await db.photos.add({ id, picture, own, url });
+  await db.photos.add({ id, picture, own, url, ...source });
   return id;
 }
 

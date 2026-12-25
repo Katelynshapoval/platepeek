@@ -4,7 +4,7 @@ import { go } from '../lib/navigation';
 import { openDishPhotos } from '../lib/dish-photos';
 import { isCalm } from '../lib/motion';
 import { PILL, RoundButton } from './Button';
-import { Photo, PhotoLabel, Waiting } from './Photo';
+import { Photo, PhotoLabel, PhotoSource, Waiting } from './Photo';
 import { t } from '../lib/i18n';
 
 // Never higher than about half the screen, so the name stays visible.
@@ -62,11 +62,12 @@ export function PhotoStrip({ dish, waiting }: { dish: Dish; waiting: boolean }) 
                 className={HEIGHT}
               />
             </button>
-            {total > 1 && (
-              <PhotoLabel className="bottom-14 left-5">
-                {t('Photo {n} of {total}', { n: index + 1, total })}
-              </PhotoLabel>
-            )}
+            <div className="pointer-events-none absolute right-20 bottom-14 left-5 flex flex-wrap gap-1.5">
+              {total > 1 && (
+                <PhotoLabel>{t('Photo {n} of {total}', { n: index + 1, total })}</PhotoLabel>
+              )}
+              <PhotoSource id={id} />
+            </div>
           </div>
         ))}
       </div>

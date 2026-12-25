@@ -5,7 +5,7 @@ import { Button, FileButton, RoundButton, WebButton } from '../components/Button
 import { Field, Form } from '../components/Form';
 import { Icon } from '../components/Icon';
 import { Actions, Band, Page, PageTitle, SideBySide } from '../components/Page';
-import { Photo, PhotoLabel, Waiting } from '../components/Photo';
+import { Photo, PhotoLabel, PhotoSource, Waiting } from '../components/Photo';
 import { db, type Dish } from '../data/db';
 import { setMainPhoto } from '../data/menus';
 import { problemOf } from '../lib/api';
@@ -39,7 +39,7 @@ export function PickPhoto({ dish }: { dish: Dish }) {
     // Copies one photo and adds it to the grid.
     const load = async (found: FoundPhoto) => {
       try {
-        const id = await keepPhoto(found);
+        const id = await keepPhoto(found, 'search');
         if (!left) setIds((list) => (list.includes(id) ? list : [...list, id]));
       } catch {
         // A photo that cannot be copied is simply not offered.
@@ -144,6 +144,7 @@ export function PickPhoto({ dish }: { dish: Dish }) {
               className="block w-full press"
             >
               <Photo id={id} alt="" className="h-37.5 w-full rounded-card" />
+              <PhotoSource id={id} className="absolute bottom-2 left-2" />
             </button>
             {id === chosen && (
               <span className="pointer-events-none absolute right-2 bottom-2 flex size-9.5 items-center justify-center rounded-full bg-coral">
@@ -218,7 +219,7 @@ function GuestPhotos({ photos, dishKey, onPicked }: GuestProps) {
       for (const { guest } of sorted.slice(0, amount)) {
         const { url } = guest.photo;
         // A photo that cannot be copied is simply not offered.
-        const id = await keepPhoto(guest.photo).catch(() => null);
+        const id = await keepPhoto(guest.photo, 'review').catch(() => null);
         if (left) return;
         setIds((before) => ({ ...before, [url]: id }));
       }
@@ -247,7 +248,9 @@ function GuestPhotos({ photos, dishKey, onPicked }: GuestProps) {
             >
               <Photo id={id} alt="" className="h-24 w-full rounded-button" />
               {/* The guest wrote about this very dish */}
-              {points > 0 && <PhotoLabel className="bottom-1.5 left-1.5">{t('Match')}</PhotoLabel>}
+              {points > 0 && (
+                <PhotoLabel className="absolute bottom-1.5 left-1.5">{t('Match')}</PhotoLabel>
+              )}
             </button>
           );
         })}

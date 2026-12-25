@@ -44,7 +44,7 @@ export async function takeWebsitePhotos(menuId: string, link: string, signal: Ab
   const work = async () => {
     for (let next = waiting.shift(); next && !signal.aborted; next = waiting.shift()) {
       try {
-        if (await givePhoto(next.dish, next.photo, await keepPhoto(next.photo))) used++;
+        if (await givePhoto(next.dish, next.photo, await keepPhoto(next.photo, 'website'))) used++;
       } catch {
         // A photo that cannot be copied leaves the dish as it was.
       }

@@ -285,6 +285,11 @@ export const es = {
   'Guests added no photos there': 'Los clientes no han subido fotos de allí',
   '{photos} found, {used} matched to a dish': '{photos}, {used} con su plato',
 
+  // Where a photo came from
+  'Google review': 'Reseña de Google',
+  'Google Images': 'Google Imágenes',
+  'Their website': 'Su web',
+
   // Photos from the café's website
   'Use photos from their website': 'Usar fotos de su web',
   'Photos from their website': 'Fotos de su web',

@@ -33,6 +33,7 @@ You sit in a café. The menu has forty dishes, no pictures, and half of it is in
 - Photos from guests of the café, found on Google Maps when you ask for them
 - Photos from the café's own website, put on the same dishes of a saved menu, also a photographed one
 - Website menus split over several pages are read from one link
+- Every photo says where it came from: a Google review, the café's website, Google Images or you
 - Any picture on the full screen, with zoom
 - Set menus such as a menú del día on their own page, where you pick your courses
 - Menus without suggested photos, for when words are enough

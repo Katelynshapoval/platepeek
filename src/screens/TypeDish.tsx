@@ -39,7 +39,7 @@ export function TypeDish() {
       for (const found of await photosFor({ name: wanted, look: '', kind: '' })) {
         if (turn !== latest.current) return;
         if (ids.length === PHOTOS) break;
-        const id = await keepPhoto(found).catch(() => null);
+        const id = await keepPhoto(found, 'search').catch(() => null);
         if (id) ids.push(id);
         if (turn === latest.current) setResult({ name: wanted, ids: [...ids], done: false });
       }

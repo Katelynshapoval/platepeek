@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState, type ReactNode } from 'react';
 import { db } from '../data/db';
+import { usePhotoSource } from '../lib/photo-source';
 import { Flower } from './Decoration';
 
 // Addresses for saved photos. They are kept, so a photo shows at once when a page opens again.
@@ -50,12 +51,24 @@ export function Waiting({ className, dish }: { className: string; dish?: string 
 }
 
 // A small label that lies on a photo.
-export function PhotoLabel({ className, children }: { className: string; children: ReactNode }) {
+export function PhotoLabel({
+  className = '',
+  children,
+}: {
+  className?: string;
+  children: ReactNode;
+}) {
   return (
     <span
-      className={`pointer-events-none absolute rounded-full bg-milk px-3 py-1.5 text-sm font-extrabold ${className}`}
+      className={`pointer-events-none rounded-full bg-milk px-3 py-1.5 text-sm font-extrabold ${className}`}
     >
       {children}
     </span>
   );
+}
+
+// Says where a photo came from.
+export function PhotoSource({ id, className }: { id: string; className?: string }) {
+  const source = usePhotoSource(id);
+  return source ? <PhotoLabel className={className}>{source.name}</PhotoLabel> : null;
 }
