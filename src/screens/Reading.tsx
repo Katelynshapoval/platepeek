@@ -2,15 +2,24 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
 import { Button, FileButton, CoverBackButton } from '../components/Button';
 import { Flower, PeekingPlate } from '../components/Decoration';
-import { DishPicture } from '../components/DishPicture';
-import { Field, Switch } from '../components/Form';
+import { Field, Form, Switch, TextArea } from '../components/Form';
 import { Gone } from '../components/Gone';
 import { Icon } from '../components/Icon';
 import { Actions, Band, Page, SideBySide } from '../components/Page';
+import { PriceField } from '../components/PriceField';
 import { SwipeToDelete } from '../components/SwipeToDelete';
 import { db, type Dish } from '../data/db';
 import { useMenu } from '../data/hooks';
-import { deleteDish, menuDishes, menuPages, renameMenu, setFood, setPhotos } from '../data/menus';
+import {
+  deleteDish,
+  editDish,
+  menuDishes,
+  menuPages,
+  renameMenu,
+  setFood,
+  setPhotos,
+} from '../data/menus';
+import { linkIn } from '../lib/cafe-photos';
 import { goBack, replaceWith } from '../lib/navigation';
 import {
   addToMenu,
@@ -20,11 +29,9 @@ import {
   stopReading,
   tryAgain,
 } from '../lib/scan';
-import { usePhotosInView } from '../lib/use-photos-in-view';
-import { chooseWantsPhotos } from '../lib/photo-choice';
 import { count } from '../lib/text';
 import { fileProblem, type AnyProblem } from '../lib/problems';
-import { deleteWithToast } from '../lib/toast';
+import { deleteWithToast, failToast } from '../lib/toast';
 import { Problem } from './Problem';
 import { Unreadable } from './Unreadable';
 import { t } from '../lib/i18n';
@@ -37,6 +44,8 @@ export function Reading({ id }: { id: string }) {
   // Null means that the field was not touched yet.
   const [food, setFoodName] = useState<string | null>(null);
   const [name, setName] = useState<string | null>(null);
+  const [link, setLink] = useState('');
+  const [linkError, setLinkError] = useState('');
   const [adding, setAdding] = useState(false);
   const [problem, setProblem] = useState<AnyProblem | null>(null);
 
@@ -99,7 +108,12 @@ export function Reading({ id }: { id: string }) {
 
   // Leaves the screen. Reading stops, and an empty menu is not kept.
   const open = async () => {
+    const photoLink = menu.noPhotos ? '' : linkIn(link);
+    if (photoLink === null)
+      return setLinkError(t('That isn’t a web address. It looks like restaurant.com/menu'));
     if (busy) await stopReading(id);
+    if (food !== null) await setFood(id, food);
+    if (photoLink) await db.menus.update(id, { photoLink });
     if (saved.length) void replaceWith(`/menu/${id}`);
     else {
       // First deleted, so closing the app right now leaves no empty menu.
@@ -152,18 +166,29 @@ export function Reading({ id }: { id: string }) {
           onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
           className="mt-3.5"
         />
-        {/* The choice counts for this menu and for the next ones */}
+        {/* This only counts for this menu. New ones follow the choice in Settings. */}
         <div className="mt-3.5">
           <Switch
             label={t('Suggest photos of dishes')}
             hint={t('You can also add them later.')}
             on={!menu.noPhotos}
-            onChange={(on) => {
-              chooseWantsPhotos(on);
-              void setPhotos(id, on);
-            }}
+            onChange={(on) => void setPhotos(id, on)}
           />
         </div>
+        {/* Photos of this very café are better than any search */}
+        {!menu.noPhotos && (
+          <Field
+            label={t('Their website or Google Maps link (optional)')}
+            hint={t('I look there first, and search online for the rest.')}
+            inputMode="url"
+            autoCapitalize="none"
+            maxLength={4000}
+            value={link}
+            onValue={setLink}
+            error={linkError}
+            className="mt-3.5"
+          />
+        )}
         {/* With some dishes found, a problem is only a note above them */}
         {failed && !busy && (
           <div className="mt-3.5 flex items-center gap-3 rounded-card bg-peach p-3.5" role="alert">
@@ -181,7 +206,15 @@ export function Reading({ id }: { id: string }) {
             </button>
           </div>
         )}
-        <div className="mt-3.5 flex flex-col gap-2">
+        {/* Photos are only searched once the menu is open, so mistakes cost no searches */}
+        {dishes.length > 0 && (
+          <p className="mt-5">
+            {menu.noPhotos
+              ? t('Tap a dish to correct it.')
+              : t('Tap a dish to correct it. Photos are searched when you open the menu.')}
+          </p>
+        )}
+        <div className="mt-2.5 flex flex-col gap-2">
           {dishes.map((dish) => (
             <FoundDish key={dish.id} dish={dish} />
           ))}
@@ -213,28 +246,60 @@ export function Reading({ id }: { id: string }) {
   );
 }
 
-// One dish in the growing list, with a tick once its photo is there.
+// One dish in the growing list. A tap opens it to correct what was read.
 function FoundDish({ dish }: { dish: Dish }) {
-  const ref = usePhotosInView(dish);
-  const ready = dish.photoIds.length > 0;
-  const plain = !ready && dish.photoState === 'off';
+  const [editing, setEditing] = useState(false);
+  // No swiping meanwhile, because fingers also move around in the text.
+  if (editing) return <DishFields dish={dish} onDone={() => setEditing(false)} />;
+  const about = [dish.price, dish.description].filter(Boolean).join(' · ');
   return (
     <SwipeToDelete
       name={dish.name}
       className="pop-in rounded-card"
       onDelete={() => void deleteWithToast(() => deleteDish(dish.id), t('Dish deleted'))}
     >
-      <div
-        ref={ref}
-        className="flex items-center gap-3.5 rounded-card bg-milk py-1.5 pr-3.5 pl-1.5"
+      <button
+        type="button"
+        onClick={() => setEditing(true)}
+        className="flex min-h-14 w-full press items-center gap-3.5 rounded-card bg-milk px-3.5 py-2.5 text-left"
       >
-        {!plain && <DishPicture dish={dish} className="h-15 w-18 shrink-0 rounded-field text-xs" />}
-        <div className={`min-w-0 flex-1 ${plain ? 'py-1.5 pl-2' : ''}`}>
-          <div className="font-extrabold wrap-break-word">{dish.name}</div>
-          {dish.photoState === 'waiting' && t('Finding a photo')}
-        </div>
-        {ready && <Icon name="check" className="size-6 text-green" />}
-      </div>
+        <span className="min-w-0 flex-1">
+          <span className="block font-extrabold wrap-break-word">{dish.name}</span>
+          {about && <span className="line-clamp-2 text-sm">{about}</span>}
+        </span>
+        <Icon name="edit" className="size-5 shrink-0" />
+      </button>
     </SwipeToDelete>
+  );
+}
+
+// The name, price and description of a dish, saved as soon as a field is left.
+function DishFields({ dish, onDone }: { dish: Dish; onDone: () => void }) {
+  const [name, setName] = useState(dish.name);
+  const [price, setPrice] = useState(dish.price);
+  const [description, setDescription] = useState(dish.description);
+  const save = () =>
+    void editDish(dish.id, {
+      name: name.trim() || dish.name,
+      price: price.trim(),
+      description: description.trim(),
+    }).catch(() => failToast(t('That couldn’t be saved. Your phone may be full.')));
+  return (
+    <Form
+      className="rounded-card bg-milk p-3.5"
+      onSubmit={() => {
+        save();
+        onDone();
+      }}
+    >
+      <div className="flex flex-col gap-3" onBlur={save}>
+        <div className="flex flex-wrap gap-2.5">
+          <Field label={t('Name')} value={name} onValue={setName} className="flex-1" />
+          <PriceField label={t('Price')} value={price} onValue={setPrice} className="w-3/10" />
+        </div>
+        <TextArea label={t('Description')} small value={description} onValue={setDescription} />
+        <Button type="submit">{t('Done')}</Button>
+      </div>
+    </Form>
   );
 }

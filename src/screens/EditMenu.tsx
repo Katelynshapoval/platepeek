@@ -44,8 +44,10 @@ export function EditMenu({ id }: { id: string }) {
   const back = `/menu/${id}`;
   if (problem) return <Problem problem={problem} back={back} onRetry={() => setProblem(null)} />;
 
-  // Notes on dishes without a heart are lost with the menu, so the question mentions them.
-  const lostNotes = dishes.filter((dish) => dish.note && !dish.saved).length;
+  // Favourites and notes are lost with the menu, so the question mentions them.
+  const saved = dishes.filter((dish) => dish.saved).length;
+  const notes = dishes.filter((dish) => dish.note).length;
+  const lost = [saved > 0 && count(saved, 'favourite'), notes > 0 && count(notes, 'note')];
 
   // New pages are read right away on the reading screen.
   const addFiles = async (files: File[]) => {
@@ -185,9 +187,9 @@ export function EditMenu({ id }: { id: string }) {
               await deleteWithToast(() => discardMenu(id), t('Menu deleted'));
             }}
           >
-            {t('Dishes you saved stay in Favourites.')}
-            {lostNotes > 0 &&
-              ` ${t('{notes} on other dishes will be deleted.', { notes: count(lostNotes, 'note') })}`}
+            {t('All its dishes are deleted too.')}
+            {(saved > 0 || notes > 0) &&
+              ` ${t('That includes: {things}.', { things: lost.filter(Boolean).join(', ') })}`}
           </Confirm>
         ) : (
           <>

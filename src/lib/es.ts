@@ -48,6 +48,8 @@ export const es = {
   '{n} pages': '{n} páginas',
   '{n} note': '{n} nota',
   '{n} notes': '{n} notas',
+  '{n} favourite': '{n} favorito',
+  '{n} favourites': '{n} favoritos',
   '{n} guest photo': '{n} foto de clientes',
   '{n} guest photos': '{n} fotos de clientes',
   '{n} of {total}': '{n} de {total}',
@@ -55,6 +57,9 @@ export const es = {
 
   // Menus without photos
   'Suggest photos of dishes': 'Sugerir fotos de los platos',
+  Photos: 'Fotos',
+  'For new menus. Each menu has its own switch too.':
+    'Para cartas nuevas. Cada carta tiene también su propio interruptor.',
   'You can also add them later.': 'También puedes añadirlas después.',
   'Find photos for all dishes': 'Buscar fotos para todos los platos',
 
@@ -116,6 +121,18 @@ export const es = {
   // Reading a menu
   'Reading the menu': 'Leyendo la carta',
   'Your menu is ready': 'Tu carta está lista',
+  'Their website or Google Maps link (optional)': 'Su web o enlace de Google Maps (opcional)',
+  'I look there first, and search online for the rest.':
+    'Miro ahí primero y busco el resto en internet.',
+  'Looking for the café’s own photos first': 'Buscando primero las fotos del local',
+  '{n} from their website': '{n} de su web',
+  '{n} from Google reviews': '{n} de reseñas de Google',
+  'Photos: {list}': 'Fotos: {list}',
+  'No photos behind that link, so I’m searching online.':
+    'Ese enlace no tiene fotos, así que busco en internet.',
+  'Tap a dish to correct it.': 'Toca un plato para corregirlo.',
+  'Tap a dish to correct it. Photos are searched when you open the menu.':
+    'Toca un plato para corregirlo. Las fotos se buscan al abrir la carta.',
   'The first dishes appear in a few seconds': 'Los primeros platos salen en unos segundos',
   '{dishes} found': 'Hay {dishes}',
   '{dishes} found so far': 'Hay {dishes} por ahora',
@@ -149,6 +166,7 @@ export const es = {
   'from {app}': 'de {app}',
   'not finished reading': 'sin terminar de leer',
   'Menu deleted': 'Carta borrada',
+  'Menu and {favourites} deleted': 'Carta borrada con {favourites}',
   'Add a dish': 'Añadir un plato',
   'Set menus': 'Menús cerrados',
   'More dishes': 'Más platos',
@@ -157,7 +175,6 @@ export const es = {
 
   // Set menus
   'Set menu': 'Menú cerrado',
-  'My pick': 'Lo que elijo',
   'First course': 'Primer plato',
   'Second course': 'Segundo plato',
   'Third course': 'Tercer plato',
@@ -165,11 +182,8 @@ export const es = {
   'Fifth course': 'Quinto plato',
   'Course {n}': 'Plato {n}',
   Course: 'Parte del menú',
-  'Pick one': 'Elige uno',
-  'Pick {name}': 'Elegir {name}',
-  'All included': 'Todo incluido',
-  Included: 'Incluido',
-  'Included:': 'Incluye:',
+  'Comes with': 'Viene con',
+  'Comes with:': 'Viene con:',
   'Good to know': 'Conviene saber',
   'Edit set menu': 'Editar menú cerrado',
   'Delete set menu': 'Borrar menú',
@@ -197,8 +211,8 @@ export const es = {
   'This costs as much as a new scan. Hearts, notes and your own photos stay, but other changes to dishes are replaced.':
     'Cuesta lo mismo que un escaneo nuevo. Los favoritos, las notas y tus fotos se quedan, pero se pierden otros cambios en los platos.',
   'Delete this menu': 'Borrar esta carta',
-  'Dishes you saved stay in Favourites.': 'Los platos que guardaste siguen en Favoritos.',
-  '{notes} on other dishes will be deleted.': 'En otros platos se borrará: {notes}.',
+  'All its dishes are deleted too.': 'También se borran todos sus platos.',
+  'That includes: {things}.': 'Eso incluye: {things}.',
 
   // One dish
   'at {cafe}': 'en {cafe}',
@@ -268,7 +282,6 @@ export const es = {
   'More from guests': 'Más de clientes',
   'Guest photo {n}': 'Foto de cliente {n}',
   Match: 'Coincide',
-  Choose: 'Elegir',
   Café: 'Local',
   Town: 'Ciudad',
   'Guests often photograph their food. Finding the café uses 3 of your photo searches, and getting its photos 2 more.':
@@ -277,6 +290,9 @@ export const es = {
   'Getting photos from guests': 'Trayendo fotos de clientes',
   'No café found with this name. Check the spelling, or add the town.':
     'No hay ningún local con este nombre. Revisa cómo está escrito o añade la ciudad.',
+  'Or a Google Maps link': 'O un enlace de Google Maps',
+  'I can’t find a café in this link. Open the café in Google Maps, tap Share and copy the link.':
+    'No encuentro ningún local en este enlace. Abre el local en Google Maps, toca Compartir y copia el enlace.',
   'Find this café': 'Buscar este local',
   'Yes, this one': 'Sí, es este',
   'Their page': 'Su página',

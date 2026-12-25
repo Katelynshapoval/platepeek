@@ -74,20 +74,26 @@ describe('merging dishes', () => {
 });
 
 describe('deleting', () => {
-  it('keeps saved dishes with their notes and photos, and removes the rest', async () => {
+  it('removes a menu with its favourites, but nothing from other menus', async () => {
     const menu = await newMenu();
-    await read(menu, 'p1', dish('Kept'));
-    await read(menu, 'p1', dish('Lost'));
-    const [kept, lost] = await data.menuDishes(menu);
-    await data.setMainPhoto(kept!.id, await data.addPhoto(picture, true));
-    await data.setMainPhoto(lost!.id, await data.addPhoto(picture, true));
-    await data.saveDish(kept!.id, true);
-    await data.editDish(kept!.id, { note: 'Fluffy' });
+    const other = await newMenu();
+    await read(menu, 'p1', dish('Saved'));
+    await read(other, 'p2', dish('Other'));
+    await data.addFavourite({ name: 'Pancakes', own: 1 });
+    const [saved] = await data.menuDishes(menu);
+    const [kept] = await data.menuDishes(other);
+    for (const { id } of [saved!, kept!]) {
+      await data.setMainPhoto(id, await data.addPhoto(picture, true));
+      await data.saveDish(id, true);
+    }
     await data.deleteMenu(menu);
     await data.tidy();
-    expect(await db.dishes.toArray()).toMatchObject([{ name: 'Kept', note: 'Fluffy', menuId: '' }]);
+    expect((await db.dishes.toArray()).map(({ name }) => name).sort()).toEqual([
+      'Other',
+      'Pancakes',
+    ]);
     expect(await db.photos.count()).toBe(1);
-    expect(await db.pages.count()).toBe(0);
+    expect((await db.menus.toArray()).map(({ id }) => id)).toEqual([other]);
   });
 
   it('cleans up a typed dish after its heart is taken away, but never an own meal', async () => {
@@ -135,7 +141,7 @@ describe('undoing', () => {
   it('brings back a deleted menu with everything in it', async () => {
     const menu = await newMenu();
     await data.addReadSet(menu, { menu: 'Menú 1', price: '18 €' });
-    await read(menu, 'p1', { ...dish('Sopa'), menu: 'Menú 1', course: 1, choose: true });
+    await read(menu, 'p1', { ...dish('Sopa'), menu: 'Menú 1', course: 1 });
     const [soup] = await data.menuDishes(menu);
     await data.setMainPhoto(soup!.id, await data.addPhoto(picture, true));
     const before = await Promise.all(db.tables.map((table) => table.toArray()));
@@ -165,7 +171,6 @@ describe('set menus', () => {
       ...dish('Sopa', null),
       menu: 'Menú del día',
       course: 1,
-      choose: true,
     });
     await read(menu, 'p1', dish('Sopa', '€6'));
     const [set] = await data.menuSets(menu);

@@ -27,7 +27,7 @@ export function Delivery() {
   return (
     <Page title={t('From Uber Eats or Glovo')} tone="cream" top="peach">
       <Band tone="peach" next="cream">
-        <PageTitle title={t('From Uber Eats or Glovo')} tone="peach" back="/" />
+        <PageTitle title={t('From Uber Eats or Glovo')} tone="peach" back="/add" />
         <ol className="flex flex-col gap-3 px-5">
           {STEPS.map((step, index) => (
             <li key={step} className="flex items-center gap-3">

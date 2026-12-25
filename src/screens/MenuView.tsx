@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import { useEffect } from 'react';
 import { PILL, RoundButton } from '../components/Button';
 import { Flower } from '../components/Decoration';
 import { DishRow } from '../components/DishRow';
@@ -12,7 +13,8 @@ import type { Tone } from '../components/tones';
 import type { Dish, SetMenu } from '../data/db';
 import { useMenu } from '../data/hooks';
 import { deleteSet, menuDishes, menuSets, setPhotos } from '../data/menus';
-import { go, goBack } from '../lib/navigation';
+import { findCafePhotos } from '../lib/cafe-photos';
+import { go, goBack, useOnline } from '../lib/navigation';
 import { appName, count, longDate, menuName } from '../lib/text';
 import { deleteWithToast } from '../lib/toast';
 import { t } from '../lib/i18n';
@@ -33,6 +35,11 @@ export function MenuView({ id }: { id: string }) {
   const menu = useMenu(id);
   const dishes = useLiveQuery(() => menuDishes(id), [id]);
   const sets = useLiveQuery(() => menuSets(id), [id]);
+  const online = useOnline();
+  // The café's own photos come before any search.
+  useEffect(() => {
+    if (menu?.photoLink && online) void findCafePhotos(menu);
+  }, [menu, online]);
   if (menu === null) return <Gone to="/menus" />;
   if (!menu || !dishes || !sets) return null;
 
@@ -61,6 +68,11 @@ export function MenuView({ id }: { id: string }) {
             date: longDate(menu.createdAt),
           })}
         </div>
+      )}
+      {menu.photoLink && (
+        <p className="mb-3" role="status">
+          {t('Looking for the café’s own photos first')}
+        </p>
       )}
       {menu.noPhotos && dishes.length > 0 && (
         <button type="button" className={`${PILL} mb-4`} onClick={() => void setPhotos(id, true)}>
@@ -110,12 +122,12 @@ export function MenuView({ id }: { id: string }) {
           {header}
           <div className="mb-2.5 flex items-center justify-between gap-2">
             <p className="min-w-0 text-price font-extrabold wrap-break-word">{only.name}</p>
-            <button type="button" className={PILL} onClick={() => go(`/set/${only.id}`)}>
-              {t('Choose')}
+            <button type="button" className={PILL} onClick={() => go(`/set/${only.id}/edit`)}>
+              {t('Edit')}
             </button>
           </div>
           <SetFacts set={only} />
-          <SetCourses set={only} dishes={dishes} />
+          <SetCourses dishes={dishes} />
           {morePhotos}
         </div>
       </Page>

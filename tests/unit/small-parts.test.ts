@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { dishSchema } from '../../shared/types';
 import { accessCode, saveLink } from '../../src/lib/access';
-import { dayName, googleImages, menuName } from '../../src/lib/text';
+import { dayName, googleImages, ingredientList, menuName } from '../../src/lib/text';
 import { hideToast, saveWithToast, toast } from '../../src/lib/toast';
 import { useBrowser } from './browser';
 
@@ -119,4 +119,24 @@ describe('making private links', () => {
     expect(run('no spaces').status).toBe(1);
     rmSync(folder, { recursive: true });
   }, 20_000);
+});
+
+it('writes ingredients neatly', () => {
+  const neat = (text: string) => ingredientList(text);
+  expect(neat('arroz, BOGAVANTE,  Caldo de pescado., arroz')).toEqual([
+    'Arroz',
+    'Bogavante',
+    'Caldo de pescado',
+  ]);
+  expect(neat('TOMATE Y QUESO, salsa BBQ, queso Grana Padano')).toEqual([
+    'Tomate y queso',
+    'Salsa BBQ',
+    'Queso Grana Padano',
+  ]);
+  expect(neat('ñoquis\nleche 1,5 %; frutos secos (nuez, almendra)')).toEqual([
+    'Ñoquis',
+    'Leche 1,5 %',
+    'Frutos secos (nuez, almendra)',
+  ]);
+  expect(neat(' , ')).toEqual([]);
 });

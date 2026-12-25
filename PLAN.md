@@ -20,7 +20,7 @@ Written 24 December 2026. Reviewed and changed the same day, see section 8. Chan
 |---|---|
 | Photograph a menu | Opens the phone camera. One or several pages. |
 | Upload | Pick one or several pictures from the gallery. |
-| Uber Eats or Glovo | Choose the app, pick screenshots. Every price is marked "on Glovo" or "on Uber Eats", with the date saved. |
+| Uber Eats or Glovo | Inside "Add a meal". Choose the app, pick screenshots. Every price is marked "on Glovo" or "on Uber Eats", with the date saved. |
 | Type a dish | Shows photos without a menu, and can be saved. Uses no AI. |
 | Add a meal | Own photo, name and a category: Home made, Savoury, Sweet or Drinks. Where, price, ingredients and a recipe link are optional. Goes to Favourites, marked "My photo". |
 
@@ -118,7 +118,7 @@ The first 30 were designed on the design canvas. Section 9 lists the later ones.
 | AI costs | Cost, date and number of pages for each scan |
 | Remembered searches | Dish name and its found pictures |
 
-Deleting a menu keeps its saved dishes in Favourites, with their notes. Notes on dishes that weren't saved are deleted with the menu, and the app says so first. On iPhone, the app on the home screen and the same site in Safari may not share what they save, and Safari may clear it after a week without use. So Add to phone is shown before the first scan. The app asks the phone to protect its storage, but clearing browser data or removing the app deletes everything.
+Deleting a menu also deletes its dishes, favourites and notes. The app says so first, or right after a swipe, and it can be undone for six seconds. Typed dishes and own meals belong to no menu, so they stay. On iPhone, the app on the home screen and the same site in Safari may not share what they save, and Safari may clear it after a week without use. So Add to phone is shown before the first scan. The app asks the phone to protect its storage, but clearing browser data or removing the app deletes everything.
 
 ### Screen rules
 - The design is drawn at 390 by 844. Many phones show less, so pages scroll and the main button stays at the bottom. Tested at 360 by 640, with large text too.
@@ -284,7 +284,7 @@ React Bits was considered. Its free parts are mostly animated effects, which thi
 | Not keeping a menu | "Don't keep this menu" on the reading screen, with a few seconds to undo it. |
 | Easy deleting | Menus, dishes, set menus and favourites show a delete button when they are swiped to the left or held. Every deletion can be undone for six seconds, and pictures are only cleaned up after that. |
 | Empty menus | Nothing is saved before the phone has its private link. The two old empty ones are removed once. |
-| Menú del día | A set menu has its own page with price, what is included, and its courses. Its dishes are not in the normal list. The pick for each course is remembered. |
+| Menú del día | A set menu has its own page with price, what comes with it, and its courses. Its dishes are not in the normal list. There is nothing to pick, because the app is for seeing the food. |
 | Names and descriptions | The AI sends them apart. "Name: long description" is also split by the server. |
 | Better photo searches | The AI sends the words to search for, based on the kind of food. The person can correct the kind of food for a whole menu, or the words for one dish. Wine, water and bread are never searched automatically. |
 | Menus without photos | A switch on the first screen, the reading screen and Edit menu. No searches are used until photos are wanted. The last choice counts for the next menu. |

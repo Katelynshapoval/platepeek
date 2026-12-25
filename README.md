@@ -23,19 +23,20 @@ You sit in a café. The menu has forty dishes, no pictures, and half of it is in
 
 - Photograph a menu or upload pictures of it, up to 20 pages
 - Paste a link to a menu on a café's website, also a PDF
-- Use screenshots from Uber Eats or Glovo
+- Use screenshots from Uber Eats or Glovo, from "Add a meal"
 - Type a single dish to see what it looks like
 - Add your own meal, with a photo and a link to the recipe
 
 **Looking**
 
 - Up to three photos for every dish, and more when they don't fit
-- Photos from guests of the café, found on Google Maps when you ask for them
+- Photos from guests of the café, found on Google Maps by name or with a link, when you ask for them
 - Photos from the café's own website, put on the same dishes of a saved menu, also a photographed one
 - Website menus split over several pages are read from one link
+- Time to correct what was read, because photos are only searched once you open the menu
 - Every photo says where it came from: a Google review, the café's website, Google Images or you
 - Any picture on the full screen, with zoom
-- Set menus such as a menú del día on their own page, where you pick your courses
+- Set menus such as a menú del día on their own page, course by course
 - Menus without suggested photos, for when words are enough
 - Names, descriptions, prices and main ingredients, in the language of the menu
 - Ingredients that aren't printed say "Usually made with", so a guess never looks like a fact

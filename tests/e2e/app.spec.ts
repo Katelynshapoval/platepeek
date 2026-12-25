@@ -32,6 +32,9 @@ test('merges a second page and remembers photos for the next menu', async ({ pag
   await openApp(page);
   await page.getByLabel('Upload').setInputFiles([PICTURE, PICTURE]);
   await expect(page.getByText('5 dishes found')).toBeVisible();
+  expect(calls.search).toBe(0);
+  await page.getByRole('button', { name: 'Open the menu' }).click();
+  await page.getByRole('heading', { name: 'Bebidas' }).scrollIntoViewIfNeeded();
   await expect.poll(() => calls.search).toBe(5);
   await page.getByRole('button', { name: 'Back' }).click();
   await scan(page);
@@ -163,6 +166,7 @@ test('searches all menus, and offers photos for anything else', async ({ page })
 test('marks prices from a delivery app', async ({ page }) => {
   await useServer(page);
   await openApp(page);
+  await page.getByRole('button', { name: 'Add a meal' }).click();
   await page.getByRole('button', { name: 'Uber Eats or Glovo' }).click();
   await page.getByRole('button', { name: 'Uber Eats', exact: true }).click();
   await page.getByLabel('Café name').fill('Little Fern');
@@ -173,7 +177,7 @@ test('marks prices from a delivery app', async ({ page }) => {
   await expect(page.getByText('€8.50 on Uber Eats')).toBeVisible();
 });
 
-test('renames and deletes a menu but keeps what was saved', async ({ page }) => {
+test('renames a menu, and deletes it with its favourites', async ({ page }) => {
   await useServer(page);
   await openApp(page);
   await scan(page);
@@ -184,10 +188,15 @@ test('renames and deletes a menu but keeps what was saved', async ({ page }) => 
   await expect(page.getByRole('heading', { name: 'Corner Table' })).toBeVisible();
   await page.getByRole('button', { name: 'Edit menu' }).click();
   await page.getByRole('button', { name: 'Delete this menu' }).click();
+  await expect(page.getByText('That includes: 1 favourite.')).toBeVisible();
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'No menus yet' })).toBeVisible();
+  const inFavourites = page.getByRole('heading', { name: 'Shakshuka' });
   await page.getByRole('link', { name: 'Favourites' }).click();
-  await expect(page.getByRole('heading', { name: 'Shakshuka' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Nothing saved yet' })).toBeVisible();
+  await expect(inFavourites).toHaveCount(0);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(inFavourites).toBeVisible();
 });
 
 for (const [code, status, title] of [

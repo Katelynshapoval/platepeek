@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { Dish } from '../data/db';
 import { deleteDish } from '../data/menus';
 import { go, useOnline } from '../lib/navigation';
-import { priceLabel } from '../lib/text';
+import { ingredientList, priceLabel } from '../lib/text';
 import { deleteWithToast } from '../lib/toast';
 import { usePhotosInView } from '../lib/use-photos-in-view';
 import { DishPicture } from './DishPicture';
@@ -13,12 +13,10 @@ import { t } from '../lib/i18n';
 type Props = {
   dish: Dish;
   detail?: ReactNode;
-  // Takes the place of the heart, for example to pick a dish of a set menu.
-  action?: ReactNode;
 };
 
 // One dish in a list, with its photo, price and heart.
-export function DishRow({ dish, detail, action }: Props) {
+export function DishRow({ dish, detail }: Props) {
   const ref = usePhotosInView(dish);
   const online = useOnline();
   const searching = dish.photoState === 'waiting' && online;
@@ -28,7 +26,8 @@ export function DishRow({ dish, detail, action }: Props) {
   // No photo, and none on its way.
   const missing = !hasPhoto && !searching && !plain;
   // One short line about what it is, because a name like "Duo" says nothing.
-  const about = dish.description || (dish.printed ? dish.ingredients : '');
+  const about =
+    dish.description || (dish.printed ? ingredientList(dish.ingredients).join(', ') : '');
   return (
     <SwipeToDelete
       name={dish.name}
@@ -58,7 +57,7 @@ export function DishRow({ dish, detail, action }: Props) {
           </span>
         </button>
         {/* Outside the big button, so a tap on the heart does not open the dish */}
-        {action ?? <HeartButton dish={dish} />}
+        <HeartButton dish={dish} />
       </div>
     </SwipeToDelete>
   );

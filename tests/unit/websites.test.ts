@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { POST as findPlace } from '../../api/place';
 import { POST as placePhotos } from '../../api/place-photos';
 import { POST as readLink } from '../../api/read-link';
+import { openMapsLink, readMapsLink } from '../../server/maps-link';
 import type { ReadEvent } from '../../shared/types';
 import { matchMenuPhotos, parseLine, readMenuText, toPieces } from '../../server/menu-reader';
 import {
@@ -237,5 +238,58 @@ describe('the answers of the AI', () => {
       expect(read(name)).toBeNull();
     for (const name of ['Hoy no me puedo levantar', 'Croquetas de la abuela', 'Vino de la casa'])
       expect(read(name)).toMatchObject({ type: 'dish' });
+  });
+});
+
+describe('links to Google Maps', () => {
+  const read = (link: string) => readMapsLink(new URL(link));
+  const long =
+    'https://www.google.com/maps/place/Casa+Lucio/@40.4120839,-3.7096356,17z/data=!3m1!4b1!4m6!3m5!1s0xd41882c5525318d:0xeb780a568fee9de4!8m2!3d40.4!4d-3.7!16s';
+
+  it('finds the ID of the café in every kind of link', () => {
+    const cid = '16967322963016588772';
+    expect(read(long)).toEqual({ cid });
+    expect(read(`https://maps.google.com/?cid=${cid}`)).toEqual({ cid });
+    expect(
+      read('https://maps.google.com?q=Casa+Lucio&ftid=0xd41882c5525318d:0xeb780a568fee9de4'),
+    ).toEqual({ cid });
+    expect(read('https://www.google.com/maps/place/?q=place_id:ChIJjTElVSyIQQ0R5J3u')).toEqual({
+      placeId: 'ChIJjTElVSyIQQ0R5J3u',
+    });
+  });
+
+  it('uses the name if there is no ID, but not a bare spot on the map', () => {
+    expect(read('https://www.google.es/maps/search/Bar+Pep%C3%A9/@40.41,-3.70,17z')).toEqual({
+      q: 'Bar Pepé',
+      ll: '@40.41,-3.70,17z',
+    });
+    expect(read('https://www.google.com/maps/place/40.41,-3.70')).toBeNull();
+    expect(read('https://www.google.com/maps')).toBeNull();
+  });
+
+  it('follows a short link, also past the page about cookies', async () => {
+    const to = (location: string) => new Response(null, { status: 302, headers: { location } });
+    outside.mockResolvedValueOnce(
+      to(`https://consent.google.com/ml?continue=${encodeURIComponent(long)}`),
+    );
+    const text = 'Casa Lucio\nhttps://maps.app.goo.gl/AbC123';
+    expect(await openMapsLink(text, signal)).toEqual({ cid: '16967322963016588772' });
+    expect(outside).toHaveBeenCalledTimes(1);
+  });
+
+  it('never opens anything but Google', async () => {
+    for (const link of [
+      'https://evil.com/maps?cid=16967322963016588772',
+      'https://google.com.evil.com/maps',
+      'https://maps.app.goo.gl:8443/x',
+      'hello',
+    ])
+      expect(await openMapsLink(link, signal)).toBeNull();
+    expect(outside).not.toHaveBeenCalled();
+    outside.mockResolvedValue(
+      new Response(null, { status: 302, headers: { location: 'https://10.0.0.1/' } }),
+    );
+    expect(await openMapsLink('https://maps.app.goo.gl/x', signal)).toBeNull();
+    expect(outside).toHaveBeenCalledTimes(1);
   });
 });

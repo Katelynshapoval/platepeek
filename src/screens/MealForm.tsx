@@ -91,6 +91,14 @@ export function MealForm({ meal }: { meal?: Dish }) {
       <Form onSubmit={() => void save()} className="flex flex-1 flex-col">
         <Band tone="peach" next="cream" shape={1}>
           <PageTitle title={title} tone="peach" back={back} />
+          {/* Ordered food can be read from screenshots instead of typing it */}
+          {!meal && (
+            <div className="mx-5 mb-3 flex">
+              <Button icon="plus" to="/delivery">
+                {t('Uber Eats or Glovo')}
+              </Button>
+            </div>
+          )}
           <div className="relative mx-5">
             {preview ? (
               <img src={preview} alt={t('Your meal')} className={`object-cover ${PHOTO}`} />

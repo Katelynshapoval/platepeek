@@ -2,8 +2,6 @@ import { BreakfastArt } from '../components/BreakfastArt';
 import { Button, FileButton, RoundButton } from '../components/Button';
 import { Flower, Wave } from '../components/Decoration';
 import { BottomMenu, Page, SideBySide } from '../components/Page';
-import { Switch } from '../components/Form';
-import { chooseWantsPhotos, useWantsPhotos } from '../lib/photo-choice';
 import { go } from '../lib/navigation';
 import { useNewMenu } from '../lib/use-new-menu';
 import { Problem } from './Problem';
@@ -12,7 +10,6 @@ import { t } from '../lib/i18n';
 // The first screen: scan a menu, or add something in another way.
 export function Home() {
   const { start, busy, problem, clear } = useNewMenu();
-  const photos = useWantsPhotos();
   if (problem) return <Problem problem={problem} back="/" onRetry={clear} />;
   return (
     <Page title="PlatePeek" tone="cream">
@@ -50,11 +47,6 @@ export function Home() {
           <Button to="/type">{t('Type a dish')}</Button>
           <Button to="/add">{t('Add a meal')}</Button>
         </SideBySide>
-        <SideBySide>
-          <Button to="/delivery">{t('Uber Eats or Glovo')}</Button>
-        </SideBySide>
-        {/* Without photos a menu is only text, and uses no photo searches */}
-        <Switch label={t('Suggest photos of dishes')} on={photos} onChange={chooseWantsPhotos} />
       </div>
       <BottomMenu current="/" />
     </Page>

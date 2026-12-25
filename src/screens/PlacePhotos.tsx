@@ -9,6 +9,7 @@ import type { Menu } from '../data/db';
 import { useMenu } from '../data/hooks';
 import { setPlace } from '../data/menus';
 import { findPlaces, getGuestPhotos, problemOf } from '../lib/api';
+import { isSocial } from '../lib/cafe-photos';
 import { goBack } from '../lib/navigation';
 import { giveGuestPhotos } from '../lib/photos';
 import type { AnyProblem } from '../lib/problems';
@@ -23,13 +24,11 @@ export function PlacePhotos({ id }: { id: string }) {
   return menu ? <PlaceSearch menu={menu} /> : null;
 }
 
-// A social network shows no menu that could be read.
-const isSocial = (link: string) => /instagram|facebook|tiktok|linktr/i.test(link);
-
 // Finds the café on Google Maps and takes over the photos of its guests.
 function PlaceSearch({ menu }: { menu: Menu }) {
   const [cafe, setCafe] = useState(menu.place?.name ?? menu.cafe);
   const [town, setTown] = useState(menu.town);
+  const [link, setLink] = useState('');
   const [places, setPlaces] = useState<Place[] | null>(menu.place ? [menu.place] : null);
   const [busy, setBusy] = useState<'place' | 'photos' | null>(null);
   const [problem, setProblem] = useState<AnyProblem | null>(null);
@@ -39,7 +38,11 @@ function PlaceSearch({ menu }: { menu: Menu }) {
   const look = async () => {
     setBusy('place');
     try {
-      setPlaces(await findPlaces(cafe.trim(), town.trim()));
+      // A link says exactly which café it is, so it goes before the name.
+      const byLink = link.trim();
+      setPlaces(
+        await findPlaces(byLink ? { link: byLink } : { cafe: cafe.trim(), town: town.trim() }),
+      );
     } catch (error) {
       setProblem(problemOf(error));
     } finally {
@@ -89,6 +92,17 @@ function PlaceSearch({ menu }: { menu: Menu }) {
               className="w-2/5"
             />
           </div>
+          <div className="mt-3 px-5">
+            <Field
+              label={t('Or a Google Maps link')}
+              inputMode="url"
+              autoCapitalize="none"
+              autoCorrect="off"
+              maxLength={4000}
+              value={link}
+              onValue={setLink}
+            />
+          </div>
         </Band>
         <div className="flex flex-col gap-3 px-5 pt-4 pb-4">
           {!places && !busy && (
@@ -106,7 +120,13 @@ function PlaceSearch({ menu }: { menu: Menu }) {
           )}
           {/* A name can belong to several cafés, so the person decides */}
           {!busy && places?.length === 0 && (
-            <p>{t('No café found with this name. Check the spelling, or add the town.')}</p>
+            <p>
+              {link.trim()
+                ? t(
+                    'I can’t find a café in this link. Open the café in Google Maps, tap Share and copy the link.',
+                  )
+                : t('No café found with this name. Check the spelling, or add the town.')}
+            </p>
           )}
           {!busy &&
             places?.map((place) => (
@@ -136,7 +156,7 @@ function PlaceSearch({ menu }: { menu: Menu }) {
             ))}
         </div>
         <Actions tone="cream">
-          <Button look="main" type="submit" disabled={!cafe.trim() || !!busy}>
+          <Button look="main" type="submit" disabled={!(cafe.trim() || link.trim()) || !!busy}>
             {places ? t('Search again') : t('Find this café')}
           </Button>
         </Actions>

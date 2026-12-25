@@ -12,6 +12,7 @@ import { deleteDish, editDish, menuDishes, menuSets } from '../data/menus';
 import { DISH_CATEGORIES } from '../lib/categories';
 import { go, goBack, replaceWith } from '../lib/navigation';
 import { openDishPhotos } from '../lib/dish-photos';
+import { ingredientList } from '../lib/text';
 import { deleteWithToast, saveWithToast } from '../lib/toast';
 import { named, t } from '../lib/i18n';
 
@@ -19,7 +20,8 @@ import { named, t } from '../lib/i18n';
 export function EditDish({ dish }: { dish: Dish }) {
   const [name, setName] = useState(dish.name);
   const [price, setPrice] = useState(dish.price);
-  const [ingredients, setIngredients] = useState(dish.ingredients);
+  const neatIngredients = ingredientList(dish.ingredients).join(', ');
+  const [ingredients, setIngredients] = useState(neatIngredients);
   const [description, setDescription] = useState(dish.description);
   const [section, setSection] = useState(dish.section);
   const [setId, setSetId] = useState(dish.setId);
@@ -52,14 +54,9 @@ export function EditDish({ dish }: { dish: Dish }) {
     section: section.trim(),
     setId,
     course: setId ? Number(course) : 0,
-    // It follows the rule of the course it moves into.
-    choose:
-      setId === dish.setId && Number(course) === dish.course
-        ? dish.choose
-        : (mates ?? []).some((mate) => mate.course === Number(course) && mate.choose),
     kind,
     // Ingredients typed by hand are no longer a guess.
-    printed: dish.printed || ingredients.trim() !== dish.ingredients,
+    printed: dish.printed || ingredients.trim() !== neatIngredients,
   });
 
   const save = async () => {

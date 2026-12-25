@@ -26,7 +26,6 @@ export const dishSchema = z.object({
   // Only for dishes of a set menu: its name, which course, and whether one dish is picked.
   menu: z.string().trim().max(80).nullish().catch(null),
   course: z.number().int().min(1).max(20).nullish().catch(null),
-  choose: z.boolean().nullish().catch(null),
 });
 
 // A photo is only there when the dish was read from a website that shows one.

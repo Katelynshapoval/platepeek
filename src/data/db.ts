@@ -17,6 +17,8 @@ export type Menu = {
   town: string;
   // True if the person wants the menu without suggested photos.
   noPhotos?: boolean;
+  // A website or Google Maps link to look for photos at before any search. Empty once that is done.
+  photoLink?: string;
   // The café on Google Maps, and the photos its guests took.
   place?: Place & { photos: GuestPhoto[] };
 };
@@ -30,8 +32,6 @@ export type SetMenu = {
   price: string;
   includes: string;
   notes: string;
-  // The dish the person wants from each course.
-  picks: Record<number, string>;
   old: 0 | 1;
 };
 
@@ -78,10 +78,9 @@ export type Dish = {
   look: string;
   // A photo from the café's own website, which needs no search.
   webPhoto?: FoundPhoto;
-  // Only for dishes of a set menu: which one, which course, and whether one dish is picked.
+  // Only for dishes of a set menu: which one, and which course.
   setId: string;
   course: number;
-  choose: boolean;
   // The own sections of Favourites it belongs to.
   groupIds: string[];
   // 1 while the menu is read again and this dish was not found again yet.
@@ -145,7 +144,6 @@ db.version(2)
       look: '',
       setId: '',
       course: 0,
-      choose: false,
       groupIds: [],
       old: 0,
     });

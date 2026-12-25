@@ -99,10 +99,23 @@ async function fill(
   }
 }
 
+// Dishes that wait until the café's own photos were looked for.
+const held = new Map<string, Set<string>>();
+
+// Lets the online search start for the dishes of a menu that are still without a photo.
+export function releasePhotos(menuId: string) {
+  held.get(menuId)?.forEach(wantPhotos);
+  held.delete(menuId);
+}
+
 // Finds photos for one dish and notes how it went.
 async function loadPhotos(dishId: string) {
   const dish = await db.dishes.get(dishId);
   if (!dish || dish.photoState !== 'waiting') return;
+  if (dish.menuId && (await db.menus.get(dish.menuId))?.photoLink) {
+    held.set(dish.menuId, (held.get(dish.menuId) ?? new Set()).add(dishId));
+    return;
+  }
   try {
     // The café's own photo is better than any search, and free.
     if (dish.webPhoto) await fill(dishId, [dish.webPhoto], 'website', 1);
@@ -160,11 +173,12 @@ export function sortGuestPhotos(photos: GuestPhoto[], key: string) {
 
 // Gives dishes the photos guests took of them. Only a caption, or a review with a single photo, is
 // clear enough to do this without asking.
-export async function giveGuestPhotos(menuId: string, photos: GuestPhoto[]) {
+export async function giveGuestPhotos(menuId: string, photos: GuestPhoto[], onlyMissing = false) {
   const alone = (guest: GuestPhoto) =>
     guest.text !== '' && photos.filter(({ text }) => text === guest.text).length === 1;
   let used = 0;
   for (const dish of await db.dishes.where({ menuId }).toArray()) {
+    if (onlyMissing && dish.photoIds.length) continue;
     const match =
       photos.find(({ caption }) => mentions(caption, dish.key)) ??
       photos.find((guest) => alone(guest) && mentions(guest.text, dish.key));

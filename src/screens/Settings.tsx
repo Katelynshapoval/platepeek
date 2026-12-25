@@ -2,11 +2,13 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { Usage } from '../../shared/types';
 import { Button, WebButton } from '../components/Button';
-import { Chips, Field, Form } from '../components/Form';
+import { Flower } from '../components/Decoration';
+import { Chips, Field, Form, Switch } from '../components/Form';
 import { Actions, Band, Page, PageTitle } from '../components/Page';
 import { db } from '../data/db';
 import { accessCode, saveLink } from '../lib/access';
 import { getUsage, problemOf } from '../lib/api';
+import { chooseWantsPhotos, useWantsPhotos } from '../lib/photo-choice';
 import { retryFailedPhotos } from '../lib/photos';
 import { count, dayName } from '../lib/text';
 import { toast } from '../lib/toast';
@@ -18,8 +20,9 @@ const money = (amount: number) => `$${amount.toFixed(amount && amount < 0.01 ? 3
 // What scanning has cost, what is left, and the private link.
 export function Settings() {
   const language = useLanguage();
+  const photos = useWantsPhotos();
   const [usage, setUsage] = useState<Usage | null>(null);
-  const [status, setStatus] = useState(() => t('Checking what is left'));
+  const [problem, setProblem] = useState('');
   const [linked, setLinked] = useState(!!accessCode());
   const [changing, setChanging] = useState(false);
   const costs = useLiveQuery(() => db.costs.orderBy('at').reverse().toArray());
@@ -32,11 +35,11 @@ export function Settings() {
       (result) => !left && setUsage(result),
       (error: unknown) => {
         if (left) return;
-        const problem = problemOf(error);
-        setStatus(
-          problem === 'offline'
+        const code = problemOf(error);
+        setProblem(
+          code === 'offline'
             ? t('Costs need a connection.')
-            : problem === 'no-access'
+            : code === 'no-access'
               ? t('Your private link no longer works. Paste a new one below.')
               : t('The costs can’t be shown right now.'),
         );
@@ -55,32 +58,11 @@ export function Settings() {
     <Page title={t('Settings')} tone="cream" top="sage">
       <Band tone="sage" next="cream" shape={1}>
         <PageTitle title={t('Settings')} tone="sage" back="/" />
-        {/* Each line only shows when its number is known */}
-        <dl className="mx-5 rounded-card bg-milk py-1">
-          {usage?.month != null && (
-            <Line name={t('AI cost this month')} value={money(usage.month)} />
-          )}
-          {costs.length > 0 && (
-            <Line name={t('Average per menu')} value={money(total / costs.length)} />
-          )}
-          {usage?.creditLeft != null && (
-            <Line name={t('AI credit left')} value={money(usage.creditLeft)} />
-          )}
-          {usage?.leftToday != null && (
-            <Line name={t('AI limit left today')} value={money(usage.leftToday)} />
-          )}
-          {usage?.searchesLeft != null && (
-            <Line
-              name={t('Photo searches left')}
-              value={usage.searchesLeft.toLocaleString(locale())}
-            />
-          )}
-          {!usage && (
-            <p className="px-4 py-2.5" role="status">
-              {linked ? status : t('This phone needs your private link to scan menus.')}
-            </p>
-          )}
-        </dl>
+        <Numbers
+          usage={usage}
+          average={costs.length ? total / costs.length : null}
+          problem={linked ? problem : t('This phone needs your private link to scan menus.')}
+        />
       </Band>
       <div className="px-5 pt-4 pb-4">
         {/* Changing it draws the whole app again, so there is nothing to save */}
@@ -93,6 +75,15 @@ export function Settings() {
           onValue={setLanguage}
         />
         <p className="mt-2.5 mb-6">{t('Menus stay in their own language.')}</p>
+        <h2 className="mb-2.5 script text-section text-green">{t('Photos')}</h2>
+        {/* Without photos a menu is only text, and uses no photo searches */}
+        <Switch
+          label={t('Suggest photos of dishes')}
+          hint={t('For new menus. Each menu has its own switch too.')}
+          on={photos}
+          onChange={chooseWantsPhotos}
+        />
+        <div className="h-6" />
         {costs.length > 0 && (
           <>
             {/* The last five menus and what they cost */}
@@ -127,7 +118,7 @@ export function Settings() {
           <LinkForm
             onSaved={() => {
               setUsage(null);
-              setStatus(t('Checking what is left'));
+              setProblem('');
               setChanging(false);
               // Runs the check again with the new link.
               setLinked(false);
@@ -145,6 +136,35 @@ export function Settings() {
         </WebButton>
       </Actions>
     </Page>
+  );
+}
+
+type NumbersProps = { usage: Usage | null; average: number | null; problem: string };
+
+// The costs and what is left. Every line is there from the start, so nothing moves when the numbers
+// arrive. A problem is shown in the same space.
+function Numbers({ usage, average, problem }: NumbersProps) {
+  // A turning flower while waiting, and a dash for a number nobody knows.
+  const value = (number: number | null | undefined, write: (number: number) => string) => {
+    if (number != null) return write(number);
+    return usage ? '–' : <Flower color="sage" className="size-5! flower-turn" />;
+  };
+  return (
+    <div className="mx-5 grid rounded-card bg-milk py-1" aria-busy={!usage && !problem}>
+      <dl className={`col-start-1 row-start-1 ${problem ? 'invisible' : ''}`}>
+        <Line name={t('AI cost this month')} value={value(usage?.month, money)} />
+        {average !== null && <Line name={t('Average per menu')} value={money(average)} />}
+        <Line name={t('AI credit left')} value={value(usage?.creditLeft, money)} />
+        <Line name={t('AI limit left today')} value={value(usage?.leftToday, money)} />
+        <Line
+          name={t('Photo searches left')}
+          value={value(usage?.searchesLeft, (left) => left.toLocaleString(locale()))}
+        />
+      </dl>
+      <p role="status" className="col-start-1 row-start-1 self-center px-4 text-center">
+        {problem || (!usage && <span className="sr-only">{t('Checking what is left')}</span>)}
+      </p>
+    </div>
   );
 }
 
@@ -177,14 +197,14 @@ function LinkForm({ onSaved }: { onSaved: () => void }) {
 }
 
 // One line with a name on the left and a number on the right.
-function Line({ name, detail, value }: { name: string; detail?: ReactNode; value: string }) {
+function Line({ name, detail, value }: { name: string; detail?: ReactNode; value: ReactNode }) {
   return (
     <div className="flex justify-between gap-3 px-4 py-2.5">
       <dt className="min-w-0 wrap-break-word">
         {name}
         {detail && <span className="block text-sm">{detail}</span>}
       </dt>
-      <dd className="font-extrabold tabular-nums">{value}</dd>
+      <dd className="flex shrink-0 items-center font-extrabold tabular-nums">{value}</dd>
     </div>
   );
 }

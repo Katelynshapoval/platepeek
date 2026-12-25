@@ -4,6 +4,7 @@ import { Confirm } from '../components/Confirm';
 import { Flower, Wave } from '../components/Decoration';
 import { Actions, Page, SideBySide } from '../components/Page';
 import { GroupCard } from '../components/GroupCard';
+import { Ingredients } from '../components/Ingredients';
 import { NoteCard } from '../components/NoteCard';
 import { Photo, PhotoLabel } from '../components/Photo';
 import type { Dish } from '../data/db';
@@ -49,12 +50,7 @@ export function OwnMeal({ meal }: { meal: Dish }) {
       <div className="px-5 pt-2 pb-16">
         <h1 className="script text-title wrap-break-word">{meal.name}</h1>
         {where && <p className="mt-1.5 text-price font-extrabold wrap-break-word">{where}</p>}
-        {meal.ingredients && (
-          <div className="mt-3">
-            <h2 className="font-extrabold">{t('Made with')}</h2>
-            <p className="wrap-break-word">{meal.ingredients}</p>
-          </div>
-        )}
+        <Ingredients title={t('Made with')} text={meal.ingredients} />
         {recipe && (
           <div className="mt-4 flex">
             <WebButton look="milk" icon="link" href={recipe}>

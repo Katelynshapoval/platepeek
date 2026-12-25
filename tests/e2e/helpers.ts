@@ -43,7 +43,7 @@ export const DISHES: Dish[] = [
   },
 ];
 
-const course = (name: string, course: number, choose = true) => ({
+const course = (name: string, course: number) => ({
   name,
   price: null,
   ingredients: [],
@@ -51,17 +51,16 @@ const course = (name: string, course: number, choose = true) => ({
   kind: 'savoury',
   menu: 'Menú del día',
   course,
-  choose,
 });
 
-// A fixed price with a choice for the first two courses.
+// A fixed price with several courses.
 export const SET_MENU: Dish[] = [
   { type: 'set', set: { menu: 'Menú del día', price: '14,50 € + IVA', includes: 'pan y agua' } },
   course('Gazpacho', 1),
   course('Ensalada mixta', 1),
   course('Merluza', 2),
   course('Pollo asado', 2),
-  course('Flan', 3, false),
+  course('Flan', 3),
 ];
 
 type Server = {

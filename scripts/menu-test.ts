@@ -50,7 +50,7 @@ async function test(file: string) {
     for (const dish of dishes)
       console.log(
         [
-          dish.menu ? `[${dish.menu} ${dish.course}${dish.choose ? ' pick' : ' all'}]` : '',
+          dish.menu ? `[${dish.menu} ${dish.course}]` : '',
           dish.section ?? '',
           dish.name,
           dish.description ?? '',

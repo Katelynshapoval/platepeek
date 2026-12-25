@@ -11,6 +11,31 @@ export function toKey(text: string) {
     .trim();
 }
 
+// Short forms that are always written in capitals.
+const CAPITALS = /^(BBQ|DO|DOP|IGP|AOVE)$/;
+
+// Writes one ingredient neatly: "JAMÓN IBÉRICO" and "jamón ibérico" both start with one capital.
+function neat(item: string) {
+  const text = item.trim().replace(/\s+/g, ' ').replace(/\.$/, '');
+  const shouted = text === text.toUpperCase();
+  const calm = text.replace(/\p{L}+/gu, (word) =>
+    !CAPITALS.test(word) && (shouted || (word.length > 3 && word === word.toUpperCase()))
+      ? word.toLowerCase()
+      : word,
+  );
+  return calm.replace(/\p{L}/u, (letter) => letter.toUpperCase());
+}
+
+// Splits ingredients into neat items, without repeats. A comma in "1,5 %" or in brackets stays.
+export function ingredientList(text: string) {
+  const items = new Map<string, string>();
+  for (const part of text.split(/(?:,(?!\d)|[;\n•])(?![^(]*\))/)) {
+    const key = toKey(part);
+    if (key && !items.has(key)) items.set(key, neat(part));
+  }
+  return [...items.values()];
+}
+
 // The words that find a photo of a dish. "Duo" means nothing without "crêpe" in front of it.
 export function lookFor(food: string, dish: Pick<Dish, 'name' | 'ingredients' | 'printed'>) {
   if (!food) return '';
@@ -60,6 +85,7 @@ const COUNTED = {
   'set menu': ['{n} set menu', '{n} set menus'],
   page: ['{n} page', '{n} pages'],
   note: ['{n} note', '{n} notes'],
+  favourite: ['{n} favourite', '{n} favourites'],
   'guest photo': ['{n} guest photo', '{n} guest photos'],
 } as const satisfies Record<string, readonly [Text, Text]>;
 

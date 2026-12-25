@@ -1,22 +1,15 @@
-import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { Button } from '../components/Button';
-import { Chips, Field, Form } from '../components/Form';
+import { Field, Form } from '../components/Form';
 import { Gone } from '../components/Gone';
 import { Actions, Band, Page, PageTitle, SideBySide } from '../components/Page';
 import { PriceField } from '../components/PriceField';
-import { courseName, coursesOf } from '../components/SetCourses';
 import type { SetMenu } from '../data/db';
 import { useSet } from '../data/hooks';
-import { deleteSet, editSet, menuDishes, setChoose } from '../data/menus';
+import { deleteSet, editSet } from '../data/menus';
 import { goBack, replaceWith } from '../lib/navigation';
 import { deleteWithToast, saveWithToast } from '../lib/toast';
-import { named, t } from '../lib/i18n';
-
-const SERVED = [
-  ['one', 'Pick one'],
-  ['all', 'All included'],
-] as const;
+import { t } from '../lib/i18n';
 
 export function EditSet({ id }: { id: string }) {
   const set = useSet(id);
@@ -24,16 +17,12 @@ export function EditSet({ id }: { id: string }) {
   return set ? <SetForm set={set} /> : null;
 }
 
-// Corrects the price and the rules of a set menu, or deletes it.
+// Corrects the name, the price and the notes of a set menu, or deletes it.
 function SetForm({ set }: { set: SetMenu }) {
   const [name, setName] = useState(set.name);
   const [price, setPrice] = useState(set.price);
   const [includes, setIncludes] = useState(set.includes);
   const [notes, setNotes] = useState(set.notes);
-  const dishes = useLiveQuery(
-    async () => (await menuDishes(set.menuId)).filter((dish) => dish.setId === set.id),
-    [set.menuId, set.id],
-  );
   const back = `/set/${set.id}`;
 
   const save = async () => {
@@ -63,18 +52,8 @@ function SetForm({ set }: { set: SetMenu }) {
           </div>
         </Band>
         <div className="flex flex-col gap-3.5 px-5 pt-4 pb-4">
-          <Field label={t('Included')} value={includes} onValue={setIncludes} maxLength={200} />
+          <Field label={t('Comes with')} value={includes} onValue={setIncludes} maxLength={200} />
           <Field label={t('Good to know')} value={notes} onValue={setNotes} maxLength={300} />
-          {/* Changes here count at once */}
-          {coursesOf(dishes ?? []).map(([course, list], index) => (
-            <Chips
-              key={course}
-              label={courseName(list, index)}
-              options={named(SERVED)}
-              value={list.some((dish) => dish.choose) ? 'one' : 'all'}
-              onValue={(value) => void setChoose(set.id, set.menuId, course, value === 'one')}
-            />
-          ))}
         </div>
         <Actions tone="cream">
           <SideBySide>

@@ -77,7 +77,7 @@ test('does not keep a menu, unless one changes one’s mind', async ({ page }) =
   await expect(button(page, /^Café Marlow/)).toBeVisible();
 });
 
-test('keeps a set menu apart and remembers what was picked', async ({ page }) => {
+test('keeps a set menu apart and shows its dishes', async ({ page }) => {
   await useServer(page, { menus: [[...SET_MENU, ...DISHES]] });
   await openApp(page);
   await scan(page);
@@ -86,12 +86,10 @@ test('keeps a set menu apart and remembers what was picked', async ({ page }) =>
   await button(page, /^Menú del día/).click();
   await expect(page.getByText('14,50 € + IVA')).toBeVisible();
   await expect(page.getByText('pan y agua')).toBeVisible();
-  await button(page, 'Pick Gazpacho').click();
-  await button(page, 'Pick Ensalada mixta').click();
-  await expect(button(page, 'Pick Gazpacho')).toHaveAttribute('aria-pressed', 'false');
-  await expect(button(page, 'Pick Flan')).toHaveCount(0);
-  await page.reload();
-  await expect(button(page, 'Pick Ensalada mixta')).toHaveAttribute('aria-pressed', 'true');
+  // The app only shows the dishes. There is nothing to pick.
+  await expect(button(page, /^Gazpacho/)).toBeVisible();
+  await expect(button(page, 'Save Gazpacho')).toBeVisible();
+  await expect(page.getByText(/pick one|included/i)).toHaveCount(0);
 });
 
 test('changes a price without losing the words around it', async ({ page }) => {
@@ -113,7 +111,9 @@ test('changes a price without losing the words around it', async ({ page }) => {
 test('keeps a menu without suggested photos, and adds them later', async ({ page }) => {
   const calls = await useServer(page);
   await openApp(page);
+  await button(page, 'Settings').click();
   await page.getByRole('switch', { name: 'Suggest photos of dishes' }).click();
+  await button(page, 'Back').click();
   await scan(page);
   await expect(button(page, /^Shakshuka/)).toBeVisible();
   await expect(page.locator('main img')).toHaveCount(0);
@@ -188,7 +188,10 @@ test('takes photos of guests from Google Maps', async ({ page }) => {
   await openApp(page);
   await scan(page);
   await button(page, 'Find photos on Google Maps').click();
+  await page.getByLabel('Or a Google Maps link').fill('https://maps.app.goo.gl/AbC123');
+  const asked = page.waitForRequest('**/api/place');
   await button(page, 'Find this café').click();
+  expect((await asked).postDataJSON()).toEqual({ link: 'https://maps.app.goo.gl/AbC123' });
   await button(page, 'Yes, this one').click();
   await expect(page.getByText('1 guest photo found, 1 matched to a dish')).toBeVisible();
   await button(page, /^Shakshuka/).click();
@@ -219,7 +222,9 @@ test('gives phones a real app icon', async ({ page, request }) => {
 test('puts photos from a website on the dishes of a saved menu', async ({ page }) => {
   const calls = await useServer(page);
   await openApp(page);
+  await button(page, 'Settings').click();
   await page.getByRole('switch', { name: 'Suggest photos of dishes' }).click();
+  await button(page, 'Back').click();
   await scan(page);
   await button(page, 'Use photos from their website').click();
   const url = 'https://photos.test/shakshuka.jpg';
@@ -245,4 +250,51 @@ test('puts photos from a website on the dishes of a saved menu', async ({ page }
   await button(page, 'Open photo 1').click();
   await expect(page.getByText('Their website, photos.test')).toBeVisible();
   expect(calls.search).toBe(0);
+});
+
+test('keeps Settings still while the numbers are loading', async ({ page }) => {
+  await useServer(page);
+  await openApp(page);
+  let answer = () => {};
+  const waiting = new Promise<void>((done) => (answer = done));
+  const usage = { today: 0, month: 1.5, leftToday: null, creditLeft: 4, searchesLeft: 2400 };
+  await page.route('**/api/usage', async (route) => {
+    await waiting;
+    await route.fulfill({ json: usage });
+  });
+  await button(page, 'Settings').click();
+  // New menus get photos unless the person switches them off here.
+  await expect(page.getByRole('switch', { name: 'Suggest photos of dishes' })).toBeChecked();
+  await expect(page.getByText('AI credit left')).toBeVisible();
+  const place = () =>
+    heading(page, 'Language').evaluate((title) => title.getBoundingClientRect().top);
+  const before = await place();
+  answer();
+  await expect(page.getByText('$1.50')).toBeVisible();
+  expect(await place()).toBe(before);
+});
+
+test('gives time to correct dishes before any photo is searched', async ({ page }) => {
+  const calls = await useServer(page);
+  const asked: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().endsWith('/api/photos')) asked.push(request.postDataJSON().dish);
+  });
+  await openApp(page);
+  await page.getByLabel('Upload').setInputFiles(PICTURE);
+  await expect(page.getByText('4 dishes found')).toBeVisible();
+  await button(page, /^Shakshuka/).click();
+  await page.getByLabel('Name', { exact: true }).fill('Duo');
+  await page.getByLabel('Description').fill('crepe de jamón y queso');
+  await button(page, 'Done').click();
+  await expect(button(page, /^Duo.*crepe de jamón/)).toBeVisible();
+  // Leaving a field open must not lose what was typed.
+  await button(page, /^Tarta de queso/).click();
+  await page.getByLabel('Name', { exact: true }).fill('Flan');
+  expect(calls.search).toBe(0);
+  await button(page, 'Open the menu').click();
+  await expect(button(page, /^Flan/)).toBeVisible();
+  await expect.poll(() => asked).toContain('Duo crepe de jamón y queso');
+  await expect.poll(() => asked).toContain('Flan');
+  expect(asked).not.toContain('Shakshuka');
 });

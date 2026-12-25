@@ -1,5 +1,6 @@
 import type { GuestPhoto, Place } from '../shared/types.js';
 import { Problem } from './http.js';
+import type { PlaceQuery } from './maps-link.js';
 import { sign } from './sign.js';
 
 // Reviews come in pages of 20, and every page costs one search.
@@ -24,9 +25,9 @@ async function ask(path: 'maps' | 'reviews', body: Data, signal: AbortSignal) {
   return (await response.json()) as Data;
 }
 
-// Finds up to three cafés with this name. This costs three searches.
-export async function findPlaces(cafe: string, town: string, signal: AbortSignal) {
-  const data = await ask('maps', { q: `${cafe} ${town}`.trim() }, signal);
+// Finds up to three cafés with this name, or the one with this ID. This costs three searches.
+export async function findPlaces(query: PlaceQuery, signal: AbortSignal) {
+  const data = await ask('maps', query, signal);
   return list(data.places)
     .map((place): Place => {
       const website = text(place.website);

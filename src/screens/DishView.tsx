@@ -4,6 +4,7 @@ import { Button, FileButton, PILL, CoverBackButton } from '../components/Button'
 import { Flower, Wave } from '../components/Decoration';
 import { GroupCard } from '../components/GroupCard';
 import { beat } from '../components/HeartButton';
+import { Ingredients } from '../components/Ingredients';
 import { NoteCard } from '../components/NoteCard';
 import { Actions, Page, SideBySide } from '../components/Page';
 import { PhotoStrip } from '../components/PhotoStrip';
@@ -78,14 +79,10 @@ export function DishView({ dish }: { dish: Dish }) {
         )}
         {dish.description && <p className="mt-3 wrap-break-word">{dish.description}</p>}
         {/* Ingredients that are not on the menu are marked as a guess */}
-        {dish.ingredients && (
-          <div className="mt-6">
-            <h2 className="font-extrabold">
-              {dish.printed ? t('Made with') : t('Usually made with')}
-            </h2>
-            <p className="wrap-break-word">{dish.ingredients}</p>
-          </div>
-        )}
+        <Ingredients
+          title={dish.printed ? t('Made with') : t('Usually made with')}
+          text={dish.ingredients}
+        />
         <NoteCard dish={dish} />
         <GroupCard dish={dish} />
       </div>

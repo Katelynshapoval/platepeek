@@ -26,7 +26,6 @@ const EMPTY_DISH: Omit<Dish, 'id'> = {
   look: '',
   setId: '',
   course: 0,
-  choose: false,
   groupIds: [],
   old: 0,
   saved: 0,
@@ -177,7 +176,7 @@ type SetValues = Pick<SetMenu, 'name' | 'price' | 'includes' | 'notes'>;
 async function newSet(menuId: string, sets: SetMenu[], values: SetValues) {
   const id = newId();
   const order = (sets.at(-1)?.order ?? -1) + 1;
-  await db.sets.add({ ...values, id, menuId, order, picks: {}, old: 0 });
+  await db.sets.add({ ...values, id, menuId, order, old: 0 });
   return id;
 }
 
@@ -191,20 +190,6 @@ export const addSet = async (menuId: string) =>
   });
 
 export const editSet = (id: string, values: Partial<SetValues>) => db.sets.update(id, values);
-
-// Picks a dish for one course, or takes the pick back.
-export const pickDish = (dish: Dish) =>
-  db.sets.where({ id: dish.setId }).modify((set) => {
-    if (set.picks[dish.course] === dish.id) delete set.picks[dish.course];
-    else set.picks[dish.course] = dish.id;
-  });
-
-// Changes whether guests pick one dish of a course or get all of them.
-export const setChoose = (setId: string, menuId: string, course: number, choose: boolean) =>
-  db.dishes
-    .where({ menuId })
-    .filter((dish) => dish.setId === setId && dish.course === course)
-    .modify({ choose });
 
 type FromPage = { menuId: string; pageId: string; continues: boolean };
 
@@ -256,7 +241,6 @@ export async function addReadDish({ menuId, pageId, continues }: FromPage, read:
       section,
       setId,
       course,
-      choose: read.choose ?? false,
       description: read.description ?? '',
       kind: read.kind,
       order: Math.max(-1, ...all.map((dish) => dish.order)) + 1,
@@ -363,25 +347,34 @@ type DishChanges = Partial<
     | 'printed'
     | 'setId'
     | 'course'
-    | 'choose'
   >
 >;
 
 // Changes what is written about a dish. A new name also means new photos have to be found.
-export async function editDish(id: string, changes: DishChanges) {
-  const dish = await db.dishes.get(id);
-  if (!dish) return;
-  const key = toKey(changes.name ?? dish.name);
-  const renamed = key !== dish.key;
-  const menu = renamed && dish.menuId ? await db.menus.get(dish.menuId) : undefined;
-  const needsPhoto = renamed && !dish.photoIds.length && !dish.own && dish.photoState !== 'off';
-  await db.dishes.update(id, {
-    ...changes,
-    key,
-    ...(renamed && { look: lookFor(menu?.food ?? '', { ...dish, ...changes }) }),
-    ...(needsPhoto && { photoState: 'waiting' }),
+export const editDish = (id: string, changes: DishChanges) =>
+  // As one transaction, so a photo search that starts right after it already sees the new words.
+  db.transaction('rw', db.menus, db.dishes, async () => {
+    const dish = await db.dishes.get(id);
+    if (!dish) return;
+    const key = toKey(changes.name ?? dish.name);
+    const renamed = key !== dish.key;
+    const isPlain = !dish.photoIds.length && !dish.own;
+    // A description typed before there are photos says better what to look for.
+    const { description = '' } = changes;
+    const described = isPlain && !!description && toKey(description) !== toKey(dish.description);
+    const menu = dish.menuId ? await db.menus.get(dish.menuId) : undefined;
+    const after = { ...dish, ...changes };
+    const look = lookFor(menu?.food ?? '', after);
+    await db.dishes.update(id, {
+      ...changes,
+      key,
+      ...(renamed && { look }),
+      ...(described && { look: `${look || after.name} ${description}`.slice(0, 120) }),
+      ...((renamed || described) &&
+        isPlain &&
+        dish.photoState !== 'off' && { photoState: 'waiting' }),
+    });
   });
-}
 
 // Adds a dish that the AI missed.
 export async function addDish(menu: Menu, values: DishChanges & Pick<Dish, 'name'>) {
@@ -458,7 +451,7 @@ export async function deleteDish(id: string) {
   return async () => void (dish && (await db.dishes.put(dish)));
 }
 
-// Deletes a menu. Saved dishes stay in Favourites with their notes.
+// Deletes a menu with all its dishes, also those in Favourites.
 export async function deleteMenu(id: string) {
   const tables = [db.menus, db.pages, db.sets, db.dishes];
   const before = await db.transaction('rw', tables, async () => {
@@ -468,11 +461,7 @@ export async function deleteMenu(id: string) {
       sets: await db.sets.where({ menuId: id }).toArray(),
       dishes: await db.dishes.where({ menuId: id }).toArray(),
     };
-    await db.dishes
-      .where({ menuId: id })
-      .filter((dish) => !dish.saved)
-      .delete();
-    await db.dishes.where({ menuId: id }).modify({ menuId: '', pageId: '', setId: '' });
+    await db.dishes.where({ menuId: id }).delete();
     await db.pages.where({ menuId: id }).delete();
     await db.sets.where({ menuId: id }).delete();
     await db.menus.delete(id);
@@ -517,7 +506,7 @@ export async function deleteSet(id: string) {
     const mine = () => db.dishes.where({ menuId: set.menuId }).filter((dish) => dish.setId === id);
     const dishes = await mine().toArray();
     await db.dishes.bulkDelete(dishes.filter((dish) => !dish.saved).map((dish) => dish.id));
-    await mine().modify({ setId: '', course: 0, choose: false });
+    await mine().modify({ setId: '', course: 0 });
     await db.sets.delete(id);
     return { set, dishes };
   });

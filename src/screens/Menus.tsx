@@ -109,7 +109,15 @@ function MenuCard({ menu, dishes, sets, unfinished, tone }: CardProps) {
     <SwipeToDelete
       name={menuName(menu)}
       className="rounded-photo"
-      onDelete={() => void deleteWithToast(() => discardMenu(menu.id), t('Menu deleted'))}
+      onDelete={() =>
+        void deleteWithToast(
+          () => discardMenu(menu.id),
+          // Swiping asks nothing first, so the message says that favourites went too.
+          saved
+            ? t('Menu and {favourites} deleted', { favourites: count(saved, 'favourite') })
+            : t('Menu deleted'),
+        )
+      }
     >
       <button
         type="button"
