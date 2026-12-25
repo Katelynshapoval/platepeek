@@ -18,21 +18,23 @@ const bodySchema = z.object({
 async function find(body: z.infer<typeof bodySchema>, aiKey: string) {
   const signal = AbortSignal.timeout(27_000);
   const wanted: Wanted = { name: body.name || body.dish, about: body.about };
-  const first = await searchPhotos(body.dish, body.drink, signal, body.exact);
-  if (!first.length || !aiKey) return { photos: first, cost: 0 };
+  let searches = 0;
+  const onSearch = () => searches++;
+  const first = await searchPhotos(body.dish, body.drink, signal, body.exact, onSearch);
+  if (!first.length || !aiKey) return { photos: first, cost: 0, searches };
   let cost = 0;
   try {
     const checked = await checkPhotos(first, wanted, aiKey, signal);
     cost += checked.cost;
-    if (checked.photos.length || !checked.words) return { photos: checked.photos, cost };
+    if (checked.photos.length || !checked.words) return { photos: checked.photos, cost, searches };
     // Nothing fits, for example only cows for a dish named after a breed. Better words get one more try.
-    const second = await searchPhotos(checked.words, body.drink, signal, true);
+    const second = await searchPhotos(checked.words, body.drink, signal, true, onSearch);
     const again = await checkPhotos(second, wanted, aiKey, signal);
-    return { photos: again.photos, cost: cost + again.cost };
+    return { photos: again.photos, cost: cost + again.cost, searches };
   } catch (error) {
     // Without the AI, unchecked photos are still better than none.
     console.error(error instanceof Error ? error.message : 'Photos could not be checked');
-    return { photos: cost ? [] : first, cost };
+    return { photos: cost ? [] : first, cost, searches };
   }
 }
 

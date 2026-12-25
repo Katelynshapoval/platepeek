@@ -125,8 +125,16 @@ export type Photo = {
 // Found photo addresses for one dish name, so the same dish never costs a second search.
 export type Search = { key: string; photos: FoundPhoto[] };
 
-// What reading one menu has cost.
-export type Cost = { menuId: string; cafe: string; at: number; pages: number; cost: number };
+// What reading one menu has cost, and how many searches its photos and reviews used up.
+export type Cost = {
+  menuId: string;
+  cafe: string;
+  at: number;
+  pages: number;
+  cost: number;
+  // Missing for menus from before this was counted.
+  searches?: number;
+};
 
 // Everything is saved in the browser on this phone and nowhere else.
 export const db = new Dexie('platepeek') as Dexie & {

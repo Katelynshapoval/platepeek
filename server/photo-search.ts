@@ -53,9 +53,10 @@ export function choosePhotos(candidates: Candidate[]): FoundPhoto[] {
     });
 }
 
-// A photo service with its key and how to ask it.
+// A photo service with its key and how to ask it. A free one has no searches to count.
 type Service = {
   key?: string;
+  free?: boolean;
   search: (dish: string, hint: string, key: string, signal: AbortSignal) => Promise<Candidate[]>;
 };
 
@@ -113,6 +114,7 @@ const services = (): Service[] => [
   },
   {
     key: process.env.PEXELS_API_KEY,
+    free: true,
     search: async (dish, _hint, key, signal) => {
       const query = new URLSearchParams({ query: dish, per_page: '10' });
       const data = await ask(`https://api.pexels.com/v1/search?${query}`, {
@@ -133,17 +135,20 @@ export async function searchPhotos(
   drink: boolean,
   signal: AbortSignal,
   exact = false,
+  // Called for every search that was used up.
+  onSearch = () => {},
 ) {
   // Words that already say what it is are used as they are. Otherwise one extra word
   // keeps names like "Corona" from finding something that is not on a plate.
   const hint = exact ? '' : drink ? 'drink' : 'food';
   let answered = false;
-  for (const { key, search } of services()) {
+  for (const { key, free, search } of services()) {
     if (!key) continue;
     try {
-      const photos = choosePhotos(
-        await search(dish, hint, key, AbortSignal.any([signal, AbortSignal.timeout(LONGEST_WAIT)])),
-      );
+      const wait = AbortSignal.any([signal, AbortSignal.timeout(LONGEST_WAIT)]);
+      const found = await search(dish, hint, key, wait);
+      if (!free) onSearch();
+      const photos = choosePhotos(found);
       answered = true;
       if (photos.length) return photos;
     } catch (error) {

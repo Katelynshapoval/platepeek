@@ -312,3 +312,7 @@ React Bits was considered. Its free parts are mostly animated effects, which thi
 | Links | The link of a café stays with its menu. New dishes and pages use it again, and saved reviews are used for 60 days. |
 | Deleting | A page or set menu goes with all its dishes, also favourites. The message says so, and Undo brings everything back. |
 | Settings | No switch for photos, because every menu has one. Searches are listed for each service, with what uses them. |
+| Page of a dish | Three parts in three colours: the dish, what guests say as cards to swipe, and the own note and sections. An own photo is added in Edit. |
+| Doubt | The label on a photo says that one from a review might be another dish, and that one from Google Images is the least reliable. |
+| Choosing a photo | Nothing is searched until a tap on the search button, unless the dish has no photo yet. Photos of other guests are not offered there. |
+| Searches per menu | The server reports how many searches each answer used, and Settings adds them up for each menu. Menus from before stay without a number. |

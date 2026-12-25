@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { SearchesLeft, Usage } from '../../shared/types';
 import { Button, WebButton } from '../components/Button';
 import { Flower } from '../components/Decoration';
+import { Icon } from '../components/Icon';
 import { Chips, Field, Form } from '../components/Form';
 import { Actions, Band, Page, PageTitle } from '../components/Page';
 import { db, type Cost } from '../data/db';
@@ -74,7 +75,7 @@ export function Settings() {
         />
         <p className="mt-2.5 mb-6">{t('Menus stay in their own language.')}</p>
         <h2 className="mb-2.5 script text-section text-green">{t('Photo searches')}</h2>
-        <SearchesCard searches={usage?.searches} waiting={linked && !usage && !problem} />
+        <Searches searches={usage?.searches} waiting={linked && !usage && !problem} />
         {costs.length > 0 && <LastMenus costs={costs} />}
         <p>{t('AI only reads menus and checks photos. It never makes pictures.')}</p>
         <h2 className="mt-6 mb-2.5 script text-section text-green">{t('Private link')}</h2>
@@ -140,61 +141,60 @@ function Numbers({ usage, average, problem }: NumbersProps) {
   );
 }
 
-// Where searches come from. The names are those of the two services.
+// Where searches come from, and what each service is for. The names are those of the two services.
 const SERVICES: { id: SearchesLeft['service']; name: string; hint: Text }[] = [
-  {
-    id: 'serpapi',
-    name: 'SerpApi',
-    hint: 'Photos of dishes on Google Images. 250 free every month, used first.',
-  },
-  {
-    id: 'serper',
-    name: 'Serper',
-    hint: 'Google Maps and its reviews. Photos of dishes too, once the others are gone.',
-  },
+  { id: 'serpapi', name: 'SerpApi', hint: 'Photos of dishes' },
+  { id: 'serper', name: 'Serper', hint: 'Google Maps and reviews' },
 ];
 
 // How many searches everything takes. These numbers follow what the server really asks for.
 const USES: [Text, Text][] = [
-  ['A photo of a dish from Google Images', '1 or 2'],
-  ['Finding the café on Google Maps', '3'],
-  ['Reviews and photos of its guests', 'up to 5'],
-  ['Photos from the café’s website', 'free'],
-  ['A dish or café searched before', 'free'],
+  ['Photo of a dish', '1 or 2'],
+  ['Finding the café', '3'],
+  ['Its reviews', 'up to 5'],
 ];
 
 type SearchesProps = { searches?: SearchesLeft[]; waiting: boolean };
 
-// What is left at each service, and what uses it.
-function SearchesCard({ searches, waiting }: SearchesProps) {
+// What is left at each service. What uses it stays folded, because it is only read once.
+function Searches({ searches, waiting }: SearchesProps) {
   const left = (id: SearchesLeft['service']) =>
     searches?.find(({ service }) => service === id)?.left?.toLocaleString(locale()) ?? '–';
   return (
-    <div className="mb-6 rounded-card bg-milk py-1">
-      <dl>
+    <div className="mb-6">
+      <dl className="grid grid-cols-2 gap-2.5">
         {SERVICES.map(({ id, name, hint }) => (
-          <Line
-            key={id}
-            name={<strong>{name}</strong>}
-            detail={t(hint)}
-            value={
-              waiting ? (
-                <Flower color="sage" className="size-5! flower-turn" />
-              ) : (
-                t('{n} left', { n: left(id) })
-              )
-            }
-          />
+          <div key={id} className="min-w-0 rounded-card bg-milk p-4">
+            <dt className="font-extrabold">{name}</dt>
+            <dd>
+              <span className="flex min-h-8 items-center text-price font-extrabold text-green tabular-nums">
+                {waiting ? (
+                  <Flower color="sage" className="size-5! flower-turn" />
+                ) : (
+                  t('{n} left', { n: left(id) })
+                )}
+              </span>
+              <span className="block text-sm">{t(hint)}</span>
+            </dd>
+          </div>
         ))}
       </dl>
-      <h3 className="mx-4 mt-1.5 border-t-2 border-leaf pt-3 font-extrabold">
-        {t('What uses searches')}
-      </h3>
-      <dl>
-        {USES.map(([name, amount]) => (
-          <Line key={name} name={t(name)} value={t(amount)} />
-        ))}
-      </dl>
+      <details className="group mt-2.5 rounded-card bg-milk">
+        <summary className="flex min-h-13 press cursor-pointer list-none items-center justify-between gap-3 px-4 font-extrabold">
+          {t('What uses searches')}
+          <Icon name="next" className="size-5 rotate-90 group-open:-rotate-90" />
+        </summary>
+        <dl>
+          {USES.map(([name, amount]) => (
+            <Line key={name} name={t(name)} value={t(amount)} />
+          ))}
+        </dl>
+        <p className="px-4 pt-1 pb-4 text-sm">
+          {t(
+            'Their website and anything searched before are free. Serper also finds dish photos once SerpApi is used up.',
+          )}
+        </p>
+      </details>
     </div>
   );
 }
@@ -203,7 +203,7 @@ function SearchesCard({ searches, waiting }: SearchesProps) {
 const FEW = 3;
 const MORE = 10;
 
-// The last menus and what they cost. A long list stays folded.
+// The last menus with what they cost and how many searches they used. A long list stays folded.
 function LastMenus({ costs }: { costs: Cost[] }) {
   const [amount, setAmount] = useState(FEW);
   const all = amount >= costs.length;
@@ -212,12 +212,19 @@ function LastMenus({ costs }: { costs: Cost[] }) {
       <h2 className="mb-2.5 script text-section text-green">{t('Last menus')}</h2>
       <div className="mb-4 rounded-card bg-milk py-1">
         <dl>
-          {costs.slice(0, amount).map(({ menuId, cafe, at, pages, cost }) => (
+          {costs.slice(0, amount).map(({ menuId, cafe, at, pages, cost, searches }) => (
             <Line
               key={menuId}
               name={<span className="line-clamp-2">{cafe || t('Menu without a name')}</span>}
               detail={`${dayName(at)}, ${count(pages, 'page')}`}
-              value={money(cost)}
+              value={
+                <span className="text-right">
+                  {money(cost)}
+                  {searches != null && (
+                    <span className="block text-sm font-normal">{count(searches, 'search')}</span>
+                  )}
+                </span>
+              }
             />
           ))}
         </dl>

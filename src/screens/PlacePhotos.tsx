@@ -7,12 +7,13 @@ import { Actions, Band, Page, PageTitle } from '../components/Page';
 import { Waiting } from '../components/Photo';
 import { db, type Menu } from '../data/db';
 import { useMenu } from '../data/hooks';
-import { findPlaces, problemOf } from '../lib/api';
+import { problemOf } from '../lib/api';
 import {
   foundText,
   isMapsLink,
   isSocial,
   linkIn,
+  searchPlaces,
   takePlacePhotos,
   type Step,
 } from '../lib/cafe-photos';
@@ -61,7 +62,7 @@ function PlaceSearch({ menu }: { menu: Menu }) {
   const look = async () => {
     setBusy('place');
     try {
-      const found = await findPlaces(link.trim());
+      const found = await searchPlaces(menu.id, link.trim());
       // Most links lead to exactly one café, so there is nothing to ask.
       if (found.length === 1) return void take(found[0]!);
       setPlaces(found);

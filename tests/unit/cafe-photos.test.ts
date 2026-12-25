@@ -42,10 +42,12 @@ beforeEach(async () => {
     asked.push(path === '/api/photos' ? `search ${body.dish}` : path.slice(5));
     if (path === '/api/place')
       return Response.json({
+        searches: 3,
         places: [{ id: 'x', name: 'Bar', address: '', website: 'https://bar.es' }],
       });
     if (path === '/api/place-photos')
       return Response.json({
+        searches: 5,
         reviews: [review('r1', 'La paella, buenísima', 5), review('r2', 'Bien todo', 3)],
         photos: [
           { photo: photo('guest'), caption: 'Paella', text: '', review: 'r1' },
@@ -68,7 +70,7 @@ beforeEach(async () => {
         .filter(({ dish }) => dish >= 0);
       return Response.json({ photos: seen, mentions, cost: 0.001 });
     }
-    if (path === '/api/photos') return Response.json({ photos: [photo('online')] });
+    if (path === '/api/photos') return Response.json({ photos: [photo('online')], searches: 1 });
     return website();
   });
   await Promise.all(db.tables.map((table) => table.clear()));
@@ -98,6 +100,8 @@ async function openMenu(photoLink: string) {
 it('looks on the website first, then in the reviews, and online for the rest', async () => {
   expect(await openMenu(MAPS)).toEqual(['Their website', 'Google review', 'Google Images']);
   expect(asked).toEqual(['place', 'read-link', 'place-photos', 'match-guests', 'search Flan']);
+  // Three searches for the café, five for its reviews and one for the flan.
+  expect((await db.costs.toArray())[0]).toMatchObject({ searches: 9, pages: 0 });
   // The link stays for later, and what guests wrote is on the dish they wrote about.
   const [menu] = await db.menus.toArray();
   expect(menu).toMatchObject({ photoLink: '', cafeLink: MAPS });

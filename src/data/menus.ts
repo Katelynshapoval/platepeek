@@ -349,8 +349,8 @@ export async function finishOld(menuId: string, complete: boolean) {
   });
 }
 
-// Adds up what a menu has cost. The entry goes when the menu is deleted.
-export async function addCost(menuId: string, cost: number, pages = 1) {
+// Adds up what a menu has cost and how many searches it used. The entry goes when the menu is deleted.
+export async function addCost(menuId: string, cost: number, pages = 1, searches = 0) {
   await db.transaction('rw', db.menus, db.costs, async () => {
     const before = await db.costs.get(menuId);
     const menu = await db.menus.get(menuId);
@@ -362,6 +362,10 @@ export async function addCost(menuId: string, cost: number, pages = 1) {
       at: before?.at ?? Date.now(),
       pages: (before?.pages ?? 0) + pages,
       cost: (before?.cost ?? 0) + cost,
+      // An older menu stays without a number, because only a part of it would be counted.
+      ...((!before || before.searches != null) && {
+        searches: (before?.searches ?? 0) + searches,
+      }),
     });
   });
 }

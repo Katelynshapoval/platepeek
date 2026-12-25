@@ -79,7 +79,7 @@ type PhotoWish = { dish: string; drink: boolean; exact: boolean; name: string; a
 // Finds photo addresses for a dish. This uses one search, or two if the first finds nothing that fits.
 export async function findPhotos(wish: PhotoWish) {
   const answer = await post('photos', wish);
-  return (await answer.json()) as { photos: FoundPhoto[]; cost?: number };
+  return (await answer.json()) as { photos: FoundPhoto[]; cost?: number; searches?: number };
 }
 
 // Fetches one found photo through our server.
@@ -89,13 +89,18 @@ export async function copyPhoto({ url, thumb, sig }: FoundPhoto) {
 
 // Finds the café behind a Google Maps link.
 export async function findPlaces(link: string) {
-  return ((await (await post('place', { link })).json()) as { places: Place[] }).places;
+  const answer = await post('place', { link });
+  return (await answer.json()) as { places: Place[]; searches?: number };
 }
 
 // Gets the reviews of its guests, with their photos.
 export async function getGuestReviews(id: string) {
   const answer = await post('place-photos', { id, language: chosenLanguage() ?? 'es' });
-  return (await answer.json()) as { photos: GuestPhoto[]; reviews: Review[] };
+  return (await answer.json()) as {
+    photos: GuestPhoto[];
+    reviews: Review[];
+    searches?: number;
+  };
 }
 
 // Finds out which dishes some of these photos and reviews are about.

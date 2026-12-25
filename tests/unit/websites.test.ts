@@ -152,7 +152,8 @@ describe('reviews of guests', () => {
       return Response.json({ reviews, nextPageToken: 'n' });
     });
     const body = { id: 'x'.repeat(20), language: 'es' };
-    const { reviews, photos } = await (await placePhotos(ask(body))).json();
+    const { reviews, photos, searches } = await (await placePhotos(ask(body))).json();
+    expect(searches).toBe(5);
     expect(asked.map(({ sortBy }) => sortBy).sort()).toEqual([
       ...Array<string>(4).fill('mostRelevant'),
       'newest',

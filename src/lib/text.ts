@@ -152,6 +152,7 @@ const COUNTED = {
   note: ['{n} note', '{n} notes'],
   favourite: ['{n} favourite', '{n} favourites'],
   review: ['{n} review', '{n} reviews'],
+  search: ['{n} search', '{n} searches'],
 } as const satisfies Record<string, readonly [Text, Text]>;
 
 // Writes an amount with the right word, such as "1 dish" or "3 dishes".

@@ -185,6 +185,18 @@ describe('changing', () => {
     const cost = await db.costs.get(menu);
     expect(cost?.pages).toBe(2);
     expect(cost?.cost).toBeCloseTo(0.005);
+    expect(cost?.searches).toBe(0);
+  });
+
+  it('only counts searches for menus that were counted from the start', async () => {
+    const [old, fresh] = [await newMenu(), await newMenu()];
+    await db.costs.put({ menuId: old, cafe: '', at: 1, pages: 1, cost: 0.01 });
+    for (const menu of [old, fresh]) {
+      await data.addCost(menu, 0, 0, 3);
+      await data.addCost(menu, 0.01, 0, 2);
+    }
+    expect((await db.costs.get(old))?.searches).toBeUndefined();
+    expect((await db.costs.get(fresh))?.searches).toBe(5);
   });
 });
 

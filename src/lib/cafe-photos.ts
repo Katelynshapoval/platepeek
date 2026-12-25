@@ -74,7 +74,8 @@ async function fromGuests(menuId: string, place: Place, { wanted, fresh, onStep 
   if (!fresh && isFresh(place)) saved = place as SavedPlace;
   else {
     const { id, name, address, website } = place;
-    const { photos, reviews = [] } = await getGuestReviews(id);
+    const { photos, reviews = [], searches = 0 } = await getGuestReviews(id);
+    if (searches) await addCost(menuId, 0, 0, searches);
     saved = { id, name, address, website, photos, reviews, at: Date.now() };
   }
   await setPlace(menuId, saved);
@@ -113,6 +114,13 @@ async function savedPlace(menu: Menu, link: string) {
   return same?.place;
 }
 
+// Asks Google Maps for the café, and notes for the menu what that used up.
+export async function searchPlaces(menuId: string, link: string) {
+  const { places, searches = 0 } = await findPlaces(link);
+  if (searches) await addCost(menuId, 0, 0, searches);
+  return places;
+}
+
 // Dishes that still need a photo.
 const wanted = ({ photoState }: Dish) => photoState !== 'ready' && photoState !== 'off';
 
@@ -125,7 +133,7 @@ async function look(menu: Menu, onStep: (step: Step) => void): Promise<Result> {
   }
   const result = nothing();
   try {
-    const place = (await savedPlace(menu, photoLink)) ?? (await findPlaces(photoLink))[0];
+    const place = (await savedPlace(menu, photoLink)) ?? (await searchPlaces(id, photoLink))[0];
     if (place) Object.assign(result, await takePlacePhotos(id, place, { wanted, onStep }));
   } catch (error) {
     if (!navigator.onLine) throw error;

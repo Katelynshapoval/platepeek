@@ -48,14 +48,18 @@ export async function photosFor(dish: Wanted) {
   const key = searchKey(dish);
   const known = await db.searches.get(key);
   if (known) return known.photos;
-  const { photos, cost = 0 } = await findPhotos({
+  const {
+    photos,
+    cost = 0,
+    searches = 0,
+  } = await findPhotos({
     dish: dish.look || dish.name,
     drink: dish.kind === 'drink',
     exact: !!dish.look,
     name: dish.name,
     about: aboutDish(dish),
   });
-  if (cost && dish.menuId) await addCost(dish.menuId, cost, 0);
+  if ((cost || searches) && dish.menuId) await addCost(dish.menuId, cost, 0, searches);
   // An empty answer can come from a bad moment, so it is not kept for ever.
   if (photos.length) await db.searches.put({ key, photos });
   return photos;

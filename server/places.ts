@@ -28,7 +28,10 @@ async function ask(path: 'maps' | 'reviews', body: Data, signal: AbortSignal) {
   return (await response.json()) as Data;
 }
 
-// Finds up to three cafés with this name, or the one with this ID. This costs three searches.
+// What finding a café costs.
+export const PLACE_SEARCHES = 3;
+
+// Finds up to three cafés with this name, or the one with this ID.
 export async function findPlaces(query: PlaceQuery, signal: AbortSignal) {
   const data = await ask('maps', query, signal);
   return list(data.places)
@@ -54,10 +57,12 @@ const large = (url: string) =>
 // Collects some pages of reviews, one after the other because each one leads to the next.
 async function reviewPages(body: Data, pages: number, signal: AbortSignal) {
   const reviews: Data[] = [];
+  let searches = 0;
   let next = '';
   for (let page = 0; page < pages; page++) {
     try {
       const data = await ask('reviews', { ...body, ...(next && { nextPageToken: next }) }, signal);
+      searches++;
       reviews.push(...list(data.reviews));
       next = text(data.nextPageToken);
     } catch (error) {
@@ -67,7 +72,7 @@ async function reviewPages(body: Data, pages: number, signal: AbortSignal) {
     }
     if (!next) break;
   }
-  return reviews;
+  return { reviews, searches };
 }
 
 // Gets the reviews of a café with the photos in them. Google translates them into the language asked for.
@@ -76,13 +81,16 @@ export async function guestReviews(placeId: string, language: string, signal: Ab
   const [relevant, newest] = await Promise.all([
     reviewPages({ ...body, sortBy: 'mostRelevant' }, RELEVANT_PAGES, signal),
     // Only an extra, so it may fail.
-    reviewPages({ ...body, sortBy: 'newest' }, 1, signal).catch(() => []),
+    reviewPages({ ...body, sortBy: 'newest' }, 1, signal).catch(() => ({
+      reviews: [],
+      searches: 0,
+    })),
   ]);
 
   const reviews = new Map<string, Review>();
   const photos: GuestPhoto[] = [];
   const seen = new Set<string>();
-  for (const data of [...relevant, ...newest]) {
+  for (const data of [...relevant.reviews, ...newest.reviews]) {
     const user = (data.user ?? {}) as Data;
     const words = text(data.snippet).slice(0, 1000);
     const id = text(data.id).slice(0, 200) || `${reviews.size} ${text(user.name)}`;
@@ -112,5 +120,9 @@ export async function guestReviews(placeId: string, language: string, signal: Ab
   }
   // Those with a caption are the most useful ones, so they stay when there are too many.
   const kept = photos.sort((a, b) => Number(b.caption !== '') - Number(a.caption !== ''));
-  return { reviews: [...reviews.values()], photos: kept.slice(0, MAX_PHOTOS) };
+  return {
+    reviews: [...reviews.values()],
+    photos: kept.slice(0, MAX_PHOTOS),
+    searches: relevant.searches + newest.searches,
+  };
 }
