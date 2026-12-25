@@ -148,29 +148,6 @@ export async function findGuestMatches(
 const mentions = (text: string, key: string) =>
   key.length > 2 && ` ${toKey(text)} `.includes(` ${key} `);
 
-// How many of the longer words are in the text too. "pulled pork, jalapeños" is a good sign.
-function shared(text: string, words: string) {
-  const list = new Set(toKey(text).split(' '));
-  return new Set(
-    toKey(words)
-      .split(' ')
-      .filter((word) => word.length > 3 && list.has(word)),
-  ).size;
-}
-
-// Sorts guest photos for one dish. Those that name the dish come first, then those that look like it.
-export function sortGuestPhotos(photos: GuestPhoto[], dish: Pick<Dish, 'key'> & Partial<Dish>) {
-  const words = `${dish.name ?? dish.key} ${aboutDish(dish)}`;
-  return photos
-    .filter(({ shows }) => shows !== '')
-    .map((guest) => {
-      const { caption, text, shows = '' } = guest;
-      const points = mentions(caption, dish.key) ? 2 : mentions(text, dish.key) ? 1 : 0;
-      return { guest, points, order: points * 10 + shared(`${caption} ${shows}`, words) };
-    })
-    .sort((a, b) => b.order - a.order);
-}
-
 // A photo from the café itself, or one that the person chose, is better than one from a guest.
 export async function hasBetterPhoto({ photoIds: [first], picked }: Dish) {
   const photo = first ? await db.photos.get(first) : undefined;

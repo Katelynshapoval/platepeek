@@ -26,6 +26,7 @@ it('names the source of a photo', async () => {
   expect(await from(keepPhoto(found('https://i.co/1', 'www.recetas.es'), 'search'))).toEqual({
     name: 'Google Images',
     site: 'recetas.es',
+    doubt: 'Least reliable, just an example',
   });
   expect(await from(keepPhoto(found('https://i.co/2', 'www.vips.es'), 'website'))).toEqual({
     name: 'Their website',
@@ -60,7 +61,14 @@ it('works out the source of photos saved by older versions', async () => {
       photo: found('https://www.vips.es/a.jpg'),
     },
   );
-  expect(await photoSource(review)).toMatchObject({ name: 'Google review' });
-  expect(await photoSource(search)).toEqual({ name: 'Google Images', site: 'recetas.es' });
+  expect(await photoSource(review)).toMatchObject({
+    name: 'Google review',
+    doubt: 'Might be another dish',
+  });
+  expect(await photoSource(search)).toEqual({
+    name: 'Google Images',
+    site: 'recetas.es',
+    doubt: 'Least reliable, just an example',
+  });
   expect(await photoSource(web)).toEqual({ name: 'Their website', site: 'vips.es' });
 });

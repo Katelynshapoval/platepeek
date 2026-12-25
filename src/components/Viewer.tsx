@@ -119,6 +119,7 @@ function Source({ id }: { id?: string }) {
   return (
     <p className="px-5 pt-3 text-center font-extrabold wrap-break-word">
       {[source.name, source.site].filter(Boolean).join(', ')}
+      {source.doubt && <span className="block font-normal">{source.doubt}</span>}
     </p>
   );
 }

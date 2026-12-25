@@ -2,10 +2,9 @@ import { useState } from 'react';
 import { Button, CoverBackButton, WebButton } from '../components/Button';
 import { Confirm } from '../components/Confirm';
 import { Flower, Wave } from '../components/Decoration';
-import { Actions, Page, SideBySide } from '../components/Page';
-import { GroupCard } from '../components/GroupCard';
+import { MyThings } from '../components/MyThings';
+import { Actions, Band, Page, SideBySide } from '../components/Page';
 import { Ingredients } from '../components/Ingredients';
-import { NoteCard } from '../components/NoteCard';
 import { Photo, PhotoLabel } from '../components/Photo';
 import type { Dish } from '../data/db';
 import { deleteDish } from '../data/menus';
@@ -23,7 +22,7 @@ export function OwnMeal({ meal }: { meal: Dish }) {
   const recipe = safeLink(meal.recipe);
   const where = [meal.price, meal.cafe].filter(Boolean).join(', ');
   return (
-    <Page title={meal.name} tone="sage">
+    <Page title={meal.name} tone="cream" top="sage">
       <div className="relative">
         {photo ? (
           <button
@@ -47,7 +46,7 @@ export function OwnMeal({ meal }: { meal: Dish }) {
         <CoverBackButton onClick={() => goBack('/favourites')} />
         <Flower color="cream" className="absolute right-6 bottom-0" />
       </div>
-      <div className="px-5 pt-2 pb-16">
+      <Band tone="sage" next="cream" className="px-5 pt-2">
         <h1 className="script text-title wrap-break-word">{meal.name}</h1>
         {where && <p className="mt-1.5 text-price font-extrabold wrap-break-word">{where}</p>}
         <Ingredients title={t('Made with')} text={meal.ingredients} />
@@ -58,12 +57,11 @@ export function OwnMeal({ meal }: { meal: Dish }) {
             </WebButton>
           </div>
         )}
-        {/* The same note card as on a dish from a menu */}
-        <NoteCard dish={meal} />
-        <GroupCard dish={meal} />
-      </div>
+      </Band>
+      {/* The same part as on a dish from a menu */}
+      <MyThings dish={meal} />
       {/* Deleting asks first, in the place of the buttons */}
-      <Actions tone="cream" icing>
+      <Actions tone="cream">
         {asking ? (
           <Confirm
             question={t('Delete this meal?')}

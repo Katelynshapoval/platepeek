@@ -1,10 +1,11 @@
 import { useRef } from 'react';
 import type { Dish } from '../data/db';
 import { go } from '../lib/navigation';
+import { usePhotoSource } from '../lib/photo-source';
 import { openDishPhotos } from '../lib/dish-photos';
 import { isCalm } from '../lib/motion';
 import { PILL, RoundButton } from './Button';
-import { Photo, PhotoLabel, PhotoSource, Waiting } from './Photo';
+import { Photo, PhotoLabel, Waiting } from './Photo';
 import { t } from '../lib/i18n';
 
 // Never higher than about half the screen, so the name stays visible.
@@ -62,12 +63,10 @@ export function PhotoStrip({ dish, waiting }: { dish: Dish; waiting: boolean }) 
                 className={HEIGHT}
               />
             </button>
-            <div className="pointer-events-none absolute right-20 bottom-14 left-5 flex flex-wrap gap-1.5">
-              {total > 1 && (
-                <PhotoLabel>{t('Photo {n} of {total}', { n: index + 1, total })}</PhotoLabel>
-              )}
-              <PhotoSource id={id} />
-            </div>
+            <PhotoInfo
+              id={id}
+              place={total > 1 ? t('Photo {n} of {total}', { n: index + 1, total }) : ''}
+            />
           </div>
         ))}
       </div>
@@ -80,5 +79,18 @@ export function PhotoStrip({ dish, waiting }: { dish: Dish; waiting: boolean }) 
         />
       )}
     </>
+  );
+}
+
+// One small label with the number of the photo, where it came from, and a warning if it is not sure.
+function PhotoInfo({ id, place }: { id: string; place: string }) {
+  const source = usePhotoSource(id);
+  if (!place && !source) return null;
+  return (
+    <PhotoLabel className="absolute bottom-14 left-5 flex max-w-[calc(100%-6.5rem)] flex-wrap gap-x-2 rounded-2xl!">
+      {place && <span>{place}</span>}
+      {source && <span className="font-normal">{source.name}</span>}
+      {source?.doubt && <span className="w-full font-normal">{source.doubt}</span>}
+    </PhotoLabel>
   );
 }

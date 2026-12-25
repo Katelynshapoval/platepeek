@@ -1,9 +1,8 @@
 import { useState } from 'react';
-import { Button, PILL } from '../components/Button';
+import { Button, FileButton } from '../components/Button';
 import { Confirm } from '../components/Confirm';
 import { DishPicture } from '../components/DishPicture';
 import { Chips, Field, Form, TextArea } from '../components/Form';
-import { Icon } from '../components/Icon';
 import { IngredientsField } from '../components/IngredientsField';
 import { Actions, Band, Page, PageTitle, SideBySide } from '../components/Page';
 import { PriceField } from '../components/PriceField';
@@ -14,7 +13,10 @@ import { DISH_CATEGORIES } from '../lib/categories';
 import { go, goBack, replaceWith } from '../lib/navigation';
 import { openDishPhotos } from '../lib/dish-photos';
 import { ingredientList, ingredientsProblem, tidyIngredients } from '../lib/text';
-import { deleteWithToast, saveWithToast } from '../lib/toast';
+import { addOwnPhoto } from '../lib/photos';
+import { fileProblem, type AnyProblem } from '../lib/problems';
+import { deleteWithToast, saveWithToast, toast } from '../lib/toast';
+import { Problem } from './Problem';
 import { named, t } from '../lib/i18n';
 
 // Corrects what the AI read, or removes the dish.
@@ -29,7 +31,19 @@ export function EditDish({ dish }: { dish: Dish }) {
   const [error, setError] = useState('');
   const [listError, setListError] = useState('');
   const [asking, setAsking] = useState(false);
+  const [problem, setProblem] = useState<AnyProblem | null>(null);
   const back = `/dish/${dish.id}`;
+
+  // An own photo is saved at once. What was typed in the form stays there.
+  const addPhoto = async ([file]: File[]) => {
+    try {
+      if (!file) return;
+      await addOwnPhoto(dish.id, file);
+      toast(t('Photo added'));
+    } catch (error) {
+      setProblem(fileProblem(error));
+    }
+  };
 
   // The price of a dish is not the extra charge it has in a set menu, so it is not taken along.
   const movePlace = (next: SetPlace) => {
@@ -59,12 +73,15 @@ export function EditDish({ dish }: { dish: Dish }) {
     if (await saveWithToast(() => editDish(dish.id, changes()), t('Changes saved'))) goBack(back);
   };
 
+  if (problem)
+    return <Problem problem={problem} back={`${back}/edit`} onRetry={() => setProblem(null)} />;
+
   return (
     <Page title={t('Edit this dish')} tone="cream" top="peach">
       <Form onSubmit={() => void save()} className="flex flex-1 flex-col">
         <Band tone="peach" next="cream" shape={1}>
           <PageTitle title={t('Edit this dish')} tone="peach" back={back} />
-          <div className="relative mx-5">
+          <div className="mx-5 flex flex-col gap-2.5">
             <button
               type="button"
               aria-label={t('Open the photo')}
@@ -74,18 +91,22 @@ export function EditDish({ dish }: { dish: Dish }) {
             >
               <DishPicture dish={dish} className="h-47.5 w-full rounded-photo" />
             </button>
-            <button
-              type="button"
-              className={`${PILL} absolute right-3 bottom-3`}
-              onClick={async () => {
-                // Keeps what was typed so far.
-                await editDish(dish.id, changes());
-                go(`/dish/${dish.id}/photos`);
-              }}
-            >
-              <Icon name="camera" />
-              {dish.photoIds.length ? t('Change photo') : t('Find a photo')}
-            </button>
+            <SideBySide>
+              <Button
+                look="milk"
+                icon="search"
+                onClick={async () => {
+                  // Keeps what was typed so far.
+                  await editDish(dish.id, changes());
+                  go(`/dish/${dish.id}/photos`);
+                }}
+              >
+                {dish.photoIds.length ? t('Change photo') : t('Find a photo')}
+              </Button>
+              <FileButton look="milk" icon="camera" onFiles={(files) => void addPhoto(files)}>
+                {t('Add my photo')}
+              </FileButton>
+            </SideBySide>
           </div>
         </Band>
         <div className="flex flex-col gap-3.5 px-5 pt-4 pb-4">

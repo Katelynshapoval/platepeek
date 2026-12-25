@@ -137,7 +137,10 @@ test('keeps a menu without suggested photos, and adds them later', async ({ page
   // Looking at a dish costs no search either.
   await button(page, /^Shakshuka/).click();
   await expect(page.getByText('No photo yet')).toBeVisible();
+  await button(page, 'Edit').click();
   await page.getByLabel('Add my photo').setInputFiles(PICTURE);
+  await expect(page.getByText('Photo added')).toBeVisible();
+  await button(page, 'Back').click();
   await expect(page.getByRole('img', { name: 'Shakshuka, photo 1' })).toBeVisible();
   await button(page, 'Back').click();
   await expect(page.locator('main img')).toHaveCount(1);
@@ -215,14 +218,22 @@ test('takes photos and reviews of guests from Google Maps', async ({ page }) => 
   await expect(page.getByText(found)).toBeVisible();
   await button(page, /^Shakshuka.*4, 3 reviews/).click();
   await expect(page.getByText('Google review', { exact: true }).first()).toBeVisible();
-  // Two reviews at first, and long ones are cut.
+  await expect(page.getByText('Might be another dish').first()).toBeVisible();
+  // The reviews lie next to each other, and long ones are cut.
   await expect(heading(page, 'What guests say')).toBeVisible();
-  await expect(page.getByRole('article')).toHaveCount(2);
+  await expect(page.getByRole('article')).toHaveCount(3);
   await expect(page.getByRole('img', { name: '5 of 5 stars' })).toHaveCount(1);
   await button(page, 'Read more').click();
   await expect(button(page, 'Read less')).toBeVisible();
-  await button(page, 'Show all 3').click();
-  await expect(page.getByRole('article')).toHaveCount(3);
+  const last = page.getByRole('article').last();
+  await expect(last).not.toBeInViewport();
+  await button(page, 'Next review').click();
+  await expect(page.getByRole('article').nth(1)).toBeInViewport({ ratio: 0.9 });
+  await button(page, 'Next review').click();
+  await expect(last).toBeInViewport({ ratio: 0.9 });
+  // After the last one it starts again.
+  await button(page, 'Next review').click();
+  await expect(last).not.toBeInViewport();
 });
 
 test('asks which café it is, and looks on its website before its reviews', async ({ page }) => {
@@ -329,7 +340,9 @@ test('keeps Settings still while the numbers are loading', async ({ page }) => {
   // Every service says what is left, and what uses it.
   await expect(page.getByText('226 left')).toBeVisible();
   await expect(page.getByText('2,384 left')).toBeVisible();
-  await expect(page.getByText('Finding the café on Google Maps')).toBeVisible();
+  await expect(page.getByText('Finding the café')).toBeHidden();
+  await page.getByText('What uses searches').click();
+  await expect(page.getByText('Finding the café')).toBeVisible();
 });
 
 test('gives time to correct dishes before any photo is searched', async ({ page }) => {

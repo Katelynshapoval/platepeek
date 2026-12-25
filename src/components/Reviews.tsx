@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Review } from '../../shared/types';
 import { locale, t } from '../lib/i18n';
 import { isCalm } from '../lib/motion';
 import { averageStars } from '../lib/reviews';
 import { count, safeLink } from '../lib/text';
-import { PILL } from './Button';
+import { RoundButton } from './Button';
 import { Icon } from './Icon';
 
 // Five stars, of which some are filled. The number is read out by screen readers.
@@ -37,7 +37,7 @@ export function StarLine({ reviews }: { reviews: Review[] }) {
   );
 }
 
-// The same line as a button near the price, which leads down to the reviews.
+// The same line as a button below the price, which leads down to the reviews.
 export function ReviewsLink({ reviews }: { reviews: Review[] }) {
   if (!reviews.length) return null;
   const show = () =>
@@ -45,44 +45,64 @@ export function ReviewsLink({ reviews }: { reviews: Review[] }) {
       .getElementById('reviews')
       ?.scrollIntoView({ behavior: isCalm() ? 'auto' : 'smooth', block: 'start' });
   return (
-    <button type="button" className={`${PILL} mt-3`} onClick={show}>
-      <Icon name="star" filled className="size-5 text-honey" />
-      {averageStars(reviews)}
-      <span className="underline underline-offset-3">{count(reviews.length, 'review')}</span>
+    <button
+      type="button"
+      className="mt-1.5 flex min-h-11 press items-center gap-2.5"
+      onClick={show}
+    >
+      <span className="flex items-center gap-1 rounded-full bg-milk py-1 pr-3 pl-2 font-extrabold tabular-nums">
+        <Icon name="star" filled className="size-5 text-honey" />
+        {averageStars(reviews)}
+      </span>
+      <span className="flex items-center gap-1">
+        {count(reviews.length, 'review')}
+        <Icon name="next" className="size-4 rotate-90" />
+      </span>
     </button>
   );
 }
 
-// So many reviews are shown before a tap on "Show more".
-const FEW = 2;
-
-// What guests wrote on Google Maps about one dish.
+// What guests wrote on Google Maps about one dish, as cards to swipe through.
 export function Reviews({ reviews }: { reviews: Review[] }) {
-  const [all, setAll] = useState(false);
-  if (!reviews.length) return null;
-  const shown = all ? reviews : reviews.slice(0, FEW);
+  const strip = useRef<HTMLDivElement>(null);
+  const several = reviews.length > 1;
+
+  // Moves one card on, and from the end back to the first.
+  const showNext = () => {
+    const element = strip.current;
+    const [first, second] = element?.children ?? [];
+    if (!element || !first || !second) return;
+    const step = second.getBoundingClientRect().left - first.getBoundingClientRect().left;
+    const atEnd = element.scrollLeft + element.clientWidth >= element.scrollWidth - 2;
+    element.scrollTo({
+      left: atEnd ? 0 : (Math.round(element.scrollLeft / step) + 1) * step,
+      behavior: isCalm() ? 'auto' : 'smooth',
+    });
+  };
+
   return (
-    <section id="reviews" className="mt-6 scroll-mt-4">
-      <h2 className="script text-section">{t('What guests say')}</h2>
-      <p className="mt-1 mb-3 flex flex-wrap items-center gap-x-2">
-        <Stars stars={Number(averageStars(reviews, 'en'))} />
-        <strong className="tabular-nums">{averageStars(reviews)}</strong>
-        <span>{t('Google reviews that mention it')}</span>
-      </p>
-      <div className="flex flex-col gap-2.5">
-        {shown.map((review) => (
-          <ReviewCard key={review.id} review={review} />
+    <section id="reviews" className="pt-3">
+      <div className="flex items-center justify-between gap-3 px-5">
+        <h2 className="min-w-0 script text-section">{t('What guests say')}</h2>
+        {several && <RoundButton icon="next" label={t('Next review')} onClick={showNext} />}
+      </div>
+      <p className="mt-1 px-5 text-sm">{t('Google reviews that mention this dish')}</p>
+      <div
+        ref={strip}
+        tabIndex={several ? 0 : undefined}
+        role="group"
+        aria-label={t('What guests say')}
+        className="mt-1.5 no-scrollbar flex snap-x snap-mandatory scroll-px-5 items-start gap-2.5 overflow-x-auto px-5 py-1.5"
+      >
+        {reviews.map((review) => (
+          // The next card peeks in from the side, which shows that there is more.
+          <ReviewCard
+            key={review.id}
+            review={review}
+            className={several ? 'min-h-56 w-[86%]' : 'w-full'}
+          />
         ))}
       </div>
-      {reviews.length > FEW && (
-        <button
-          type="button"
-          className="mt-1 min-h-11 press font-extrabold underline underline-offset-3"
-          onClick={() => setAll(!all)}
-        >
-          {all ? t('Show fewer') : t('Show all {n}', { n: reviews.length })}
-        </button>
-      )}
     </section>
   );
 }
@@ -90,7 +110,7 @@ export function Reviews({ reviews }: { reviews: Review[] }) {
 // Longer texts are cut after a few lines until someone wants to read them.
 const LONG = 180;
 
-function ReviewCard({ review }: { review: Review }) {
+function ReviewCard({ review, className }: { review: Review; className: string }) {
   const { author, stars, date, text } = review;
   const [open, setOpen] = useState(false);
   const day = Date.parse(date);
@@ -100,7 +120,9 @@ function ReviewCard({ review }: { review: Review }) {
   // The link is checked, because it becomes something to tap.
   const link = safeLink(review.link);
   return (
-    <article className="pop-in rounded-2xl bg-milk p-3.5">
+    <article
+      className={`flex shrink-0 snap-start flex-col rounded-2xl bg-milk p-3.5 pb-1.5 ${className}`}
+    >
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="font-extrabold wrap-break-word">{author || t('A guest')}</h3>
@@ -111,7 +133,7 @@ function ReviewCard({ review }: { review: Review }) {
       <p className={`mt-2 wrap-break-word whitespace-pre-line ${open ? '' : 'line-clamp-4'}`}>
         {text}
       </p>
-      <div className="flex flex-wrap gap-x-5">
+      <div className="mt-auto flex flex-wrap gap-x-5">
         {(text.length > LONG || text.split('\n').length > 4) && (
           <button
             type="button"

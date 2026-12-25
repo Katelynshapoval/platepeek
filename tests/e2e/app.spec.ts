@@ -86,13 +86,23 @@ test('changes the photo of a dish, also to an own one', async ({ page }) => {
   const before = await first.getAttribute('src');
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
   await page.getByRole('button', { name: 'Change photo' }).click();
+  // Only a tap searches for more photos.
+  await expect(page.getByText('Nothing is searched until you tap the button.')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Photo \d$/ })).toHaveCount(3);
+  await page.getByRole('button', { name: 'Search with these words' }).click();
   await page.getByRole('button', { name: 'Photo 4', exact: true }).click();
   await page.getByRole('button', { name: 'Use this photo' }).click();
   await expect(page.getByRole('heading', { name: 'Edit this dish' })).toBeVisible();
   await page.getByRole('button', { name: 'Back' }).click();
   await expect(page.getByText('Photo 1 of 4')).toBeVisible();
   expect(await first.getAttribute('src')).not.toBe(before);
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  // What was typed is still there after adding a photo.
+  await page.getByLabel('Description').fill('With feta');
   await page.getByLabel('Add my photo').setInputFiles(PICTURE);
+  await expect(page.getByText('Photo added')).toBeVisible();
+  await expect(page.getByLabel('Description')).toHaveValue('With feta');
+  await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(page.getByText('Photo 1 of 5')).toBeVisible();
 });
 
