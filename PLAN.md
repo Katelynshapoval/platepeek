@@ -301,3 +301,14 @@ React Bits was considered. Its free parts are mostly animated effects, which thi
 | App icon | Has the address phones try by themselves, and a new name so an old failure is not remembered. |
 
 **Measured:** six real photographed menus cost $0.015 together. One website with 64 dishes cost $0.007.
+
+## 10. After the second round of real menus
+
+| Topic | Now |
+| --- | --- |
+| Guest photos | Up to 100 reviews are read: four pages of the most relevant and one of the newest. The AI looks at small versions of the photos, not only at captions. It stops once every dish has three sure photos. One café costs about two cents of AI credit and up to eight searches. |
+| Reviews | Reviews that mention a dish are saved with it, with their stars. |
+| Searched photos | The AI leaves out photos that show something else, and tries better words once. Without AI credit the photos stay unchecked. |
+| Links | The link of a café stays with its menu. New dishes and pages use it again, and saved reviews are used for 60 days. |
+| Deleting | A page or set menu goes with all its dishes, also favourites. The message says so, and Undo brings everything back. |
+| Settings | No switch for photos, because every menu has one. Searches are listed for each service, with what uses them. |

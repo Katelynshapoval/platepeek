@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import type { Review } from '../../shared/types';
 import { locale, t } from '../lib/i18n';
+import { isCalm } from '../lib/motion';
 import { averageStars } from '../lib/reviews';
 import { count, safeLink } from '../lib/text';
+import { PILL } from './Button';
 import { Icon } from './Icon';
 
 // Five stars, of which some are filled. The number is read out by screen readers.
@@ -35,6 +37,22 @@ export function StarLine({ reviews }: { reviews: Review[] }) {
   );
 }
 
+// The same line as a button near the price, which leads down to the reviews.
+export function ReviewsLink({ reviews }: { reviews: Review[] }) {
+  if (!reviews.length) return null;
+  const show = () =>
+    document
+      .getElementById('reviews')
+      ?.scrollIntoView({ behavior: isCalm() ? 'auto' : 'smooth', block: 'start' });
+  return (
+    <button type="button" className={`${PILL} mt-3`} onClick={show}>
+      <Icon name="star" filled className="size-5 text-honey" />
+      {averageStars(reviews)}
+      <span className="underline underline-offset-3">{count(reviews.length, 'review')}</span>
+    </button>
+  );
+}
+
 // So many reviews are shown before a tap on "Show more".
 const FEW = 2;
 
@@ -44,7 +62,7 @@ export function Reviews({ reviews }: { reviews: Review[] }) {
   if (!reviews.length) return null;
   const shown = all ? reviews : reviews.slice(0, FEW);
   return (
-    <section className="mt-6">
+    <section id="reviews" className="mt-6 scroll-mt-4">
       <h2 className="script text-section">{t('What guests say')}</h2>
       <p className="mt-1 mb-3 flex flex-wrap items-center gap-x-2">
         <Stars stars={Number(averageStars(reviews, 'en'))} />

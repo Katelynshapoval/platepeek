@@ -129,6 +129,15 @@ it('says nothing and asks nobody when every dish has a photo', async () => {
   expect((await db.menus.get(menu!.id))!.photoLink).toBe('');
 });
 
+it('looks at the café again when photos are switched off and on', async () => {
+  await openMenu(MAPS);
+  const { id } = (await db.menus.toArray())[0]!;
+  await data.setPhotos(id, false);
+  expect((await db.menus.get(id))!.photoLink).toBe('');
+  await data.setPhotos(id, true);
+  expect((await db.menus.get(id))!.photoLink).toBe(MAPS);
+});
+
 it('never brings back a deleted photo, and keeps the chosen one in front', async () => {
   await openMenu(MAPS);
   const [menu] = await db.menus.toArray();

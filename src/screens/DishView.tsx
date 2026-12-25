@@ -7,7 +7,7 @@ import { Ingredients } from '../components/Ingredients';
 import { NoteCard } from '../components/NoteCard';
 import { Actions, Page, SideBySide } from '../components/Page';
 import { PhotoStrip } from '../components/PhotoStrip';
-import { Reviews } from '../components/Reviews';
+import { Reviews, ReviewsLink } from '../components/Reviews';
 import { db, type Dish } from '../data/db';
 import { toggleFavourite } from '../lib/favourites';
 import { beat } from '../lib/motion';
@@ -81,6 +81,7 @@ export function DishView({ dish }: { dish: Dish }) {
           </p>
         )}
         {dish.setId && dish.price && <ExtraCharge price={dish.price} />}
+        <ReviewsLink reviews={dish.reviews ?? []} />
         {dish.description && <p className="mt-3 wrap-break-word">{dish.description}</p>}
         {/* Ingredients that are not on the menu are marked as a guess */}
         <Ingredients

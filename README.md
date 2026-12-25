@@ -32,7 +32,9 @@ You sit in a café. The menu has forty dishes, no pictures, and half of it is in
 **Looking**
 
 - Up to three photos for every dish, and more when they don't fit
-- A Google Maps link gets the photos on the café's own website first, and then the ones in Google reviews, matched to the dishes by what guests wrote below them
+- A Google Maps link gets the photos on the café's own website first, and then the ones in Google reviews. The AI looks at them and finds out which dish each one shows
+- What guests wrote about a dish, with their stars, on the page of that dish
+- Searched photos are checked too, so "Black Angus" is never a cow in a field
 - Photos from the café's own website, put on the same dishes of a saved menu, also a photographed one
 - Website menus split over several pages are read from one link
 - Typed ingredients are checked and written as a neat list, however they were typed
@@ -42,7 +44,7 @@ You sit in a café. The menu has forty dishes, no pictures, and half of it is in
 - Every photo says where it came from: a Google review, the café's website, Google Images or you
 - Any picture on the full screen, with zoom
 - Several set menus such as a menú del día next to the normal menu, each with its own price, courses and extra charges
-- Menus without suggested photos, for when words are enough
+- Menus as a list or as a grid, and without photos when words are enough
 - Names, descriptions, prices and main ingredients, in the language of the menu
 - Ingredients that aren't printed say "Usually made with", so a guess never looks like a fact
 
@@ -69,7 +71,7 @@ flowchart LR
   phone --> saved[("Saved on<br/>the phone")]
 ```
 
-AI only reads text here: the menu, and what guests wrote below their photos. It also works out what kind of food it is, so "Duo" on a menu of crêpes is searched as a crêpe. It never makes a picture. Photos come from an image search, are copied to the phone, and are remembered, so the same dish in the next café costs nothing.
+AI reads the menu, matches guest photos and reviews with the dishes, and checks that searched photos really show the dish. It also works out what kind of food it is, so "Duo" on a menu of crêpes is searched as a crêpe. It never makes a picture. Photos come from an image search, are copied to the phone, and are remembered, so the same dish in the next café costs nothing.
 
 **Built with** React, TypeScript, Vite, Tailwind CSS and Dexie, with a few small Vercel Functions as the server part.
 

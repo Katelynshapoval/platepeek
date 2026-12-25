@@ -92,6 +92,10 @@ export async function describeMenu(
   await db.menus.update(id, { food, town: menu.town || about.town });
 }
 
+// The café's own photos come first again when all photos are looked for once more.
+// A menu from a website brought its photos along, so reading that website again would be a waste.
+const lookAgain = (menu: Menu) => (menu.source === 'web' ? {} : { photoLink: cafeLinkOf(menu) });
+
 // Changes what kind of food a menu is about. Found photos that may be wrong are searched again.
 export async function setFood(id: string, typed: string) {
   const food = typed.trim();
@@ -101,6 +105,7 @@ export async function setFood(id: string, typed: string) {
     await db.menus.update(id, { food, foodByHand: true });
     // Only capitals or accents changed, so the same photos would come back.
     if (toKey(menu.food) === toKey(food)) return;
+    await db.menus.update(id, lookAgain(menu));
     const own = new Set(await db.photos.filter((photo) => photo.own).primaryKeys());
     await db.dishes.where({ menuId: id }).modify((dish) => {
       if (dish.kind === 'drink') return;
@@ -115,7 +120,12 @@ export async function setFood(id: string, typed: string) {
 // Switches the suggested photos of a menu on or off. Own photos always stay.
 export async function setPhotos(id: string, wanted: boolean) {
   await db.transaction('rw', db.menus, db.dishes, db.photos, async () => {
-    await db.menus.update(id, { noPhotos: !wanted });
+    const menu = await db.menus.get(id);
+    if (!menu) return;
+    await db.menus.update(id, {
+      noPhotos: !wanted,
+      ...(wanted ? lookAgain(menu) : { photoLink: '' }),
+    });
     const own = new Set(await db.photos.filter((photo) => photo.own).primaryKeys());
     await db.dishes.where({ menuId: id }).modify((dish) => {
       if (wanted) {

@@ -499,6 +499,8 @@ test('keeps several set menus and a normal menu apart, and edits all of them', a
   await button(page, 'Menú fin de semana · 22 €').click();
   await expect(page.getByLabel('Section')).toHaveValue('Primeros');
   await button(page, 'Save changes').click();
+  // The page before has to be there first, or the two moves get in each other's way.
+  await expect(heading(page, 'Bravas')).toBeVisible();
   await page.goto(menu);
   await expect(button(page, /^Bravas/)).toHaveCount(0);
   await button(page, /^Menú fin de semana.*3 dishes/).click();

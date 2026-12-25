@@ -34,7 +34,7 @@ async function attempt(work: () => Promise<number>) {
 type SavedPlace = NonNullable<Menu['place']>;
 
 export type Step = 'website' | 'reviews' | 'guests';
-type Result = Record<'website' | 'guests' | 'reviews', number>;
+type Result = Record<'website' | 'guests' | 'reviews', number> & { failed?: boolean };
 type Options = {
   // Which dishes need something. Without it, all of them.
   wanted?: (dish: Dish) => boolean;
@@ -124,11 +124,15 @@ async function look(menu: Menu, onStep: (step: Step) => void): Promise<Result> {
     return { ...nothing(), website: await fromWebsite(id, photoLink, wanted) };
   }
   const result = nothing();
-  await attempt(async () => {
+  try {
     const place = (await savedPlace(menu, photoLink)) ?? (await findPlaces(photoLink))[0];
     if (place) Object.assign(result, await takePlacePhotos(id, place, { wanted, onStep }));
-    return 0;
-  });
+  } catch (error) {
+    if (!navigator.onLine) throw error;
+    console.error(error);
+    // For example when the AI limit of the day is used up. That is not the same as finding nothing.
+    result.failed = true;
+  }
   return result;
 }
 
@@ -171,7 +175,12 @@ export async function findCafePhotos(menu: Menu) {
     // The link stays with the menu for later, and only the search itself is over.
     await db.menus.update(menu.id, { photoLink: '', cafeLink: menu.photoLink });
     if (open)
-      toast(foundText(result) || t('No photos of these dishes there, so I’m searching online.'));
+      toast(
+        foundText(result) ||
+          (result.failed
+            ? t('I couldn’t look there just now, so I’m searching online.')
+            : t('No photos of these dishes there, so I’m searching online.')),
+      );
     releasePhotos(menu.id);
   } catch (error) {
     // Offline: the link stays, and the menu tries again once there is a connection.

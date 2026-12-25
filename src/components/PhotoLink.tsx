@@ -42,7 +42,7 @@ export function PhotoLink({ link, onLink, cafe, error }: Props) {
         <input
           ref={field}
           aria-label={t('Their website or Google Maps link')}
-          placeholder={t('Website or Google Maps link')}
+          placeholder={t('Website or Google Maps')}
           aria-invalid={error ? true : undefined}
           inputMode="url"
           autoCapitalize="none"
@@ -68,7 +68,7 @@ export function PhotoLink({ link, onLink, cafe, error }: Props) {
           // The field keeps what was typed until the tap counts.
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => void paste()}
-          className="absolute inset-y-1.5 right-1.5 press rounded-[0.625rem] bg-coral px-4 font-extrabold"
+          className="absolute inset-y-1 right-1 press rounded-[0.625rem] bg-coral px-4 font-extrabold"
         >
           {t('Paste')}
         </button>

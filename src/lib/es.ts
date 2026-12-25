@@ -144,7 +144,7 @@ export const es = {
   'not known yet': 'aún no se sabe',
   Paste: 'Pegar',
   'Remove the link': 'Quitar el enlace',
-  'Website or Google Maps link': 'Web o enlace de Google Maps',
+  'Website or Google Maps': 'Web o Google Maps',
   'Photos and reviews of guests': 'Fotos y reseñas de clientes',
   'With their link you see their own photos. Without it, I search online.':
     'Con su enlace verás sus propias fotos. Sin él, busco en internet.',
@@ -158,6 +158,8 @@ export const es = {
   'Reviews on {dishes}': 'Reseñas en {dishes}',
   'No photos of these dishes there, so I’m searching online.':
     'Ahí no hay fotos de estos platos, así que busco en internet.',
+  'I couldn’t look there just now, so I’m searching online.':
+    'Ahora no he podido mirar ahí, así que busco en internet.',
   'Tap a dish to correct it.': 'Toca un plato para corregirlo.',
   'Tap a dish to correct it. Photos are searched when you open the menu.':
     'Toca un plato para corregirlo. Las fotos se buscan al abrir la carta.',
